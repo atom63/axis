@@ -570,7 +570,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const astray = (target: Target) => offPage(target.rect) && !offPage(target.touch) && resolved.elements.some(({ id, kind }) => id === target.id && kind === 'text')
   const missing = targets.filter((target) => !layers.some((layer) => layer.id === target.id))
   const waiting = missing.filter((target) => !loose(target))
-  const redrawn = new Set([...editor.waiting, ...framesWaiting])
+  // What is on the other side of the page shows only through its folds.
+  const redrawn = new Set([...editor.waiting.filter((id) => folded || resolved.elements.some((element) => element.id === id)), ...framesWaiting])
   /** The page is not yet what its settings ask for. While it plays or a hand drags, what moves says enough. */
   const waits = opening || (!playing && !editor.dragging && (redrawn.size > 0 || editor.typing || (effects && painted !== resting)))
   const late = opening ? [] : targets.filter((target) => redrawn.has(target.id) || (editor.typing && missing.includes(target) && !loose(target)))

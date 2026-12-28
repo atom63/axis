@@ -101,8 +101,9 @@ export class PosterCanvas {
   onHover?: (poster: number | undefined) => void
   /** Called after each frame. */
   onFrame?: () => void
-  /** Every poster in view has had its picture once. */
-  onFilled?: () => void
+  /** Whether posters in view still wait for their pictures, until all have had one once. */
+  onBlank?: (blank: boolean) => void
+  private blank = true
   private filled = false
 
   private readonly gl: WebGL2RenderingContext
@@ -500,9 +501,11 @@ export class PosterCanvas {
       gl.drawElements(gl.TRIANGLES, ACROSS * ALONG * 6, gl.UNSIGNED_SHORT, 0)
     }
     this.pictures.update(now)
-    if (!this.filled && !this.pictures.missing(now)) {
-      this.filled = true
-      this.onFilled?.()
+    if (!this.filled) {
+      const missing = this.pictures.missing(now) > 0
+      if (missing !== this.blank) this.onBlank?.((this.blank = missing))
+      // Posters come into view one after the other while they fly in.
+      this.filled = !missing && (this.still || now - this.changedAt > MOTION.canvas.shape + MOTION.canvas.spread)
     }
   }
 }

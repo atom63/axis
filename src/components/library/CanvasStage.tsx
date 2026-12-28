@@ -59,7 +59,7 @@ export function CanvasStage({ shape, shown, engineRef, onOpen, onFail, onLost }:
   const hands = useRef(new Map<number, { x: number; y: number }>())
   const label = useRef<HTMLDivElement>(null)
   const front = useRef<HTMLImageElement>(null)
-  const [filled, setFilled] = useState(false)
+  const [blank, setBlank] = useState(true)
   const [hovered, setHovered] = useState<number>()
   /** The poster on its way to the front. */
   const [picked, setPicked] = useState<LibraryPoster>()
@@ -83,7 +83,7 @@ export function CanvasStage({ shape, shown, engineRef, onOpen, onFail, onLost }:
     }
     engineRef.current = made
     made.onHover = setHovered
-    made.onFilled = () => setFilled(true)
+    made.onBlank = setBlank
     let frames = 0
     made.onFrame = () => {
       setRect(label.current, made.hoveredRect())
@@ -233,7 +233,7 @@ export function CanvasStage({ shape, shown, engineRef, onOpen, onFail, onLost }:
       <p id="library-canvas-keys" className="visually-hidden">
         {t('library.canvas.keys')}
       </p>
-      <LoadingRegion className="library-canvas__wait" loading={!filled} fallback={<Opening label={t('library.canvas.opening')} />} />
+      <LoadingRegion className="library-canvas__wait" loading={blank} fallback={<Opening label={t('library.canvas.opening')} />} />
       {/* The large view grows out of this picture and goes back into it. The canvas draws the poster itself. */}
       <img ref={front} hidden className="library-canvas__front" data-poster={inFront?.key} src={inFront?.tile} alt="" draggable={false} />
       <div ref={label} hidden className="library-canvas__label" aria-live="polite">
