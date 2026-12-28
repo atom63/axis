@@ -203,7 +203,7 @@ try {
   const textures = await set()
   const saidKind = textures.list.map((version) => (version.elements[0] as { parameters?: Record<string, unknown> }).parameters?.['texture.kind'])
   assert.equal(textures.list.length, 10)
-  assert.equal(saidKind[textures.at], undefined, 'the one that was open stays open, as it was')
+  assert.equal(saidKind[textures.at], 'line', 'the one that was open stays open, in the texture its preset gave it')
   assert.equal(new Set(saidKind).size, 10, 'and each of the others has a texture of its own')
   await page.getByRole('button', { name: 'Export', exact: true }).click()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export all 10 versions (PNG)' }).click()])
