@@ -529,8 +529,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       const { list } = allVersions(page)
       const files: Record<string, Uint8Array> = {}
       for (const [index, version] of list.entries()) {
-        const one = resolvePage(version, tools)
-        if (!('elements' in one)) continue
+        const read = resolvePage(version, tools)
+        if (!('elements' in read)) continue
+        // Each at the frame on the canvas, or its own last one.
+        const one = { ...read, t: frameTime(read.timeline, Math.min(playhead.get(), frameCount(read.timeline) - 1)) }
         const { width, height } = RATIO_SIZES[one.canvas]
         const png = await canvasPng(await pageCanvas(one, await exportPictures(one, await drawPagePictures(one), scale), Math.max(width, height) * scale))
         files[`${fileName}-${versionName(index)}.png`] = new Uint8Array(await (await credited(mark ? await markedPng(png) : png)).arrayBuffer())

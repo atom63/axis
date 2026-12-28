@@ -227,12 +227,14 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
     }
     const { rgb, light } = patches(picture, soft)
     const [low, high] = picture.ends
+    // Heavier stands out more from the ground: darker on a light one, lighter on a dark one.
+    const deep = onDark ? 1 - weight : weight
     for (let i = 0; i < level.length; i += 1) {
       if (!there[i]) continue
       const own = clamp((light[i] - low) / (high - low))
       const dark = onDark ? 1 - level[i] : level[i]
-      const shade = over(dark, 1 - own + 0.24 - 0.46 * weight, i)
-      const shine = 1 - over(dark, 1 - own - 0.14 - 0.26 * weight, i)
+      const shade = over(dark, 1 - own + 0.24 - 0.46 * deep, i)
+      const shine = 1 - over(dark, 1 - own - 0.14 - 0.26 * deep, i)
       tint(rgb, i * 3, -0.42 * shade + 0.5 * shine)
     }
     return { ink: here, rgb }
@@ -420,7 +422,7 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
     const grid = cells(weighed(setting, 0.12), picture, side)
     const { cols, mean, share, left, top } = grid
     const soft = coloured ? softColors(picture, side / 3) : undefined
-    if (soft) for (let i = 0; i < soft.length; i += 3) tint(soft, i, (0.5 - setting.weight) * 0.9)
+    if (soft) for (let i = 0; i < soft.length; i += 3) tint(soft, i, (picture.onDark ? setting.weight - 0.5 : 0.5 - setting.weight) * 0.9)
     const cell = (x: number, y: number) => Math.floor((y / FINE + top) / side) * cols + Math.floor((x / FINE + left) / side)
     return {
       ink: (x, y) => (share[cell(x, y)] >= 0.5 ? 1 : 0),

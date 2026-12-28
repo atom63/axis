@@ -30,8 +30,8 @@ const CONFIG_SUFFIX = '.axis.json'
 /** Beside a configuration: the last version of it that the studio did not write. */
 export const ORIGINALS = '.axis'
 const IMAGE_TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif' }
-// webm: the loop export's fallback where the browser cannot encode MP4.
-const OUT_TYPES = new Set(['png', 'svg', 'mp4', 'webm', 'plate-ink.png', 'plate-accent.png', 'plate-secondary.png'])
+// webm: the loop export's fallback where the browser cannot encode MP4. zip: every version of a page.
+const OUT_TYPES = new Set(['png', 'svg', 'mp4', 'webm', 'zip', 'plate-ink.png', 'plate-accent.png', 'plate-secondary.png'])
 
 export class Refused extends Error {
   readonly status: number
