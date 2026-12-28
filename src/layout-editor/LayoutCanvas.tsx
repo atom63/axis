@@ -3,7 +3,6 @@ import { ChevronDown, Copy, Lock, RotateCw, Trash2 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { foldsOn, sheetPoint } from '../fold/fold'
-import { Opening } from '../components/Opening'
 import { useI18n } from '../i18n/context'
 import { currentPagePicture } from '../lib/keptPages'
 import { clearOpeningPicture, openingPicture, rememberCanvasPlace, sharpPicture } from '../lib/openingPicture'
@@ -19,6 +18,7 @@ import { TypeDrawer } from '../tools/layout/type/setter'
 import { RATIO_SIZES } from '../tools/ratios'
 import { findTrack, frameCount, type Timeline } from '../tools/timeline'
 import { scaleElement, setFrame } from './document'
+import { CanvasWait } from './CanvasWait'
 import { EffectsCanvas } from './EffectsCanvas'
 import { catchDrag, catchEdges, drawFrame, freeFrame, growFrame, HANDLES, hits, moveFrame, onGrid, onSteps, ownFrame, pinch, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, upright, uprightBox, type Caught, type Handle, type Point } from './frames'
 import { canPull, isMoving, setCorners, setMove, setMoves, type Pose } from './moves'
@@ -202,7 +202,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const frame = useFrame(playhead)
   const at = resolved ? Math.min(frame, frameCount(resolved.timeline) - 1) / frameCount(resolved.timeline) : 0
   const layers = useMemo(() => (resolved ? moveLayers(resting, resolved.timeline, at) : resting), [resting, resolved, at])
-  const frames = useFramePictures(resolved, playhead, playing)
+  const { frames, waiting: framesWaiting } = useFramePictures(resolved, playhead, playing)
   const host = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -216,13 +216,9 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const standIn = useRef<HTMLImageElement>(null)
   const [first] = useState(selected)
   const [painted, setPainted] = useState<unknown>()
-  const waits = useRef(opening)
-  useEffect(() => {
-    waits.current = opening
-  })
   const onShown = useCallback((shown: boolean, placed?: unknown) => {
     setEffectsShown(shown)
-    if (waits.current && placed) setPainted(placed)
+    if (placed) setPainted(placed)
   }, [])
   const laidOut = size.w > 0
   // The canvas has its place: it takes over from the picture that stood there while the editor loaded.
@@ -572,10 +568,16 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   /** Whether a text's frame runs off the page while its words stand on it: then the frame is no mark of what is chosen. */
   const offPage = ({ x, y, w, h }: Rect) => x < 0 || y < 0 || x + w > canvas.width || y + h > canvas.height
   const astray = (target: Target) => offPage(target.rect) && !offPage(target.touch) && resolved.elements.some(({ id, kind }) => id === target.id && kind === 'text')
-  const waiting = targets.filter((target) => !layers.some((layer) => layer.id === target.id) && !loose(target))
+  const missing = targets.filter((target) => !layers.some((layer) => layer.id === target.id))
+  const waiting = missing.filter((target) => !loose(target))
+  // What is on the other side of the page shows only through its folds.
+  const redrawn = new Set([...editor.waiting.filter((id) => folded || resolved.elements.some((element) => element.id === id)), ...framesWaiting])
+  /** The page is not yet what its settings ask for. While it plays or a hand drags, what moves says enough. */
+  const waits = opening || (!playing && !editor.dragging && (redrawn.size > 0 || editor.typing || (effects && painted !== resting)))
+  const late = opening ? [] : targets.filter((target) => redrawn.has(target.id) || (editor.typing && missing.includes(target) && !loose(target)))
 
   return (
-    <div className="layout-canvas" ref={host} data-drawing={drawing || undefined} data-panning={panning || undefined}>
+    <div className="layout-canvas" ref={host} aria-busy={waits} data-drawing={drawing || undefined} data-panning={panning || undefined}>
       {/* Drawing effects holds everything else up, so a page that opens has them drawn once, when all of it is there. */}
       {effects && size.w > 0 && !(picture && editor.loading) ? (
         <EffectsCanvas
@@ -717,20 +719,27 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           {touch && chosen && !drawing && !playing && !editor.dragging && !editor.previewing ? <TouchMarks target={chosen} px={px} view={{ x: view.x, y: view.y, w: size.w * px, h: size.h * px }} still={!loosened(chosen)} only={!!end} /> : null}
         </svg>
       ) : null}
-      {opening && size.w > 0 ? (
-        <>
-          {picture ? (
-            <img
-              ref={standIn}
-              className="layout-canvas__effects layout-canvas__opening"
-              src={picture}
-              alt=""
-              // eslint-disable-next-line atom63/no-inline-style -- where the page lies, as for its effects
-              style={{ '--page-x': `${-view.x * view.zoom}px`, '--page-y': `${-view.y * view.zoom}px`, '--page-w': `${canvas.width * view.zoom}px`, '--page-h': `${canvas.height * view.zoom}px` } as CSSProperties}
-            />
-          ) : null}
-          <Opening />
-        </>
+      {opening && picture && size.w > 0 ? (
+        <img
+          ref={standIn}
+          className="layout-canvas__effects layout-canvas__opening"
+          src={picture}
+          alt=""
+          // eslint-disable-next-line atom63/no-inline-style -- where the page lies, as for its effects
+          style={{ '--page-x': `${-view.x * view.zoom}px`, '--page-y': `${-view.y * view.zoom}px`, '--page-w': `${canvas.width * view.zoom}px`, '--page-h': `${canvas.height * view.zoom}px` } as CSSProperties}
+        />
+      ) : null}
+      {size.w > 0 ? (
+        <CanvasWait
+          waits={waits}
+          opening={opening}
+          // With nothing to look at yet, it stands in the middle.
+          blank={opening && !picture}
+          left={redrawn.size}
+          boxes={late.map(({ rect, rotate, shift, zoom }) => ({ rect: { x: rect.x + shift.x + (rect.w * (1 - zoom)) / 2, y: rect.y + shift.y + (rect.h * (1 - zoom)) / 2, w: rect.w * zoom, h: rect.h * zoom }, rotate }))}
+          page={canvas}
+          view={view}
+        />
       ) : null}
       {work && size.w > 0 && !playing ? <WorkMarks work={work} targets={targets} page={{ x: 0, y: 0, w: canvas.width, h: canvas.height }} view={view} /> : null}
       {bar && chosen && !drawing && !playing && !editor.dragging ? (

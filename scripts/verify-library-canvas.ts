@@ -52,6 +52,26 @@ async function settled(page: Page, what: string) {
 }
 
 try {
+  // A poster flies in from out of sight, so the first frames show none: that is no full canvas.
+  for (const shape of ['wall', 'tunnel']) {
+    const slow = await (await browser.newContext({ viewport: { width: 1200, height: 750 } })).newPage()
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await slow.route(/\/library\/.*\.(webp|jpe?g|png|avif)/, async (route) => {
+      await held
+      await route.continue()
+    })
+    await slow.goto(`${url}?shape=${shape}`, { waitUntil: 'domcontentloaded' })
+    await slow.locator('.library-canvas__stage').waitFor()
+    // Longer than the posters fly.
+    await slow.waitForTimeout(2500)
+    assert.ok(await slow.locator('.library-canvas__wait .studio-opening').isVisible(), `${shape}: blank posters without a word that they are on their way`)
+    release()
+    await slow.locator('.library-canvas__wait .studio-opening').waitFor({ state: 'detached', timeout: 60_000 })
+    await slow.context().close()
+  }
+  console.log('ok the canvas says that its posters are on their way, until they are there')
+
   const page = await open(url, { viewport: { width: 1200, height: 750 } })
   const stage = page.locator('.library-canvas__stage')
   const poster = () => page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('poster'))

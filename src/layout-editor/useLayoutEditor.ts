@@ -122,7 +122,7 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
     }
   }, [start])
 
-  const { pictures, errors, lost, settled } = usePagePictures(whole, uploadsReady)
+  const { pictures, errors, lost, waiting, settled } = usePagePictures(whole, uploadsReady)
 
   // Text shows once its faces are in; `typed` changes when more of them arrive, so the page is set again.
   const [typed, setTyped] = useState('')
@@ -222,6 +222,10 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
     ...composed,
     /** Everything the page asks for is on the canvas: an export would match it. */
     settled: settled && typed === needs && !gapsOpen(),
+    /** The elements whose pictures are being drawn. */
+    waiting,
+    /** Words wait for their faces. */
+    typing: (typed !== needs && untyped !== needs) || gapsOpen(),
     /** Something the page asks for is still on its way, not refused. */
     loading: !(settled || Object.keys(errors).length > 0) || (typed !== needs && untyped !== needs),
     edit,

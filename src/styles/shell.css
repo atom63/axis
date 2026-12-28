@@ -321,12 +321,17 @@
   margin: 0;
   border-radius: --theme(--radius-full);
   padding: var(--a63-spacing-item) var(--a63-spacing-group);
-  background: var(--a63-surface-panel);
-  color: var(--a63-text-secondary);
-  @apply text-subhead;
+  background: var(--a63-surface-overlay);
+  color: var(--a63-text-primary);
+  @apply text-subhead-medium shadow-lg;
   white-space: nowrap;
   pointer-events: none;
   animation: studio-opening-in var(--motion-ui-fast) var(--motion-ui-ease) var(--motion-ui-panel) backwards;
+}
+
+.studio-opening__note {
+  color: var(--a63-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .app-shell--opening {

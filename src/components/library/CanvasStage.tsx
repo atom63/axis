@@ -1,9 +1,11 @@
+import { LoadingRegion } from '@atom63/ui-react'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useI18n } from '../../i18n/context'
 import { LIBRARY, posterTitle, type LibraryPoster } from '../../library'
 import { PosterCanvas, type CanvasColors, type Rect } from '../../library/canvas/engine'
 import type { CanvasShape } from '../../library/canvas/shapes'
+import { Opening } from '../Opening'
 import { MOTION } from '../../motion/tokens'
 
 const FILES = LIBRARY.map(({ picture, tile, width, height, set, key, of }) => ({ picture, tile, width, height, set: set.id, family: of ?? key }))
@@ -57,6 +59,7 @@ export function CanvasStage({ shape, shown, engineRef, onOpen, onFail, onLost }:
   const hands = useRef(new Map<number, { x: number; y: number }>())
   const label = useRef<HTMLDivElement>(null)
   const front = useRef<HTMLImageElement>(null)
+  const [blank, setBlank] = useState(true)
   const [hovered, setHovered] = useState<number>()
   /** The poster on its way to the front. */
   const [picked, setPicked] = useState<LibraryPoster>()
@@ -80,6 +83,7 @@ export function CanvasStage({ shape, shown, engineRef, onOpen, onFail, onLost }:
     }
     engineRef.current = made
     made.onHover = setHovered
+    made.onBlank = setBlank
     let frames = 0
     made.onFrame = () => {
       setRect(label.current, made.hoveredRect())
@@ -229,6 +233,7 @@ export function CanvasStage({ shape, shown, engineRef, onOpen, onFail, onLost }:
       <p id="library-canvas-keys" className="visually-hidden">
         {t('library.canvas.keys')}
       </p>
+      <LoadingRegion className="library-canvas__wait" loading={blank} fallback={<Opening label={t('library.canvas.opening')} />} />
       {/* The large view grows out of this picture and goes back into it. The canvas draws the poster itself. */}
       <img ref={front} hidden className="library-canvas__front" data-poster={inFront?.key} src={inFront?.tile} alt="" draggable={false} />
       <div ref={label} hidden className="library-canvas__label" aria-live="polite">

@@ -641,7 +641,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
 
   function statusText() {
     if (drawing) return t('page.drawHint', { name: drawing.kind === 'text' ? t('page.text') : t('page.chosen') })
-    if (!editor.dragging) return editor.settled ? '' : t('page.rendering')
+    if (!editor.dragging) return ''
     return t(chosen && moves.some(({ target }) => target.startsWith(`${chosen.id}.`)) ? 'page.keyHint' : snapping ? 'page.moveHint' : 'page.moveHint.free')
   }
 

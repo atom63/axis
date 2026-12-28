@@ -102,7 +102,9 @@ export function draw(request: ToolRunRequest, subject: ResolvedSubject): ToolOut
     // The places are chosen for whole seeds only, and slide from one choice to the next between them.
     const here = pullPlan(costs, seed, index, cuts, uneven)
     const next = blend > 0 ? pullPlan(costs, seedBlend!.to, index, cuts, uneven) : here
-    const pulls = here.map(({ at, share }, cut) => ({ at: at + (next[cut].at - at) * blend, share: share + (next[cut].share - share) * blend }))
+    // Weighed this way each end is exactly the seed's own number, with nothing lost to rounding.
+    const between = (from: number, to: number) => from * (1 - blend) + to * blend
+    const pulls = here.map(({ at, share }, cut) => ({ at: between(at, next[cut].at), share: between(share, next[cut].share) }))
     const across = gap + index * (lane + gap) + (lane - size.across * scale) / 2
     const put = (from: number, thick: number, at: number, length: number) => {
       if (upright) return piece({ x: box.x, y: box.y + from, w: box.w, h: thick }, { x: across, y: at, w: size.across * scale, h: length })

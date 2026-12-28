@@ -92,6 +92,11 @@ export class Pictures {
     return this.pictures.filter(({ texture }) => texture).length
   }
 
+  /** How many posters in view have none yet; one that failed is not waited for. */
+  missing(now: number) {
+    return this.pictures.filter(({ texture, seenAt, retryAt }) => seenAt === now && !texture && !retryAt).length
+  }
+
   dispose() {
     this.aborter.abort()
     this.pictures.forEach((picture) => this.drop(picture))
