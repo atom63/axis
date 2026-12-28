@@ -1,0 +1,64 @@
+{
+  "id": "every-version",
+  "name": "Every Version",
+  "zh": "每一版",
+  "made": "2026-12-27",
+  "posters": [
+    {
+      "id": "say-it-again",
+      "zh": "再说一遍",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "rain-again",
+      "zh": "又下雨了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "another-bus",
+      "zh": "再等一班",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "scales",
+      "zh": "早饭前的音阶",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "lost-umbrellas",
+      "zh": "丢掉的伞",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sorry",
+      "zh": "对不起",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "hold-still",
+      "zh": "别动",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "same-road",
+      "zh": "同一条回家的路",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

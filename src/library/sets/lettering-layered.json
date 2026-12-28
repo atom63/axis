@@ -1,0 +1,80 @@
+{
+  "id": "lettering-layered",
+  "name": "Lettering, layered",
+  "zh": "标题字 叠材质",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "south-wind-day",
+      "zh": "南风天",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/south-wind-day"
+    },
+    {
+      "id": "rain-is-on-its-way",
+      "zh": "山雨欲来",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/rain-is-on-its-way"
+    },
+    {
+      "id": "open-until-four",
+      "zh": "大排档",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/open-until-four"
+    },
+    {
+      "id": "tell-me-later",
+      "zh": "晚点再说",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/tell-me-later"
+    },
+    {
+      "id": "free-fall",
+      "zh": "自由落体",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/free-fall"
+    },
+    {
+      "id": "no-sleep-tonight",
+      "zh": "今晚不睡",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/no-sleep-tonight"
+    },
+    {
+      "id": "against-the-stream",
+      "zh": "逆流而上",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/against-the-stream"
+    },
+    {
+      "id": "summer-only",
+      "zh": "夏日限定",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/summer-only"
+    },
+    {
+      "id": "half-a-beat-behind",
+      "zh": "慢半拍",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "lettering/half-a-beat-behind"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "gradient",
+  "name": "Gradient",
+  "zh": "渐变",
+  "made": "2026-12-28",
+  "posters": [
+    {
+      "id": "last-boat-out",
+      "zh": "末班船",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "keep-left",
+      "zh": "上楼请走左边",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "running-water",
+      "zh": "活水",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "too-early",
+      "zh": "起早了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "feels-like",
+      "zh": "体感",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "knot-yet",
+      "zh": "绳结课",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "half-off",
+      "zh": "对折",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "still-molten",
+      "zh": "还没凝固",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "ninth-draft",
+      "zh": "第九稿",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

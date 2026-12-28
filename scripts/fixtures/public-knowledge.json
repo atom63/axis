@@ -1,0 +1,13 @@
+[
+  ".claude/skills/record-ui-demo/SKILL.md",
+  "docs/AGENT.md",
+  "docs/ARTWORK_QA.md",
+  "docs/DEMO_VIDEOS.md",
+  "docs/INVARIANTS.md",
+  "docs/LAYOUT_STANDARD.md",
+  "docs/PROPERTY_TESTS.md",
+  "scripts/samples/cut_objects.py",
+  "scripts/samples/place_samples.py",
+  "scripts/samples/placements.json",
+  "scripts/samples/render_subjects.py"
+]

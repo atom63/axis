@@ -1,0 +1,181 @@
+/* The page as the steps it is made of: nodes on the dotted ground, the wires between them, and the options of the chosen one. */
+
+.flow-view {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.flow-view:active {
+  cursor: grabbing;
+}
+
+.flow-view__world {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform: translate(var(--view-x), var(--view-y)) scale(var(--view-zoom));
+  transform-origin: 0 0;
+}
+
+.flow-view__wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  color: var(--a63-text-tertiary);
+}
+
+.flow-view__wires path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
+.flow-view__wires path[data-on] {
+  color: var(--a63-text-primary);
+  opacity: 1;
+}
+
+.flow-view__nodes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-node {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: var(--node-w);
+  transform: translate(var(--node-x), var(--node-y));
+}
+
+.flow-node__pick {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--node-h);
+  overflow: hidden;
+  border: 0;
+  border-radius: --theme(--radius-md);
+  padding: 0;
+  background: var(--a63-surface-panel);
+  box-shadow: --theme(--shadow-sm);
+  color: var(--a63-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.flow-node__pick > .page-thumb,
+.flow-node__photo {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.flow-node__pick:hover {
+  outline: 1px solid var(--a63-text-tertiary);
+  outline-offset: 2px;
+}
+
+.flow-node__pick[aria-pressed='true'] {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 2px;
+}
+
+.flow-node__pick:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 2px;
+}
+
+.flow-node__words {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: var(--a63-spacing-inset);
+  @apply text-subhead;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.flow-node[data-dim] > :is(.flow-node__pick, .flow-node__name) {
+  opacity: 0.4;
+}
+
+.flow-node__name {
+  display: flex;
+  gap: var(--a63-spacing-item);
+  margin: 0;
+  padding-block-start: var(--a63-spacing-item);
+  color: var(--a63-text-primary);
+  @apply text-footnote;
+  white-space: nowrap;
+}
+
+.flow-node__what {
+  overflow: hidden;
+  color: var(--a63-text-secondary);
+  text-overflow: ellipsis;
+}
+
+/* Half over the edge, where the wires leave. */
+.flow-node__port {
+  position: absolute;
+  inset-block-start: calc(var(--node-h) / 2);
+  inset-inline-start: 100%;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+
+.flow-panel {
+  position: absolute;
+  inset-block: var(--a63-spacing-group);
+  inset-inline-end: var(--a63-spacing-group);
+  display: flex;
+  flex-direction: column;
+  inline-size: 20rem;
+  overflow: hidden;
+  border-radius: --theme(--radius-lg);
+  background: var(--a63-surface-panel);
+  box-shadow: --theme(--shadow-lg);
+  cursor: default;
+  touch-action: auto;
+}
+
+.flow-panel__scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.flow-panel__row {
+  display: flex;
+  gap: var(--a63-spacing-item);
+}
+
+.flow-panel__mode,
+.flow-panel__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-item);
+}
+
+.flow-panel__group > h3 {
+  margin: 0;
+  color: var(--a63-text-primary);
+  @apply text-subhead-medium;
+}
+
+.flow-panel__words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-item);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-node > :is(.flow-node__pick, .flow-node__name) {
+    transition: opacity var(--motion-ui-panel) var(--motion-ui-ease);
+  }
+}

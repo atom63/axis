@@ -1,0 +1,253 @@
+/* Home: the pages kept in this browser, then what a new one can start from, as pictures. */
+.home__content {
+  container: home / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-region-tight);
+  max-inline-size: 100rem;
+  margin-inline: auto;
+  padding: var(--a63-spacing-section) var(--a63-spacing-section) var(--a63-spacing-region-default);
+}
+
+.home__section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-group);
+}
+
+.home__section {
+  scroll-margin-block-start: var(--a63-spacing-section);
+}
+
+.home__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  min-block-size: --spacing(8);
+}
+
+.home__heading :is(h2, h3) {
+  margin: 0;
+  @apply text-headline;
+}
+
+.home__more {
+  margin: 0;
+}
+
+.home__count {
+  color: var(--a63-text-secondary);
+  @apply text-subhead;
+  font-variant-numeric: tabular-nums;
+}
+
+.home__actions {
+  display: flex;
+  gap: var(--a63-spacing-item);
+  margin-inline-start: auto;
+}
+
+/* Two, three, four or six across: twelve places are whole rows of each. */
+.home__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--a63-spacing-section) var(--a63-spacing-group);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container home (min-width: 40rem) {
+  .home__tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container home (min-width: 54rem) {
+  .home__tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container home (min-width: 72rem) {
+  .home__tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.home-tile {
+  position: relative;
+  min-inline-size: 0;
+}
+
+/* The card's wash on hover and the focus ring both reach past the picture, so the link must not clip them. */
+.home-tile__link {
+  gap: var(--a63-spacing-item);
+  overflow: visible;
+  color: inherit;
+}
+
+.home-tile__link:focus-visible {
+  outline: none;
+}
+
+.home-tile__picture {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  /* The card's own corner: its wash stands one step (4px) further out and is one step rounder, so the two share a centre. */
+  border-radius: --theme(--radius-xl);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-secondary);
+}
+
+/* A hairline over the picture: a white page has an edge on a light ground, and a black one on a dark ground. */
+.home-tile__picture:not([data-blank])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--a63-border-subtle);
+  border-radius: inherit;
+}
+
+.home-tile__picture[data-blank] {
+  border: 1px dashed var(--a63-border-input);
+  background: none;
+}
+
+.home-tile__link:focus-visible .home-tile__picture {
+  outline-color: var(--a63-focus-ring);
+}
+
+.home-tile__picture :is(img, canvas) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.loop-canvas,
+.tool-preview__still {
+  background: var(--loop-ground);
+}
+
+.tool-preview {
+  display: block;
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The words stand in from the edge of the wash by what they stand below the picture, measured to the ink. */
+.home-tile__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: var(--a63-spacing-item);
+  padding-block-end: var(--a63-spacing-tight);
+  @apply text-subhead;
+}
+
+.home-tile__text[data-menu] {
+  /* spacing: the menu button stands there. */
+  padding-inline-end: --spacing(8);
+}
+
+.home-tile__name,
+.home-tile__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-tile__name {
+  color: var(--a63-text-primary);
+}
+
+.home-tile__note {
+  color: var(--a63-text-secondary);
+}
+
+/* The viewer centres its thumbnails even where they are wider than it, which puts the first ones out of reach. */
+.poster-viewer [role='tablist'] {
+  justify-content: safe center;
+}
+
+/* From one version of a poster to another that is not beside it: what stays the same stands still. */
+[data-turning]::view-transition {
+  pointer-events: none;
+}
+
+[data-turning]::view-transition-old(root),
+[data-turning]::view-transition-new(root) {
+  animation-duration: var(--motion-ui-panel);
+  animation-timing-function: var(--motion-ui-ease);
+}
+
+.library__none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--a63-spacing-group);
+  padding-block: var(--a63-spacing-region-default);
+  color: var(--a63-text-secondary);
+}
+
+/* On the text's two lines, at the end; out of the way until the tile is pointed at. */
+.home-tile__menu {
+  position: absolute;
+  inset-block-end: --spacing(5);
+  inset-inline-end: var(--a63-spacing-tight);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-tile:not(:hover, :focus-within) .home-tile__menu:not([data-popup-open]) {
+    opacity: 0;
+  }
+}
+
+/* A phone: one part at a time, two tiles across, with the bar at the foot. */
+.home__header {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  padding: calc(var(--a63-spacing-inset) + env(safe-area-inset-top, 0px)) var(--a63-spacing-inset) 0;
+}
+
+.home__header .brand {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.home--phone .home__content {
+  gap: var(--a63-spacing-region-tight);
+  padding: var(--a63-spacing-section) var(--a63-spacing-inset) var(--a63-spacing-region-tight);
+}
+
+/* A name with no second line. */
+.home-tile:not(:has(.home-tile__note)) .home-tile__menu {
+  inset-block-end: --spacing(0.5);
+}
+
+.home__header .brand > * {
+  align-self: center;
+}
+
+.home--phone .home__heading h2 {
+  @apply text-title-3-strong;
+}
+
+/* No wash under a finger: the words keep to the picture's edge. */
+.home--phone .home-tile__text {
+  padding-inline-start: 0;
+  padding-block-end: 0;
+}
+
+.home--phone .home-tile__note {
+  @apply text-footnote;
+}

@@ -1,0 +1,50 @@
+{
+  "id": "hotpot",
+  "name": "Hotpot Night",
+  "zh": "今晚火锅",
+  "made": "2026-12-28",
+  "posters": [
+    {
+      "id": "tonight-pig",
+      "zh": "今晚当猪",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "mild",
+      "zh": "微辣",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "phone-first",
+      "zh": "手机先吃",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "missing-beef",
+      "zh": "寻肉启事",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "not-a-match",
+      "zh": "我们不合适",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "one-more-notch",
+      "zh": "再松一格",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

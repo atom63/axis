@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # At night everything runs, whatever passed before: also the long checks a pull request does without.
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' }}
+  cancel-in-progress: true
+
+# What runs is listed in scripts/ci/checks.ts.
+jobs:
+  plan:
+    # GitHub's own runners only: anyone can open a pull request here, so never a self-hosted one.
+    # Pinned to 24.04: the lockfile's Playwright cannot install Chromium on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      machines: ${{ steps.plan.outputs.machines }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        run: node scripts/ci/plan.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHT: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          PASSED: ${{ runner.temp }}/passed.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passed-before-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/passed.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  check:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.machines != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.machines) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # Without --with-deps, which takes half a minute: the machines have the libraries Chromium needs.
+      - run: npx playwright install --only-shell chromium
+      - run: node scripts/ci/run.ts
+        env:
+          UNITS: ${{ matrix.units }}
+          DEPTH: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'all' || 'core' }}
+          PASSED: ${{ runner.temp }}/passed.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: passed-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/passed.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Nobody waits for the night: a failure opens an issue, or adds to the open one, and the first good night closes it.
+  report:
+    needs: [plan, check]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The nightly checks fail
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GOOD: ${{ needs.plan.result == 'success' && needs.check.result == 'success' }}
+    steps:
+      - run: |
+          open=$(gh issue list --author 'app/github-actions' --state open --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ "$GOOD" = true ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "Everything passes again: $RUN"
+          else
+            said="These checks do not run on a pull request, so the change is on main already. What failed is in the summary of $RUN"
+            if [ -n "$open" ]; then gh issue comment "$open" --body "$said"; else gh issue create --title "$TITLE" --body "$said"; fi
+          fi

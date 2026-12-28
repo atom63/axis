@@ -1,0 +1,17 @@
+{
+  "note": "Invented copy for layout tests. No event, venue or person here is real.",
+  "sets": [
+    {"id": "night-boat", "kind": "露天放映", "title": "末班船", "latin": "Last Boat Out", "dates": "5.14 – 5.18", "place": "七号码头，防波堤尽头"},
+    {"id": "swimmer", "kind": "业余游泳赛", "title": "五十米", "latin": "Fifty Metres", "dates": "06.20", "place": "红旗泳池，东门进"},
+    {"id": "clay-hands", "kind": "陶艺课", "title": "坏了再做", "latin": "Break It, Make It Again", "dates": "3.6 – 4.24", "place": "北仓 3 号库二楼"},
+    {"id": "dancer", "kind": "现代舞", "title": "落地之前", "latin": "Before Landing", "dates": "9.10 / 9.11 / 9.12", "place": "南站旧候车厅"},
+    {"id": "heron", "kind": "清晨观鸟", "title": "站着睡", "latin": "Sleeping Upright", "dates": "11.7", "place": "芦苇荡西口，公交末站下车"},
+    {"id": "koi", "kind": "水墨动画展", "title": "活水", "latin": "Running Water", "dates": "4.3 – 6.27", "place": "河下街 19 号"},
+    {"id": "ridges", "kind": "徒步摄影展", "title": "五座山一个人", "latin": "Five Hills, One Walker", "dates": "2027.10.01 – 11.14", "place": "半山邮局"},
+    {"id": "stair", "kind": "建筑摄影展", "title": "上楼请走左边", "latin": "Keep Left Going Up", "dates": "1.16 – 3.28", "place": "旧电信大楼，展厅在 6 层"},
+    {"id": "bronze", "kind": "青铜器特展", "title": "三足", "latin": "Why Three Legs", "dates": "12.3 – 2028.3.5", "place": "城东文物库房，首次开放"},
+    {"id": "cloth", "kind": "染织展", "title": "红", "latin": "Forty-Seven Dips", "dates": "2.6 – 5.9", "place": "老染坊，后院进"},
+    {"id": "pebbles", "kind": "拾物展", "title": "捡来的", "latin": "Found, Not Made", "dates": "7.17 – 7.25", "place": "桥洞下，靠南第二个"},
+    {"id": "snow-umbrella", "kind": "短篇小说朗读", "title": "今天没有人来", "latin": "Nobody Came Today", "dates": "12.22", "place": "广场北侧书报亭"}
+  ]
+}

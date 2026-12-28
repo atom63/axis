@@ -1,0 +1,16 @@
+{
+  "id": "patterns",
+  "name": "Patterns",
+  "zh": "图案",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "groove",
+      "zh": "一面一根线",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "patterns-motion/groove"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "directions-layered",
+  "name": "Three directions, layered",
+  "zh": "三个方向 叠材质",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "falling",
+      "zh": "慢慢倒下",
+      "width": 1080,
+      "height": 1350,
+      "of": "directions/falling"
+    },
+    {
+      "id": "inside",
+      "zh": "里面有人",
+      "width": 1080,
+      "height": 1350,
+      "of": "directions/inside"
+    },
+    {
+      "id": "afternoon",
+      "zh": "午后太长",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "directions/afternoon"
+    },
+    {
+      "id": "wind",
+      "zh": "低处有风",
+      "width": 1080,
+      "height": 1350,
+      "of": "directions/wind"
+    },
+    {
+      "id": "snow",
+      "zh": "雪落在海上",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "directions/snow"
+    },
+    {
+      "id": "letters",
+      "zh": "给灯塔的信",
+      "width": 1080,
+      "height": 1350,
+      "of": "directions/letters"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "glyph-fill": {
+    "hash": "ed56cbedc1",
+    "ground": "rgb(237 229 213)"
+  },
+  "subject-mask": {
+    "hash": "eb5cf819ff",
+    "ground": "rgb(43 75 216)"
+  },
+  "image-stretch": {
+    "hash": "47c0a8a05a",
+    "ground": "rgb(43 75 216)"
+  },
+  "photo-glyph": {
+    "hash": "354539acb7",
+    "ground": "rgb(247 246 242)"
+  },
+  "photo-slice": {
+    "hash": "b7339ad407",
+    "ground": "rgb(238 230 214)"
+  },
+  "contour": {
+    "hash": "c2aabecac0",
+    "ground": "rgb(238 230 214)"
+  },
+  "sign-wall": {
+    "hash": "a1155f02ea",
+    "ground": "rgb(233 119 42)"
+  },
+  "region-pattern": {
+    "hash": "18323e0cb7",
+    "ground": "rgb(43 75 216)"
+  },
+  "micrographics": {
+    "hash": "86c2c34902",
+    "ground": "rgb(247 246 242)"
+  },
+  "photo-print": {
+    "hash": "fe6ae840bd",
+    "ground": "rgb(233 229 213)"
+  },
+  "tape": {
+    "hash": "55b20a93a6",
+    "ground": "rgb(237 232 215)"
+  },
+  "sticker": {
+    "hash": "600ecd768c",
+    "ground": "rgb(237 232 215)"
+  },
+  "overlay-sheet": {
+    "hash": "695bec506f",
+    "ground": "rgb(250 83 198)"
+  },
+  "object": {
+    "hash": "a3deae93aa",
+    "ground": "rgb(237 232 215)"
+  },
+  "type-rings": {
+    "hash": "c08e2c8f08",
+    "ground": "rgb(228 5 22)"
+  },
+  "cut-card": {
+    "hash": "0b0dae6533",
+    "ground": "rgb(247 246 242)"
+  },
+  "data-chart": {
+    "hash": "604c2b018c",
+    "ground": "rgb(237 232 215)"
+  },
+  "ribbed-glass": {
+    "hash": "fe61ffce61",
+    "ground": "rgb(221 211 202)"
+  },
+  "photo-tiles": {
+    "hash": "500d015935",
+    "ground": "rgb(229 88 48)"
+  },
+  "construction": {
+    "hash": "18a9c50d7f",
+    "ground": "rgb(247 246 242)"
+  },
+  "pattern-ground": {
+    "hash": "ddf30d876d",
+    "ground": "rgb(19 64 151)"
+  },
+  "drawing": {
+    "hash": "f66fa23690",
+    "ground": "rgb(237 232 215)"
+  },
+  "merged-outline": {
+    "hash": "1fe5f7a331",
+    "ground": "rgb(43 75 216)"
+  },
+  "type-void": {
+    "hash": "204ca6786f",
+    "ground": "rgb(0 0 0)"
+  },
+  "every-version": {
+    "hash": "eafbf9dfcc",
+    "ground": "rgb(253 253 253)"
+  },
+  "tracing-paper": {
+    "hash": "2d82940803",
+    "ground": "rgb(221 211 202)"
+  },
+  "gradient": {
+    "hash": "55f404fda4",
+    "ground": "rgb(67 138 132)"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "tracing-paper",
+  "name": "Tracing Paper",
+  "zh": "硫酸纸",
+  "made": "2026-12-27",
+  "posters": [
+    {
+      "id": "stay-close",
+      "zh": "别跟丢了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "version-seven",
+      "zh": "第七稿",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "still-warm",
+      "zh": "趁热",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "third-floor",
+      "zh": "三楼没拉窗帘",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "wrong-person",
+      "zh": "认错人了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "upstairs",
+      "zh": "楼上",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "it-was-a-horse",
+      "zh": "是一匹马",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "pressed",
+      "zh": "压花",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "do-not-open",
+      "zh": "别拆",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

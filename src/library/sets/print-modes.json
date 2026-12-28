@@ -1,0 +1,80 @@
+{
+  "id": "print-modes",
+  "name": "Print modes",
+  "zh": "印刷模式",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "copy",
+      "zh": "放鸽子 · 复印",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings/stood-up"
+    },
+    {
+      "id": "sealed",
+      "zh": "挤一挤 · 封膜",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings/squeeze-in"
+    },
+    {
+      "id": "foil",
+      "zh": "天黑开门 · 烫金",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings/open-at-dark"
+    },
+    {
+      "id": "street",
+      "zh": "低音部 · 街头",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings/low-notes"
+    },
+    {
+      "id": "pocket",
+      "zh": "织到春天 · 口袋",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings-finished/knit-until-spring"
+    },
+    {
+      "id": "blueprint",
+      "zh": "里面开花 · 蓝图",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings-finished/flowers-inside"
+    },
+    {
+      "id": "carton",
+      "zh": "跳过星期一 · 纸箱",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings/skip-monday"
+    },
+    {
+      "id": "misprint",
+      "zh": "趁热 · 错版",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings/while-hot"
+    },
+    {
+      "id": "signal",
+      "zh": "数到一百 · 信号",
+      "width": 1080,
+      "height": 1350,
+      "page": true,
+      "of": "drawings-finished/count-to-100"
+    }
+  ]
+}

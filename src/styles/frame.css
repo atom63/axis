@@ -1,0 +1,475 @@
+/* The site's window: a menu on the window's ground and one sheet beside it; the editor's columns are the same sheet. */
+.studio-frame {
+  block-size: 100svh;
+  min-block-size: 0;
+  background: var(--a63-surface-panel);
+}
+
+.studio-frame [data-sidebar='sidebar'] {
+  @apply text-subhead;
+  background: none;
+}
+
+/*
+ * The menu folds by its width alone. Every row keeps its height and starts at the same edge, folded or not, so no icon
+ * moves; the words are cut by the edge that comes over them, never broken into lines, and come back once there is room.
+ */
+.studio-frame :is([data-sidebar='menu-button'], [data-sidebar='group-label']) {
+  justify-content: start;
+  margin-inline: 0;
+  white-space: nowrap;
+}
+
+.studio-frame [data-sidebar='menu-button'] > span:last-child,
+.studio-frame [data-sidebar='menu-badge'],
+.studio-frame__recent {
+  transition: opacity var(--a63-motion-duration-normal) var(--a63-motion-ease-standard);
+}
+
+.studio-frame [data-state='collapsed'] :is([data-sidebar='menu-button'] > span:last-child, [data-sidebar='menu-badge'], .studio-frame__recent) {
+  opacity: 0;
+  transition: none;
+}
+
+/* The keys stand at the moving edge: they come once it has passed the words. */
+.studio-frame [data-sidebar='menu-badge'] {
+  transition-delay: var(--a63-motion-duration-normal);
+}
+
+@starting-style {
+  .studio-frame [data-sidebar='menu-badge'] {
+    opacity: 0;
+  }
+}
+
+/* A note beside the row, a step quieter than its name. */
+.studio-frame__keys {
+  color: var(--a63-text-secondary);
+  @apply text-footnote;
+}
+
+/* A label of the menu's own is short: while the menu opens it is cut, not given three dots that come and go. */
+.studio-frame :not(.studio-frame__recent) > [data-sidebar='menu'] [data-sidebar='menu-button'] > span:last-child {
+  text-overflow: clip;
+}
+
+/* The pages have no icon to stand for them: they go, and come back in their place. */
+.studio-frame [data-state='collapsed'] .studio-frame__recent {
+  visibility: hidden;
+}
+
+.studio-frame__recent :is([data-sidebar='menu-button'], [data-sidebar='group-label']) {
+  transition: none;
+}
+
+.studio-frame [data-state='collapsed'] [data-sidebar='group-label'] {
+  margin-block-start: 0;
+}
+
+.studio-frame__thumb {
+  flex: none;
+  overflow: hidden;
+  inline-size: --spacing(7);
+  aspect-ratio: 4 / 5;
+  border-radius: --theme(--radius-xs);
+  background: var(--a63-surface-muted);
+}
+
+.studio-frame__thumb > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.studio-frame__sheet {
+  overflow: hidden;
+  border: 1px solid var(--a63-border-subtle);
+  border-radius: --theme(--radius-xl);
+}
+
+.studio-frame__scroll {
+  flex: 1;
+  block-size: auto;
+}
+
+.studio-frame__viewport {
+  overscroll-behavior: contain;
+}
+
+.home__heading h1 {
+  margin: 0;
+  @apply text-title-3-strong;
+}
+
+.home__none {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-group);
+  color: var(--a63-text-secondary);
+  @apply text-subhead;
+}
+
+.home__none > p {
+  margin: 0;
+}
+
+/* The library: the search, then the posters. */
+.wall {
+  container: wall / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-section);
+  padding: var(--a63-spacing-region-tight) var(--a63-spacing-section) var(--a63-spacing-region-default);
+}
+
+.wall__search {
+  inline-size: 100%;
+  max-inline-size: 36rem;
+  margin-inline: auto;
+}
+
+.wall__head {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  min-block-size: --spacing(9);
+}
+
+.wall__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-item);
+}
+
+/* The smallest phones have no room for the word beside the tabs: the icon stands for it, and still says it. */
+@container wall (max-width: 21rem) {
+  .wall__explore {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.wall__head h2 {
+  margin: 0;
+  @apply text-title-3-strong;
+}
+
+/*
+ * A 4:5 poster is fifteen rows, a 3:4 poster sixteen; a row and its gap are a fifteenth of a 4:5 poster and its gap,
+ * so both keep their ratio. `dense` puts the next poster in the column that has room first, so the wall reads across
+ * in the order of the page.
+ */
+.poster-wall {
+  --wall-columns: 2;
+  --wall-gap: var(--a63-spacing-item);
+  --wall-column: calc((100cqi - (var(--wall-columns) - 1) * var(--wall-gap)) / var(--wall-columns));
+  display: grid;
+  grid-template-columns: repeat(var(--wall-columns), minmax(0, 1fr));
+  grid-auto-rows: calc((var(--wall-column) * 1.25 + var(--wall-gap)) / 15 - var(--wall-gap));
+  grid-auto-flow: dense;
+  gap: var(--wall-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container wall (min-width: 40rem) {
+  .poster-wall {
+    --wall-columns: 3;
+  }
+}
+
+@container wall (min-width: 56rem) {
+  .poster-wall {
+    --wall-columns: 4;
+  }
+}
+
+@container wall (min-width: 76rem) {
+  .poster-wall {
+    --wall-columns: 5;
+  }
+}
+
+@container wall (min-width: 100rem) {
+  .poster-wall {
+    --wall-columns: 6;
+  }
+}
+
+/* On a large screen a poster stays about as wide as here, and more of them show: 8 on a 4K screen at 150 %, 12 at 100 %. */
+@container wall (min-width: 118rem) {
+  .poster-wall {
+    --wall-columns: 7;
+  }
+}
+
+@container wall (min-width: 136rem) {
+  .poster-wall {
+    --wall-columns: 8;
+  }
+}
+
+@container wall (min-width: 154rem) {
+  .poster-wall {
+    --wall-columns: 9;
+  }
+}
+
+@container wall (min-width: 172rem) {
+  .poster-wall {
+    --wall-columns: 10;
+  }
+}
+
+@container wall (min-width: 190rem) {
+  .poster-wall {
+    --wall-columns: 11;
+  }
+}
+
+@container wall (min-width: 208rem) {
+  .poster-wall {
+    --wall-columns: 12;
+  }
+}
+
+.poster-wall__tile {
+  position: relative;
+  grid-row: span 15;
+  overflow: hidden;
+  min-inline-size: 0;
+  border-radius: --theme(--radius-md);
+}
+
+.poster-wall__tile[data-tall] {
+  grid-row: span 16;
+}
+
+.poster-wall__link {
+  display: block;
+  block-size: 100%;
+}
+
+.poster-wall__link > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  background: var(--a63-surface-muted);
+}
+
+.poster-wall__link:focus-visible {
+  outline: none;
+}
+
+.poster-wall__link:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -2px;
+}
+
+/* What the poster is and the way into it, over its foot: each on a ground of its own, since a poster may be white there. */
+.poster-wall__bar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--a63-spacing-item);
+  padding: var(--a63-spacing-group);
+  color: var(--a63-on-media-foreground);
+  pointer-events: none;
+  transition: opacity var(--motion-ui-fast) var(--motion-ui-ease);
+}
+
+.poster-wall__bar > button {
+  flex: none;
+  pointer-events: auto;
+}
+
+.poster-wall__name {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: --spacing(7);
+  padding-inline: var(--a63-spacing-item);
+  border-radius: --theme(--radius-md);
+  background: var(--a63-on-media-surface-strong);
+  backdrop-filter: blur(12px);
+  @apply text-footnote-medium;
+}
+
+.poster-wall__name > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poster-wall__note {
+  flex: none;
+  color: var(--a63-on-media-muted-foreground);
+  @apply text-footnote;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .poster-wall__tile:not(:hover, :focus-within, [data-busy]) .poster-wall__bar {
+    opacity: 0;
+  }
+}
+
+.wall__sets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--a63-spacing-section) var(--a63-spacing-group);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container wall (min-width: 48rem) {
+  .wall__sets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container wall (min-width: 76rem) {
+  .wall__sets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container wall (min-width: 136rem) {
+  .wall__sets {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container wall (min-width: 190rem) {
+  .wall__sets {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+/* One poster large and two beside it, in the 4:5 of each: two columns to one. */
+.wall__cover {
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / 2fr 1fr;
+  gap: var(--a63-spacing-tight);
+  overflow: hidden;
+  aspect-ratio: 6 / 5;
+  /* In line with the card's wash, as .home-tile__picture. */
+  border-radius: --theme(--radius-xl);
+  background: var(--a63-surface-muted);
+}
+
+.wall__cover > img {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: cover;
+}
+
+.wall__cover > img:first-child {
+  grid-row: 1 / -1;
+}
+
+/* The editor on the same window: its rail lies on the ground, its columns are the sheet. */
+.studio-bench {
+  display: flex;
+  gap: var(--a63-spacing-item);
+  box-sizing: border-box;
+  block-size: 100dvh;
+  padding-block: var(--a63-spacing-item);
+  padding-inline-end: var(--a63-spacing-item);
+  background: var(--a63-surface-panel);
+}
+
+.studio-bench__rail {
+  container-type: size;
+  flex: none;
+  inline-size: --spacing(18);
+}
+
+/* As tall as the window at least, so its foot stands at the window's. */
+.studio-bench__rail .studio-rail {
+  min-block-size: 100cqb;
+  margin-block: 0;
+  padding-block: 0;
+}
+
+.studio-bench__sheet.studio-shell {
+  flex: 1;
+  overflow: hidden;
+  min-inline-size: 0;
+  block-size: 100%;
+  min-block-size: 0;
+  border: 1px solid var(--a63-border-subtle);
+  border-radius: --theme(--radius-xl);
+}
+
+.studio-rail__home[data-size] {
+  align-self: center;
+  margin-block-end: var(--a63-spacing-item);
+}
+
+/* The mark keeps its full colour. */
+.studio-frame__head > :first-child,
+.studio-rail__home[data-size] {
+  color: var(--a63-text-primary);
+}
+
+/* On a phone the wall is the whole screen, up to the status bar. A poster's name and its Remix come with the poster shown large, so no words lie over it. */
+.home--phone .wall {
+  gap: var(--a63-spacing-group);
+  padding: var(--a63-spacing-group) var(--a63-spacing-inset);
+}
+
+.home--phone .wall:first-child {
+  padding-block-start: calc(var(--a63-spacing-group) + env(safe-area-inset-top, 0px));
+}
+
+.home--phone .wall__sets {
+  column-gap: var(--a63-spacing-item);
+}
+
+.home--phone .poster-wall__bar {
+  display: none;
+}
+
+/* Over the wall's end corner, above the bar, once the top is far away. */
+.back-to-top {
+  position: absolute;
+  inset-block-end: var(--a63-spacing-inset);
+  inset-inline-end: var(--a63-spacing-inset);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(var(--a63-spacing-item));
+  transition-property: visibility, opacity, transform;
+  transition-duration: var(--motion-ui-panel);
+  transition-timing-function: var(--motion-ui-ease);
+}
+
+.back-to-top[data-far] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-to-top {
+    transform: none;
+    transition: none;
+  }
+}

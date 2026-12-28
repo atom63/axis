@@ -1,0 +1,71 @@
+{
+  "id": "night-school",
+  "name": "Night School",
+  "zh": "夜校",
+  "made": "2026-12-27",
+  "posters": [
+    {
+      "id": "leaving",
+      "zh": "好了，我们该走了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "whistle",
+      "zh": "吹口哨",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sheet",
+      "zh": "没有第四个角",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "stack",
+      "zh": "一趟拿完",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "train",
+      "zh": "小心肩膀",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "cards",
+      "zh": "输得起",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sorry",
+      "zh": "对不起，但是",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "park",
+      "zh": "停得进去",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "peel",
+      "zh": "一条到底",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

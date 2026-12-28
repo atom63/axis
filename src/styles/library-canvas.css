@@ -1,0 +1,123 @@
+/* The library's canvas: the posters fill the window, and what one can do floats at its edges. */
+.library-canvas {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--a63-surface-page);
+  color: var(--a63-text-primary);
+}
+
+/* WebGL reads its colours here: the ground, the ink of a hairline, and a sheet whose picture is not there yet. */
+.library-canvas__stage {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0 solid var(--a63-surface-muted);
+  background: var(--a63-surface-page);
+  color: var(--a63-text-primary);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.library-canvas__stage[data-pointed] {
+  cursor: pointer;
+}
+
+.library-canvas__stage[data-held] {
+  cursor: grabbing;
+}
+
+.library-canvas__stage:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -4px;
+}
+
+.library-canvas__front {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--at-width);
+  block-size: var(--at-height);
+  translate: var(--at-x) var(--at-y);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The name of the poster pointed at, under it. */
+.library-canvas__label {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  justify-content: center;
+  inline-size: var(--at-width);
+  translate: var(--at-x) calc(var(--at-y) + var(--at-height) + var(--a63-spacing-item));
+  pointer-events: none;
+}
+
+.library-canvas__label[hidden] {
+  display: none;
+}
+
+.library-canvas__label span {
+  display: flex;
+  gap: var(--a63-spacing-item);
+  padding: var(--a63-spacing-tight) var(--a63-spacing-item);
+  border-radius: --theme(--radius-md);
+  background: var(--a63-surface-overlay);
+  color: var(--a63-text-primary);
+  white-space: nowrap;
+  @apply text-subhead shadow-md;
+}
+
+.library-canvas__label small {
+  color: var(--a63-text-secondary);
+  @apply text-subhead;
+}
+
+.library-canvas__back {
+  position: absolute;
+  inset-block-start: max(var(--a63-spacing-inset), env(safe-area-inset-top));
+  inset-inline-start: var(--a63-spacing-inset);
+}
+
+.library-canvas__dock {
+  position: absolute;
+  inset-block-end: max(var(--a63-spacing-inset), env(safe-area-inset-bottom));
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2 * var(--a63-spacing-inset));
+  margin-inline: auto;
+  padding: var(--a63-spacing-tight);
+  border-radius: --theme(--radius-xl);
+  background: var(--a63-surface-overlay);
+  @apply shadow-lg;
+}
+
+.library-canvas__zoom {
+  display: flex;
+}
+
+.library-canvas__failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--a63-text-secondary);
+  @apply text-subhead;
+}
+
+/* A phone has two fingers for this, and no room. */
+@media (max-width: 760px) {
+  .library-canvas__zoom {
+    display: none;
+  }
+}

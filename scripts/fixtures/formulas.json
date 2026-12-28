@@ -1,0 +1,10 @@
+[
+  {"id": "idea-inside", "kind": "idea", "name": "X 里面有什么", "en": "What is inside X", "says": "示例。", "how": "An example.", "fits": "tests", "match": "里面有什么"},
+  {"id": "look-plain-blue", "kind": "look", "name": "素蓝", "en": "Plain blue", "says": "示例。", "how": "An example.", "fits": "tests"},
+  {"id": "fx-blue-print", "kind": "fx", "name": "蓝印", "en": "Blue print", "says": "示例。", "how": "An example.", "fits": "tests", "page": {"paper": {"kind": "blueprint"}}, "never": ["fx-metal"]},
+  {"id": "fx-dots", "kind": "fx", "name": "网点", "en": "Dots", "says": "示例。", "how": "An example.", "fits": "tests", "page": {"paper": {"kind": "newsprint"}, "effects": {"halftone": {}}}},
+  {"id": "fx-metal", "kind": "fx", "name": "金字", "en": "Metal", "says": "示例。", "how": "An example.", "fits": "tests", "title": {"kind": "foil", "tint": "gold"}, "variants": {"银字": {"tint": "silver"}}},
+  {"id": "deco-film", "kind": "deco", "name": "包膜", "en": "Film", "says": "示例。", "how": "An example.", "fits": "tests", "page": {"film": {"kind": "crumpled"}}},
+  {"id": "deco-pocket", "kind": "deco", "name": "透明套", "en": "Clear pocket", "says": "示例。", "how": "An example.", "fits": "tests", "page": {"film": {"kind": "sleeve"}}, "aliases": ["塑料套"]},
+  {"id": "deco-strip", "kind": "deco", "name": "胶条", "en": "Strip", "says": "示例。", "how": "An example.", "fits": "tests"}
+]
