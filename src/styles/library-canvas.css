@@ -46,6 +46,21 @@
   pointer-events: none;
 }
 
+/* The sheets are blank until their pictures are there. */
+.library-canvas__wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.library-canvas__wait > .studio-opening {
+  /* The region around it holds it back already. */
+  animation: none;
+}
+
 /* The name of the poster pointed at, under it. */
 .library-canvas__label {
   position: absolute;

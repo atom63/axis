@@ -101,6 +101,9 @@ export class PosterCanvas {
   onHover?: (poster: number | undefined) => void
   /** Called after each frame. */
   onFrame?: () => void
+  /** Every poster in view has had its picture once. */
+  onFilled?: () => void
+  private filled = false
 
   private readonly gl: WebGL2RenderingContext
   private readonly uniforms: Record<'poster' | 'eye' | 'lag' | 'ground' | 'blank' | 'ink', WebGLUniformLocation | null>
@@ -497,6 +500,10 @@ export class PosterCanvas {
       gl.drawElements(gl.TRIANGLES, ACROSS * ALONG * 6, gl.UNSIGNED_SHORT, 0)
     }
     this.pictures.update(now)
+    if (!this.filled && !this.pictures.missing(now)) {
+      this.filled = true
+      this.onFilled?.()
+    }
   }
 }
 

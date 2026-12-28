@@ -74,9 +74,9 @@ export interface ShownFrame extends Frame {
 
 /**
  * The pictures that change inside, as they are at the playhead. While the next drawing is on its way the last one stays
- * up. Playing asks for the frames ahead in all the workers, half as fine from the tools that can.
+ * up, and at rest `waiting` names it. Playing asks for the frames ahead in all the workers, half as fine from the tools that can.
  */
-export function useFramePictures(page: ResolvedPage | undefined, playhead: Playhead, playing: boolean): Record<string, ShownFrame> {
+export function useFramePictures(page: ResolvedPage | undefined, playhead: Playhead, playing: boolean): { frames: Record<string, ShownFrame>; waiting: string[] } {
   const frame = useFrame(playhead)
   const stretch = useRange(playhead)
   const kept = useRef(new Map<string, ShownFrame>())
@@ -84,6 +84,8 @@ export function useFramePictures(page: ResolvedPage | undefined, playhead: Playh
   const costs = useRef(new Map<string, number>())
   const [shown, setShown] = useState<Record<string, { frame: ShownFrame; order: number }>>({})
   const changing = useMemo(() => (page ? changingPictures(page) : []), [page])
+  /** For which moment of which page each picture was last drawn at rest, or could not be. */
+  const [met, setMet] = useState<Record<string, unknown>>({})
 
   /** Draws a frame and keeps it, decoded, so the canvas never shows a gap between two drawings. */
   const load = useCallback(async (id: string, tool: string, request: ReturnType<typeof elementRequest>, key: string, lane: RenderLane, signal: AbortSignal) => {
@@ -107,7 +109,9 @@ export function useFramePictures(page: ResolvedPage | undefined, playhead: Playh
 
   // At rest: the drawing of this moment, on the stage's own worker.
   const still = playing ? undefined : frame
+  const moment = useMemo(() => ({ page, still }), [page, still])
   useEffect(() => {
+    const { page, still } = moment
     if (!page || still === undefined) return
     const order = ++asked.current
     const controller = new AbortController()
@@ -117,21 +121,26 @@ export function useFramePictures(page: ResolvedPage | undefined, playhead: Playh
       const request = elementRequest(page, element, elementInputs(element).inputs, t)
       const key = outputKey(config.tool.id, request)
       const show = (next: ShownFrame) => setShown((current) => ((current[id]?.order ?? 0) > order ? current : { ...current, [id]: { frame: next, order } }))
+      const meet = () => setMet((current) => ({ ...current, [id]: moment }))
       const before = kept.current.get(`${id} ${key}`)
-      if (before) show(before)
-      else
+      if (before) {
+        show(before)
+        meet()
+      } else
         load(id, config.tool.id, request, key, 0, controller.signal).then(
           (next) => {
             forget(kept.current, (place) => place !== `${id} ${key}`)
             show(next)
+            meet()
           },
           () => {
             // Overtaken, or the tool cannot draw it: the still picture says so.
+            if (!controller.signal.aborted) meet()
           },
         )
     }
     return () => controller.abort()
-  }, [page, changing, still, load])
+  }, [moment, changing, load])
 
   useEffect(() => {
     if (!page || !playing) return
@@ -211,7 +220,8 @@ export function useFramePictures(page: ResolvedPage | undefined, playhead: Playh
     }
   }, [])
 
-  return useMemo(() => Object.fromEntries(changing.flatMap(({ id }) => (shown[id] ? [[id, shown[id].frame]] : []))), [changing, shown])
+  const frames = useMemo(() => Object.fromEntries(changing.flatMap(({ id }) => (shown[id] ? [[id, shown[id].frame]] : []))), [changing, shown])
+  return { frames, waiting: playing ? [] : changing.flatMap(({ id }) => (met[id] === moment ? [] : [id])) }
 }
 
 const momentOf = ({ timeline }: ResolvedPage, frame: number) => frameTime(timeline, Math.min(frame, frameCount(timeline) - 1))
@@ -305,7 +315,8 @@ function wantedOf(page: ResolvedPage, element: ResolvedElement): Wanted | undefi
  */
 export function usePagePictures(page: ResolvedPage | undefined, ready: boolean) {
   const [pictures, setPictures] = useState<Record<string, ShownPicture>>({})
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [failed, setFailed] = useState<Record<string, { key: string; message: string }>>({})
+  const errors = useMemo(() => Object.fromEntries(Object.entries(failed).map(([id, { message }]) => [id, message])), [failed])
   const asked = useRef(new Map<string, Run>())
   /** What each picture in `pictures` was drawn from: coming back out of a sheet draws only what changed. */
   const held = useRef(new Map<string, string>())
@@ -339,7 +350,7 @@ export function usePagePictures(page: ResolvedPage | undefined, ready: boolean) 
             URL.revokeObjectURL(picture.href)
             return
           }
-          setErrors((current) => (id in current ? Object.fromEntries(Object.entries(current).filter(([other]) => other !== id)) : current))
+          setFailed((current) => (id in current ? Object.fromEntries(Object.entries(current).filter(([other]) => other !== id)) : current))
           held.current.set(id, key)
           setPictures((current) => {
             const old = current[id]
@@ -354,7 +365,7 @@ export function usePagePictures(page: ResolvedPage | undefined, ready: boolean) 
           if (run.next) return done()
           running.delete(id)
           held.current.delete(id)
-          setErrors((current) => ({ ...current, [id]: error instanceof Error ? error.message : String(error) }))
+          setFailed((current) => ({ ...current, [id]: { key, message: error instanceof Error ? error.message : String(error) } }))
         },
       )
     }
@@ -387,6 +398,8 @@ export function usePagePictures(page: ResolvedPage | undefined, ready: boolean) 
     errors,
     /** Elements whose photo is not in this browser. */
     lost: wanted.filter((item) => item.lost).map(({ id }) => id),
+    /** Elements whose picture is on its way: there is none yet, or the one that shows is from before a change. */
+    waiting: wanted.filter(({ id, key }) => pictures[id]?.key !== key && failed[id]?.key !== key).map(({ id }) => id),
     /** Every picture on the page is the one its settings ask for. */
     settled: ready && wanted.every(({ id, key }) => pictures[id]?.key === key),
   }

@@ -102,7 +102,7 @@ async function open(d: Director, id: string) {
   await d.hold(400)
 }
 
-export const settled = (page: Page) => page.waitForFunction(() => document.querySelector('.layout-status')?.textContent !== 'Rendering…' && !document.querySelector('.layout-canvas__waiting'), undefined, { timeout: 60_000 })
+export const settled = (page: Page) => page.waitForFunction(() => !document.querySelector('.layout-canvas[aria-busy="true"]') && !document.querySelector('.layout-canvas__waiting'), undefined, { timeout: 60_000 })
 
 /** Canvas px to the window. */
 export const onScreen = (d: Director, x: number, y: number) =>

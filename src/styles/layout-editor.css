@@ -387,11 +387,60 @@
   pointer-events: none;
 }
 
-.layout-canvas > .studio-opening {
+/* The canvas is still drawing: it says so at its foot, and a light passes over what is on its way. */
+.canvas-wait {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.canvas-wait > .studio-opening {
   position: absolute;
   inset-block-end: var(--a63-spacing-group);
   inset-inline-start: 50%;
   translate: -50%;
+  /* The region around it holds it back already. */
+  animation: none;
+}
+
+.canvas-wait__page[data-blank] ~ .studio-opening {
+  inset-block-end: 50%;
+  translate: -50% 50%;
+}
+
+.canvas-wait__page,
+.canvas-wait__box {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  overflow: hidden;
+  inline-size: var(--box-w);
+  block-size: var(--box-h);
+  translate: var(--box-x) var(--box-y);
+}
+
+.canvas-wait__box {
+  rotate: var(--box-turn);
+  background: color-mix(in oklab, var(--a63-media-scrim) 30%, transparent);
+}
+
+/* Light with a dark edge, so that it is seen on any paper. It only moves, which goes on while a page is drawn. */
+@media (prefers-reduced-motion: no-preference) {
+  .canvas-wait__box::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--a63-media-scrim) 45%, transparent) 38%, color-mix(in oklab, var(--a63-on-media-foreground) 60%, transparent) 50%, color-mix(in oklab, var(--a63-media-scrim) 45%, transparent) 62%, transparent 80%);
+    content: '';
+    transform: translateX(-80%);
+    animation: canvas-wait-sweep var(--motion-wait-sweep) var(--motion-wait-ease) infinite;
+  }
+}
+
+@keyframes canvas-wait-sweep {
+  to {
+    transform: translateX(80%);
+  }
 }
 
 .layout-canvas__effects[data-mono] {

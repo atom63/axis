@@ -103,7 +103,7 @@ async function pageMenu(item: string) {
   await page.getByRole('menuitem', { name: item, exact: true }).click()
 }
 const element = async (id: string) => (await kept()).elements.find((item) => item.id === id)
-const settled = () => page.waitForFunction(() => document.querySelector('.layout-status')?.textContent !== 'Rendering…' && !document.querySelector('.layout-canvas__waiting'), undefined, { timeout: 240_000 })
+const settled = () => page.waitForFunction(() => !document.querySelector('.layout-canvas[aria-busy="true"]') && !document.querySelector('.layout-canvas__waiting'), undefined, { timeout: 240_000 })
 
 /** Canvas px to the window, through the SVG's own matrix. */
 const onScreen = (x: number, y: number) =>
@@ -1990,6 +1990,40 @@ try {
       await elsewhere.context().close()
       await ok('an exported page carries its photo to another browser')
     }
+  })
+
+  await part('the canvas says that it is still drawing', 12, async () => {
+    await echoPage()
+    await page.keyboard.press('Escape')
+    /** What the wait says and where its light passes, each time it shows. */
+    await page.evaluate(() => {
+      const seen: { says: string; boxes: number[][] }[] = []
+      Object.assign(window, { waits: seen })
+      new MutationObserver(() => {
+        const wait = document.querySelector('.canvas-wait[data-loading]')
+        if (!wait || seen.length) return
+        seen.push({
+          says: wait.querySelector('[role="status"]')!.textContent!,
+          boxes: [...wait.querySelectorAll('.canvas-wait__box')].map((box) => {
+            const { x, y, width, height } = box.getBoundingClientRect()
+            return [x, y, width, height]
+          }),
+        })
+      }).observe(document.querySelector('.layout-canvas')!, { childList: true, subtree: true, attributes: true })
+    })
+    const waits = () => page.evaluate(() => (window as unknown as { waits: { says: string; boxes: number[][] }[] }).waits)
+    await page.getByRole('region', { name: 'Photo Glyph', exact: true }).locator('.preset-card').first().click()
+    await page.waitForFunction(() => (window as unknown as { waits: unknown[] }).waits.length > 0)
+    const [{ says, boxes }] = await waits()
+    assert.match(says, /Rendering…/)
+    const { left, top, right, bottom } = edges((await element('photo-glyph'))!.frame as Frame)
+    const [from, to] = [await onScreen(left, top), await onScreen(right, bottom)]
+    assert.equal(boxes.length, 1, 'the light passes over the new picture alone')
+    const off = Math.max(...[from.x, from.y, to.x - from.x, to.y - from.y].map((value, i) => Math.abs(value - boxes[0][i])))
+    assert.ok(off < 1.5, `the light passes where the picture will be (${off.toFixed(2)} px off)`)
+    await settled()
+    await page.locator('.canvas-wait[data-loading]').waitFor({ state: 'detached' })
+    await ok('a picture that is being drawn has a light pass over its place, until it is there')
   })
 
   await part('missing characters, tapes, looks and the tools', 50, async () => {
