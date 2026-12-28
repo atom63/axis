@@ -4,6 +4,8 @@
  * page the browser keeps.
  */
 import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { unzipSync } from 'fflate'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import type { AxisPage, PageVersion } from '../src/page/types'
@@ -179,6 +181,37 @@ try {
   for (let tries = 0; tries < 300 && JSON.stringify((await other()).list.map((version) => main(version).inputs?.subject)).includes('sample'); tries += 1) await page.waitForTimeout(100)
   assert.ok((await other()).list.every((version) => !JSON.stringify(main(version).inputs?.subject ?? 'sample').includes('sample')), 'the dropped photo is in every version')
   await ok('a photo dropped on its step takes its place')
+
+  // Every texture of one picture: a version each, and all of them in one file.
+  await page.evaluate((start) => localStorage.setItem('axis-studio:page:pset', JSON.stringify({ made: 3, at: 3, page: start })), {
+    format: 'axis/2',
+    canvas: '1:1',
+    palette: 'studio-white',
+    elements: [
+      { id: 'main', tool: 'texture', preset: 'pepper', frame: { columns: [1, 12], rows: [4, 12] } },
+      { id: 'name', text: 'Pepper', size: 80, frame: { columns: [1, 6], rows: [1, 2] } },
+    ],
+  } as AxisPage)
+  await page.goto(`${url}#/layout?page=pset`)
+  await page.reload()
+  await page.locator('.layout-canvas__svg').waitFor()
+  await page.getByRole('button', { name: 'Texture', exact: true }).first().click()
+  await page.locator('.top-bar').getByRole('button', { name: 'All settings' }).click()
+  await page.getByRole('button', { name: 'A version of each: Texture' }).click()
+  const set = async () => allVersions(((await page.evaluate(() => JSON.parse(localStorage.getItem('axis-studio:page:pset')!))) as { page: AxisPage }).page)
+  for (let tries = 0; tries < 100 && (await set()).list.length < 10; tries += 1) await page.waitForTimeout(100)
+  const textures = await set()
+  const saidKind = textures.list.map((version) => (version.elements[0] as { parameters?: Record<string, unknown> }).parameters?.['texture.kind'])
+  assert.equal(textures.list.length, 10)
+  assert.equal(saidKind[textures.at], undefined, 'the one that was open stays open, as it was')
+  assert.equal(new Set(saidKind).size, 10, 'and each of the others has a texture of its own')
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export all 10 versions (PNG)' }).click()])
+  const files = unzipSync(new Uint8Array(readFileSync(await download.path())))
+  assert.equal(Object.keys(files).length, 10)
+  assert.equal(new Set(Object.values(files).map((file) => Buffer.from(file).toString('base64'))).size, 10, 'ten different pictures')
+  if (process.env.SHOT) for (const [name, file] of Object.entries(files)) writeFileSync(`${process.env.SHOT}-${name}`, file)
+  await ok('a picture in every texture is ten versions, and one export of ten pictures')
 
   assert.deepEqual(errors, [])
 } catch (error) {

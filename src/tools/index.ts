@@ -2,6 +2,7 @@ import { contourTool } from './contour'
 import { micrographicsTool } from './micrographics'
 import { dataChartTool } from './data-chart'
 import { gradientTool } from './gradient'
+import { textureTool } from './texture'
 import { glyphFillTool } from './glyph-fill'
 import { imageStretchTool } from './image-stretch'
 import { mergedOutlineTool } from './merged-outline'
@@ -37,7 +38,7 @@ import type { ToolDefinition } from './types'
  * Pattern Ground, Merged Outline, Type Void and Every Version are drawn in the palette's own colours, so they need none; so is
  * a Data Chart. A Gradient makes its colours from the palette.
  */
-export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, cardTool, dataChartTool, glassTool, photoTilesTool, constructTool, patternGroundTool, drawingTool, mergedOutlineTool, typeVoidTool, everyVersionTool, traceTool, gradientTool)
+export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, cardTool, dataChartTool, glassTool, photoTilesTool, constructTool, patternGroundTool, drawingTool, mergedOutlineTool, typeVoidTool, everyVersionTool, traceTool, gradientTool, textureTool)
 
 export function findTool(toolId: string) {
   return tools.find((tool) => tool.id === toolId)

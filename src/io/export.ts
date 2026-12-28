@@ -17,7 +17,7 @@ export async function downloadBlob(blob: Blob, filename: string) {
 }
 
 /** The picture with the credit mark over its pixels, after everything that prints or lights them. */
-async function markedPng(png: Blob): Promise<Blob> {
+export async function markedPng(png: Blob): Promise<Blob> {
   const picture = await createImageBitmap(png)
   const { width, height } = picture
   const canvas = Object.assign(document.createElement('canvas'), { width, height })

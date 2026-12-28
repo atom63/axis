@@ -1,5 +1,6 @@
-import type { ParameterDefinition } from '../engine/parameterSchema'
-import { ChevronLeft, Dices, Grid3x3, Unlink, X } from 'lucide-react'
+import { Button, toast } from '@atom63/ui-react'
+import type { ParameterDefinition, SelectParameterDefinition } from '../engine/parameterSchema'
+import { ChevronLeft, Dices, Grid3x3, Layers2, Unlink, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ControlRow } from '../components/ControlRow'
 import { FieldRows } from '../components/fieldRows'
@@ -19,6 +20,7 @@ import { AcrylicPanel } from './AcrylicPanel'
 import { AlignPad } from './AlignPad'
 import { isGraphic, patchElement, patchOverride, setFrame, swapGraphic, type ElementPatch } from './document'
 import { FinishPanel } from './FinishPanel'
+import { inEvery } from './inEvery'
 import { freeFrame, onGrid, ownFrame, snapFrame } from './frames'
 import { MovePanel } from './MovePanel'
 import { PaletteChooser } from './PaletteChooser'
@@ -196,6 +198,7 @@ function GraphicPanel({ editor, element, uploads, playhead, keys }: Omit<LookPan
   const graphic = useGraphic(editor, element, playhead)
   const { tool, patch, setInput, setParameter, parameters, palette, seed, setSeed, keyframes } = graphic
   const paper = PAPER_TOOLS.some((id) => id === tool.id)
+  const set = parameters.find((parameter) => parameter.kind === 'select' && parameter.id === tool.set) as SelectParameterDefinition | undefined
   const control = (parameter: ParameterDefinition) => (
     <ParameterControl key={parameter.id} parameter={parameter} value={graphic.valueOf(parameter.id) ?? parameter.defaultValue} home={graphic.home(parameter.id)} onChange={setParameter} keyframes={keys && keyframes.has(parameter.id) ? keyframes : undefined} />
   )
@@ -253,6 +256,19 @@ function GraphicPanel({ editor, element, uploads, playhead, keys }: Omit<LookPan
           ),
         )}
       {parameters.filter(({ id }) => id !== tool.forms?.parameter).map(control)}
+      {set && editor.inside.element === undefined ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            editor.edit((now) => inEvery(now, element.id, set.id, set.options, graphic.valueOf(set.id) ?? set.defaultValue))
+            toast.success(t('page.set.made', { count: set.options.length }))
+          }}
+        >
+          <Layers2 aria-hidden />
+          {t('page.set', { name: set.label })}
+        </Button>
+      ) : null}
     </Section>
   )
 }

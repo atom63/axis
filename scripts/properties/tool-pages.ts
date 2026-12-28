@@ -17,6 +17,8 @@ import { prepareTools } from './harness-tools'
 
 /** Settings under which a text of a tool is not drawn at all, or only its first character is. */
 const QUIET = new Set(['glyph-fill container', 'type-rings top'])
+/** Settings that draw a text only some settings show. */
+const SHOWN: Record<string, Record<string, string | number>> = { 'texture chars': { 'texture.kind': 'type', 'texture.count': 10 } }
 
 export const properties: Property[] = [
   {
@@ -101,7 +103,7 @@ export const properties: Property[] = [
       )
       const lacking = fc.constantFrom('🎄', 'ب', '🙂')
       for (const { tool, form, input } of cases) {
-        const parameters = { ...defaultToolParameters(tool), ...tool.presets[0]?.parameters, ...form }
+        const parameters = { ...defaultToolParameters(tool), ...tool.presets[0]?.parameters, ...form, ...SHOWN[`${tool.id} ${input.id}`] }
         const missing = (text: string) => {
           const request = buildToolRequest(tool, { seed: 1, inputs: { ...tool.presets[0]?.inputs, [input.id]: text }, parameters })
           return withMissing([text], () => tool.run(request)).missing

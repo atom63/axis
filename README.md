@@ -1,6 +1,6 @@
 # ATOM63 Tools
 
-ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty-seven seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
+ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty-eight seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
 
 Live: **https://tools.atom63.io** (production = `main`, deployed by Vercel). Branches get no Vercel preview.
 
@@ -37,6 +37,7 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 28 | 每一版 Every Version | `every-version` | One copy laid out up to a hundred times and printed on one sheet, each version in ink over the ones before it and the last one left open in the ink. The sheet opens into the pile of versions it was made from. |
 | 29 | 硫酸纸 Tracing Paper | `tracing-paper` | A sheet of tracing paper over most of the page, its edges in sight. What lies under it turns grey and soft, what lies over it is printed on it; several sheets between the elements make several depths. Clouded pulp, worn ink, scratches and dust, five stocks. |
 | 30 | 渐变 Gradient | `gradient` | A gradient that fills the page in one of six shapes: arc, bands, silk, tube, folded light or liquid metal. Ten palettes of its own, or any other; coarse grain where the colours change. `gradient.flow` from 0 to 1 loops without a seam. |
+| 31 | 质感 Texture | `texture` | One photo, cut-out or gradient in ten textures: flat, cut paper, pen, wireframe, contour, dots, grain, dither, pixels or characters, each from light to heavy, in its own colours or one ink. `columns` and `rows` cut it into bands, a texture each; `texture.slide` from 0 to 1 loops without a seam. |
 
 Shared across tools:
 

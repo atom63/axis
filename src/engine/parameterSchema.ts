@@ -10,8 +10,8 @@ export interface BaseParameterDefinition {
   defaultValue: ParameterValue
   /** One line under the control on what turning it does to the picture (Tools mode). */
   hint?: string
-  /** The one form of the tool (`ToolDefinition.forms`) that has it; absent = every form. */
-  form?: string
+  /** The form of the tool (`ToolDefinition.forms`) that has it, or the few that do; absent = every form. */
+  form?: string | readonly string[]
 }
 
 export interface RangeParameterDefinition extends BaseParameterDefinition {

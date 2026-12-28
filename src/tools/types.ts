@@ -215,6 +215,8 @@ export interface ToolDefinition {
   run: (request: ToolRunRequest) => ToolOutput
   /** Default for the loop video export: which range parameter to animate and where to swing to. */
   loopDefault?: ToolLoop
+  /** The select whose options are one set: the same picture in each, which a page can take as a version each. */
+  set?: string
   /** A tool that draws one of several forms: the select that says which, and the loop of each. Its inputs and parameters name the form they belong to (`form`). */
   forms?: { parameter: string; loops: Record<string, ToolLoop> }
   /**
