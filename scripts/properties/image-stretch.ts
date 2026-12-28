@@ -50,15 +50,17 @@ export const properties: Property[] = [
   },
   {
     name: 'image stretch: between two seeds the long form starts and ends on the pictures of the seeds themselves',
-    fix: 'no past bug: written with the form',
+    fix: 'a last bit lost to rounding moved a strip by 0.01 px at the second seed',
     check: async () => {
       await prepareTools()
       const draw = (seed: number, seedBlend?: { to: number; amount: number }) => imageStretchTool.run({ ...buildToolRequest(imageStretchTool, { seed, parameters: { 'stretch.form': 'long' } }), seedBlend }).svg
-      holds(fc.record({ from: fc.integer({ min: 1, max: 500 }), to: fc.integer({ min: 1, max: 500 }) }), 6, ({ from, to }) => {
+      const same = ({ from, to }: { from: number; to: number }) => {
         assert(draw(from).includes('#is-cut'), 'no photo to pull')
         assert(draw(from, { to, amount: 0 }) === draw(from), 'amount 0 is another picture')
         assert(draw(from, { to, amount: 1 }) === draw(to), 'amount 1 is another picture')
-      })
+      }
+      same({ from: 498, to: 458 })
+      holds(fc.record({ from: fc.integer({ min: 1, max: 500 }), to: fc.integer({ min: 1, max: 500 }) }), 6, same)
     },
   },
   {
