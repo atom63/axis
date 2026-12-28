@@ -15,7 +15,7 @@ import { decodePhoto, renderUpstream } from './load'
  */
 
 const SAVE_DELAY = 600
-const OUT = /\.(plate-[a-z]+\.png|png|svg|mp4|webm)$/
+const OUT = /\.(plate-[a-z]+\.png|png|svg|mp4|webm|zip)$/
 
 /** A photo as the file names it, and the files it is drawn from. */
 interface PhotoSource {

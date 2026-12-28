@@ -41,6 +41,7 @@ const LOADERS: Record<string, Loader> = {
   'type-void': async () => (await import('./type-void')).typeVoidTool,
   'tracing-paper': async () => (await import('./pieces/traceTool')).traceTool,
   gradient: async () => (await import('./gradient')).gradientTool,
+  texture: async () => (await import('./texture')).textureTool,
   'every-version': async () => (await import('./every-version')).everyVersionTool,
 }
 

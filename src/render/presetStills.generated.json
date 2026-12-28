@@ -263,5 +263,19 @@
     "tube-sweetpea": "eb7aa38e62",
     "fold-pencil": "97eb17d60c",
     "metal-wisteria": "e497737a8a"
+  },
+  "texture": {
+    "horse": "3d753a6c6b",
+    "pepper": "660fd2bb09",
+    "helmet": "a3c8cc7950",
+    "plant": "52fb7f00c3",
+    "tube": "32c0a9f0ce",
+    "tulip": "01080eff61",
+    "sneaker": "a72c25dc87",
+    "wave": "9ba9f0319c",
+    "silk": "46b5b32b3e",
+    "robot": "aff933fce0",
+    "croissant": "2d2a7aaf13",
+    "pineapple": "f9a2aa1a26"
   }
 }

@@ -53,14 +53,14 @@ const LUMA = [0.3, 0.59, 0.11]
 export const light = (color: ArrayLike<number>) => LUMA[0] * color[0] + LUMA[1] * color[1] + LUMA[2] * color[2]
 
 /** `Float32Array.from` with a function walks an iterator and is several times slower. */
-function mapped(from: Float32Array, to: (value: number, index: number) => number): Float32Array {
+export function mapped(from: Float32Array, to: (value: number, index: number) => number): Float32Array {
   const out = new Float32Array(from.length)
   for (let i = 0; i < from.length; i += 1) out[i] = to(from[i], i)
   return out
 }
 
 /** Three box blurs, close to a Gaussian of this sigma. */
-function blur(from: Float32Array, width: number, height: number, sigma: number): Float32Array {
+export function blur(from: Float32Array, width: number, height: number, sigma: number): Float32Array {
   const radius = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2))
   let a = from.slice()
   let b = new Float32Array(from.length)
@@ -168,7 +168,7 @@ function read(photo: RasterImage, width: number, height: number, stand: Stand, s
 }
 
 /** The light below which this share of the counted places lies. */
-function shareBelow(values: Float32Array, counted: Float32Array, share: number): number {
+export function shareBelow(values: Float32Array, counted: Float32Array, share: number): number {
   const bins = new Uint32Array(256)
   let total = 0
   for (let i = 0; i < values.length; i += 1) {
@@ -192,7 +192,7 @@ export function photoEnds({ width, height, data }: RasterImage): [number, number
 }
 
 /** Grain from the seed: whole-number hashes, the same everywhere. */
-function speck(x: number, y: number, seed: number) {
+export function speck(x: number, y: number, seed: number) {
   let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(seed, 0x9e3779b1)
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)

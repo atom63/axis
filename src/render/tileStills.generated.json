@@ -106,5 +106,9 @@
   "gradient": {
     "hash": "55f404fda4",
     "ground": "rgb(67 138 132)"
+  },
+  "texture": {
+    "hash": "3d753a6c6b",
+    "ground": "rgb(250 83 198)"
   }
 }

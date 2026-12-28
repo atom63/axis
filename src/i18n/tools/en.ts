@@ -1663,6 +1663,94 @@ export const enTools: ToolTexts = {
         "metal-wisteria": "Liquid metal · Wisteria"
       }
     },
+    "texture": {
+      "name": "Texture",
+      "description": "One picture or gradient in ten textures: flat, cut paper, pen, wireframe, contour, dots, grain, dither, pixels, characters. Or cut into bands, a texture each.",
+      "inputs": {
+        "subject": "Photo",
+        "chars": "Characters"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "With its own colours only the ground follows; a gradient takes its colours from here."
+        },
+        "texture.form": {
+          "label": "Form",
+          "options": {
+            "one": "One",
+            "columns": "Columns",
+            "rows": "Rows"
+          }
+        },
+        "texture.kind": {
+          "label": "Texture",
+          "options": {
+            "flat": "Flat",
+            "cut": "Cut paper",
+            "line": "Pen",
+            "wire": "Wireframe",
+            "contour": "Contour",
+            "dots": "Dots",
+            "grain": "Grain",
+            "dither": "Dither",
+            "pixel": "Pixels",
+            "type": "Characters"
+          }
+        },
+        "texture.source": {
+          "label": "Picture",
+          "hint": "Automatic cuts the subject out and takes a scene whole. A gradient needs no photo.",
+          "options": {
+            "photo": "Automatic",
+            "subject": "Subject",
+            "whole": "Whole photo",
+            "arc": "Gradient · Arc",
+            "bands": "Gradient · Bands",
+            "silk": "Gradient · Silk",
+            "tube": "Gradient · Tube",
+            "fold": "Gradient · Folded light",
+            "metal": "Gradient · Metal"
+          }
+        },
+        "texture.count": {
+          "label": "Bands"
+        },
+        "texture.slide": {
+          "label": "Slide",
+          "hint": "The textures slide over the picture, which stands still. 1 is the same as 0, so it loops without a seam."
+        },
+        "texture.weight": {
+          "label": "Weight",
+          "hint": "0 is the lightest, 1 the fullest."
+        },
+        "texture.size": {
+          "label": "Size",
+          "hint": "How large dots, cells and characters are, and how far apart lines run."
+        },
+        "texture.color": {
+          "label": "Colour",
+          "hint": "Own colours are the photo's or the gradient's; one ink is the palette's.",
+          "options": {
+            "own": "Own colours",
+            "ink": "One ink"
+          }
+        }
+      },
+      "presets": {
+        "horse": "Seven rows · Horse",
+        "pepper": "Pen · Pepper",
+        "helmet": "Wireframe · Helmet",
+        "plant": "Flat · Monstera",
+        "tube": "Cut paper · Tube",
+        "tulip": "Dots · Tulip",
+        "sneaker": "Five columns · Sneaker",
+        "wave": "Contour · Wave",
+        "silk": "Grain · Silk",
+        "robot": "Pixels · Tin robot",
+        "croissant": "Dither · Croissant",
+        "pineapple": "Characters · Pineapple"
+      }
+    },
     "tracing-paper": {
       "name": "Tracing Paper",
       "description": "A sheet of tracing paper over most of the page, its edges in sight. What lies under it turns grey and soft, what lies over it is printed on it, and every sheet more is a layer deeper.",

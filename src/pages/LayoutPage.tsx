@@ -11,12 +11,14 @@ import { TopBar } from '../components/TopBar'
 import { useCompact } from '../hooks/useCompact'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useI18n } from '../i18n/context'
-import { downloadBlob, exportSvgBundle } from '../io/export'
+import { credited } from '../credit/credit'
+import { canvasPng } from '../engine/rasterize'
+import { downloadBlob, exportSvgBundle, markedPng } from '../io/export'
 import { encodeLoop, videoExportSupported } from '../io/video'
 import { PageBar } from '../layout-editor/PageBar'
 import { isPagePart } from '../layout-editor/libraryTabs'
 import { ElementBar } from '../layout-editor/ElementBar'
-import { stageOf } from '../layout-editor/flow'
+import { stageOf, versionName } from '../layout-editor/flow'
 import { FloatingPanel } from '../layout-editor/FloatingPanel'
 import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
 import { frameAt, moveFrame, onGrid, ownFrame, roomFor, shiftBy, type Point } from '../layout-editor/frames'
@@ -37,7 +39,7 @@ import type { Uploads } from '../layout-editor/PhotoPicker'
 import { carryPhotos } from '../layout-editor/photoFiles'
 import { createPlayhead } from '../layout-editor/playhead'
 import { pageSample } from '../layout-editor/samples'
-import { backCanvas, exportPictures } from '../layout-editor/sheetPictures'
+import { backCanvas, drawPagePictures, exportPictures } from '../layout-editor/sheetPictures'
 import { elementsOn, isFinished, OUTSIDE, type Inside } from '../layout-editor/sheets'
 import { placeConfig, startWithTool } from '../layout-editor/storage'
 import { SHAPE_STYLES } from '../layout-editor/shapeStyles'
@@ -45,7 +47,7 @@ import { useElementName } from '../layout-editor/useElementName'
 import { TEXT_STYLES } from '../layout-editor/textStyles'
 import { useAgentTalk } from '../layout-editor/useAgentTalk'
 import { useLayoutEditor, type PageSource } from '../layout-editor/useLayoutEditor'
-import { usePagePicture } from '../layout-editor/usePagePicture'
+import { pageCanvas, usePagePicture } from '../layout-editor/usePagePicture'
 import { framesAt } from '../layout-editor/usePagePictures'
 import { usePages } from '../layout-editor/usePages'
 import { useCreditMark } from '../hooks/useCreditMark'
@@ -66,6 +68,8 @@ import { pageSeparation } from '../page/plates'
 import { pageDrawer, renderPage, sideOf } from '../page/render'
 import { separatedFrameSvg } from '../separation/browser'
 import type { AxisPage, Frame, ShapeElement } from '../page/types'
+import { resolvePage } from '../page/resolve'
+import { allVersions } from '../page/versions'
 import { readSvgShapes } from '../shape/svg'
 import { isAbort, renderPool } from '../render/pool'
 import { findTool, tools } from '../tools'
@@ -517,6 +521,33 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     }
   }
 
+  /** The front of every version as a PNG, all in one zip. */
+  async function exportVersions() {
+    setExporting(true)
+    try {
+      const { zipSync } = await import('fflate')
+      const { list } = allVersions(page)
+      const files: Record<string, Uint8Array> = {}
+      for (const [index, version] of list.entries()) {
+        const read = resolvePage(version, tools)
+        if (!('elements' in read)) continue
+        // Each at the frame on the canvas, or its own last one.
+        const one = { ...read, t: frameTime(read.timeline, Math.min(playhead.get(), frameCount(read.timeline) - 1)) }
+        const { width, height } = RATIO_SIZES[one.canvas]
+        const png = await canvasPng(await pageCanvas(one, await exportPictures(one, await drawPagePictures(one), scale), Math.max(width, height) * scale))
+        files[`${fileName}-${versionName(index)}.png`] = new Uint8Array(await (await credited(mark ? await markedPng(png) : png)).arrayBuffer())
+      }
+      // A PNG is packed already.
+      await saved(async (save) => save(new Blob([zipSync(files, { level: 0 }) as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), `${fileName}.zip`))
+      countExport('still')
+      if (!source) toast.success(t('export.versions.done', { count: Object.keys(files).length }))
+    } catch (caught) {
+      toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   async function exportVideo() {
     if (!whole) return
     setPlaying(false)
@@ -684,6 +715,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       </DropdownMenuContent>
     </DropdownMenu>
   )
+  const count = allVersions(page).list.length
   // A sheet is part of the page, which is what is exported: from inside one, the way is back to it.
   const exportMenu = inSheet ? (
     <Button size="sm" onClick={() => go(OUTSIDE)}>
@@ -697,6 +729,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       mark={mark}
       onMarkChange={setMark}
       onExport={() => void handleExport()}
+      versions={count > 1 ? { count, onExport: () => void exportVersions() } : undefined}
       toFolder={!!source}
       exporting={exporting}
       disabled={!editor.settled || page.elements.length === 0}

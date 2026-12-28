@@ -74,9 +74,9 @@ for (const tool of tools) {
   const ratios = toolRatios(tool)
   const main = ratios.includes('4:5') ? '4:5' : ratios[0]
   for (const ratio of ratios) {
-    // Photo Print, Photo Tiles and Gradient work per pixel, about a second a picture: away from their own ratio one seed drawn
+    // Photo Print, Photo Tiles, Gradient and Texture work per pixel, about a second a picture: away from their own ratio one seed drawn
     // once is enough.
-    const once = ['photo-print', 'photo-tiles', 'gradient'].includes(tool.id) && ratio !== '4:5'
+    const once = ['photo-print', 'photo-tiles', 'gradient', 'texture'].includes(tool.id) && ratio !== '4:5'
     for (const preset of presets) {
       for (const seed of once ? [1] : [1, 2, 90001]) {
         if (!mine(1, ratio !== main || seed !== 1)) continue

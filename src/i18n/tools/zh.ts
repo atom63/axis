@@ -1663,6 +1663,94 @@ export const zhTools: ToolTexts = {
         "metal-wisteria": "液态金属 · 紫藤"
       }
     },
+    "texture": {
+      "name": "质感",
+      "description": "同一张图或渐变，换十种质感：平涂、剪纸、线稿、线框、等高线、网点、颗粒、抖动、像素、字符。也能一张图切几段，每段一种。",
+      "inputs": {
+        "subject": "照片",
+        "chars": "字符"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "原色时只有底色跟着变，渐变的颜色也从这里来。"
+        },
+        "texture.form": {
+          "label": "排法",
+          "options": {
+            "one": "一种",
+            "columns": "竖切",
+            "rows": "横切"
+          }
+        },
+        "texture.kind": {
+          "label": "质感",
+          "options": {
+            "flat": "平涂",
+            "cut": "剪纸",
+            "line": "线稿",
+            "wire": "线框",
+            "contour": "等高线",
+            "dots": "网点",
+            "grain": "颗粒",
+            "dither": "抖动",
+            "pixel": "像素",
+            "type": "字符"
+          }
+        },
+        "texture.source": {
+          "label": "画面",
+          "hint": "自动会把主体抠出来，风景照用整张。渐变不用照片。",
+          "options": {
+            "photo": "自动",
+            "subject": "主体",
+            "whole": "整张照片",
+            "arc": "渐变 · 弧",
+            "bands": "渐变 · 色带",
+            "silk": "渐变 · 丝束",
+            "tube": "渐变 · 圆管",
+            "fold": "渐变 · 折光",
+            "metal": "渐变 · 金属"
+          }
+        },
+        "texture.count": {
+          "label": "段数"
+        },
+        "texture.slide": {
+          "label": "滑动",
+          "hint": "质感沿画面滑过去，图不动。1 和 0 是同一张，能无缝循环。"
+        },
+        "texture.weight": {
+          "label": "轻重",
+          "hint": "0 最淡，1 最满。"
+        },
+        "texture.size": {
+          "label": "粗细",
+          "hint": "点、格子、字的大小，线之间的距离。"
+        },
+        "texture.color": {
+          "label": "颜色",
+          "hint": "原色用照片或渐变自己的颜色，单色用配色里的墨。",
+          "options": {
+            "own": "原色",
+            "ink": "单色"
+          }
+        }
+      },
+      "presets": {
+        "horse": "横切七段 · 马",
+        "pepper": "线稿 · 红椒",
+        "helmet": "线框 · 头盔",
+        "plant": "平涂 · 龟背竹",
+        "tube": "剪纸 · 圆管渐变",
+        "tulip": "网点 · 郁金香",
+        "sneaker": "竖切五段 · 球鞋",
+        "wave": "等高线 · 海浪",
+        "silk": "颗粒 · 丝束渐变",
+        "robot": "像素 · 铁皮机器人",
+        "croissant": "抖动 · 可颂",
+        "pineapple": "字符 · 菠萝"
+      }
+    },
     "tracing-paper": {
       "name": "硫酸纸",
       "description": "一张比画面小一圈的硫酸纸，看得见纸边。压在它下面的变灰变糊，放在它上面的像印在纸面上，叠几张就有几层深浅。",

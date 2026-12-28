@@ -123,6 +123,7 @@ await check('exports land in out/ beside the configuration', async () => {
   assert.equal((await fetch(at('out', 'a.axis.json', '&ext=exe'), { method: 'PUT', body: 'x' })).status, 403)
   // The loop export falls back to WebM where the browser cannot encode MP4.
   assert.deepEqual(await (await fetch(at('out', 'a.axis.json', '&ext=webm'), { method: 'PUT', body: 'w' })).json(), { path: 'out/a.webm' })
+  assert.deepEqual(await (await fetch(at('out', 'a.axis.json', '&ext=zip'), { method: 'PUT', body: 'z' })).json(), { path: 'out/a.zip' })
 })
 
 await check('separation plates land in out/ beside the configuration', async () => {

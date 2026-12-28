@@ -15,7 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@atom63/ui-react'
-import { Download } from 'lucide-react'
+import { Download, Images } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n/context'
 import { EXPORT_SCALES, exportScaleOptions, type ExportScale } from '../lib/exportScales'
@@ -33,6 +33,8 @@ interface ToolExportMenuProps {
   onExport: () => void
   exporting: boolean
   disabled: boolean
+  /** For a page with more than one version: all of them at once. */
+  versions?: { count: number; onExport: () => void }
   /** The loop video section (`LoopExport`). */
   loop?: ReactNode
   /** Loop render progress, shown on the trigger so it stays visible with the popover closed. */
@@ -48,7 +50,7 @@ interface ToolExportMenuProps {
  * (PNG + SVG + its axis/1 configuration at a chosen size) and the loop video. On the phone it opens
  * as a bottom sheet above the dock.
  */
-export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChange, onExport, exporting, disabled, loop, loopProgress, iconOnly, toFolder }: ToolExportMenuProps) {
+export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChange, onExport, exporting, disabled, versions, loop, loopProgress, iconOnly, toFolder }: ToolExportMenuProps) {
   const { t } = useI18n()
   const label = loopProgress ? t('export.progress', { percent: Math.round((loopProgress.done / Math.max(1, loopProgress.total)) * 100) }) : t('export.trigger')
   const body = (
@@ -65,6 +67,12 @@ export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChang
       <Button variant="secondary" onClick={onExport} disabled={disabled || exporting}><Download size={15} aria-hidden />
         {exporting ? t('common.exporting') : toFolder ? t('workspace.exportStill') : t('export.still', { scale })}
       </Button>
+      {versions ? (
+        <Button variant="secondary" onClick={versions.onExport} disabled={disabled || exporting}>
+          <Images aria-hidden />
+          {exporting ? t('common.exporting') : t('export.versions', { count: versions.count })}
+        </Button>
+      ) : null}
       {loop ? (
         <>
           <Separator />
