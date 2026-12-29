@@ -510,6 +510,7 @@
 .layout-canvas__folds line,
 .layout-canvas__page,
 .layout-canvas__drawn,
+.layout-canvas__clear rect,
 .layout-canvas__waiting,
 .layout-selection rect,
 .layout-selection line,
@@ -550,6 +551,30 @@
 
 .layout-canvas__bleed {
   stroke-dasharray: 4 4;
+}
+
+.layout-canvas__clear {
+  color: var(--a63-text-accent);
+  pointer-events: none;
+}
+
+.layout-canvas__clear rect {
+  fill: currentColor;
+  fill-opacity: 0.16;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+/* It lies on any picture, so the figure has an edge in the ground's colour. */
+.layout-canvas__clear text {
+  fill: currentColor;
+  stroke: var(--a63-surface-page);
+  stroke-width: 0.25em;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 
 .layout-canvas__drawn {
@@ -938,6 +963,31 @@
   display: flex;
   align-items: center;
   gap: var(--a63-spacing-tight);
+}
+
+.layout-generate__copy,
+.layout-generate__areas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-item);
+}
+
+.layout-generate__copy + .control-row {
+  margin-block-start: var(--a63-spacing-item);
+}
+
+.layout-generate__areas > ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layout-generate__areas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .layout-generate__run {

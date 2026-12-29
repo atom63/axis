@@ -1,5 +1,6 @@
 import type { Rect } from '../page/grid'
 import { TEXT_DEFAULTS } from '../page/resolve'
+import { SHARE } from '../page/render'
 import { setText } from '../page/text'
 import type { Align, LayoutText, ResolvedText, TextColor } from '../page/types'
 import { drawChart, HALF, type Kind } from '../tools/data-chart/layouts'
@@ -36,6 +37,8 @@ export interface DensePictures {
   pieces?: ArtInk[]
   /** The darkest, the middle and the lightest of a part of the picture, shares of its ink's box, as relative luminance. */
   tones?: (part: Rect) => Tones
+  /** The part of a scene that no crop may take away, shares of its ink's box. */
+  keep?: Rect
 }
 
 export type Tones = [number, number, number]
@@ -46,6 +49,9 @@ export interface DenseArt {
   /** Whether it lies over the title. */
   front: boolean
   scene?: boolean
+  /** Which side of a scene its crop keeps. */
+  align?: Align
+  anchor?: Align
 }
 
 export interface DenseChart {
@@ -89,6 +95,8 @@ const LARGER = [60, 50, 42, 34]
 /** How much of a letter of the title the picture may cover, and how small it may get for it, a share of the size asked for. */
 const HIDDEN = 0.4
 const LEAST = 0.55
+/** How much of what is to stay of a scene its crop may take. */
+const LOST = 0.05
 /** The smallest type rows may be set in, px of a page 1600 wide. */
 const READABLE = 23
 /** Rows this large are read from a step away: the first kind that has them is taken. */
@@ -161,6 +169,7 @@ export class Page {
   private crowded = false
   private hidden = false
   private unread = false
+  private cropped = false
   /** The smallest type of the rows, px. */
   rowType = Infinity
   chart?: DenseChart
@@ -379,7 +388,7 @@ export class Page {
 
   /** The scene over a part of the paper, off its edges: type may stand on it. */
   cover(rect: Rect) {
-    this.art = { ink: rect, front: false, scene: true }
+    this.art = { ink: rect, front: false, scene: true, ...this.crop(rect) }
   }
 
   panel(rect: Rect, fill: TextColor) {
@@ -397,7 +406,7 @@ export class Page {
       const [l, t] = [region.x < edge ? 0 : region.x, over < edge ? 0 : over]
       const [r, b] = [right(region) > this.size.width - edge ? this.size.width : right(region), foot(region) > this.size.height - edge ? this.size.height : foot(region)]
       const box = { x: Math.round(l), y: Math.round(t), w: Math.round(r - l), h: Math.round(b - t) }
-      this.art = { ink: box, front: false, scene: true }
+      this.art = { ink: box, front: false, scene: true, ...this.crop(box) }
       return box
     }
     const [w, h] = [ink.r - ink.l, ink.b - ink.t]
@@ -518,15 +527,34 @@ export class Page {
     return (['accent', 'secondary'] as const).find((color) => (contrastRatio(this.roles[color], this.roles.background) ?? 1) >= 1.4 && (contrastRatio(this.roles[color], this.roles.ink) ?? 1) >= 1.4) ?? 'ink'
   }
 
+  /** How a scene is cropped by a box: about its middle, or towards the part of it that is to stay. */
+  private crop(at: Rect): Pick<DenseArt, 'align' | 'anchor'> {
+    const { main: ink, keep } = this.pictures
+    if (!ink || !keep) return {}
+    const [w, h] = [ink.r - ink.l, ink.b - ink.t]
+    const q = Math.max(at.w / w, at.h / h)
+    const towards = (from: number, size: number, shown: number): Align | undefined => {
+      // What of the part, in shares of the picture, a crop that keeps this side cuts off.
+      const lost = (side: Align) => {
+        const start = (1 - shown) * SHARE[side]
+        return Math.max(0, start - from) + Math.max(0, from + size - start - shown)
+      }
+      const [best] = (['center', 'start', 'end'] as const).map((side) => ({ side, lost: lost(side) })).sort((a, b) => a.lost - b.lost)
+      if (best.lost > LOST * size) this.cropped = true
+      return best.side === 'center' ? undefined : best.side
+    }
+    return { align: towards(keep.x, keep.w, Math.min(1, at.w / (w * q))), anchor: towards(keep.y, keep.h, Math.min(1, at.h / (h * q))) }
+  }
+
   /** What a scene shows under a box. Large type holds together over a few light or dark spots, so they count half there. */
   private under(box: Rect, small = true): Tones {
     const { main: ink, tones } = this.pictures
-    const { ink: at } = this.art!
+    const { ink: at, align = 'center', anchor = 'center' } = this.art!
     if (!ink || !tones) return [0, 0.5, 1]
     const [w, h] = [ink.r - ink.l, ink.b - ink.t]
     const q = Math.max(at.w / w, at.h / h)
-    // It fills its frame about its middle.
-    const [low, middle, high] = tones({ x: 0.5 + (box.x - at.x - at.w / 2) / (w * q), y: 0.5 + (box.y - at.y - at.h / 2) / (h * q), w: box.w / (w * q), h: box.h / (h * q) })
+    // It fills its frame, and its crop keeps the side it is drawn from.
+    const [low, middle, high] = tones({ x: (box.x - at.x - (at.w - w * q) * SHARE[align]) / (w * q), y: (box.y - at.y - (at.h - h * q) * SHARE[anchor]) / (h * q), w: box.w / (w * q), h: box.h / (h * q) })
     return small ? [low, middle, high] : [(low + middle) / 2, middle, (high + middle) / 2]
   }
 
@@ -568,6 +596,7 @@ export class Page {
   finish(): string | undefined {
     const { width, height } = this.size
     if (this.hidden) return 'the picture hides the title'
+    if (this.cropped) return 'the crop takes away what is to stay of the picture'
     if (this.crowded) return 'two groups are too close, or a word is too long'
     if (this.unread) return 'the rows are too small'
     for (const [i, { box, small, part, ground }] of this.boxes.entries()) {

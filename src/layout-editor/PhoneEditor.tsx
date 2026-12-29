@@ -565,7 +565,7 @@ function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion
     case 'drawn':
       return <DrawnParts card={card} />
     case 'generate':
-      return <GeneratePanel editor={editor} />
+      return <GeneratePanel editor={editor} clearing={library.clearing} />
     case 'paper':
       return <PaperPanel editor={editor} />
     case 'wear':

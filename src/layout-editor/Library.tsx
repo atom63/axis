@@ -48,6 +48,7 @@ import { NumberRow, Reset, Section } from './rows'
 import { PalettePicture } from './PalettePicture'
 import { TEXT_STYLES } from './textStyles'
 import { TextSample } from './TextSample'
+import type { Clearing } from './GeneratePanel'
 import type { LayoutEditor } from './useLayoutEditor'
 
 /** The editor's rail: each part of the library opens beside it, and closes when picked again. */
@@ -74,6 +75,8 @@ export interface LibraryProps {
   pages: PageActions
   /** The posters of the folder the page is a file of, in place of the pages the browser keeps. */
   folder?: ReactNode
+  /** Framing the areas the generated words keep out of. */
+  clearing: Clearing
   /** The page was folded from here: it is shown so, not lying open for the hand. */
   onFold: () => void
   /** The tool to bring into view, such as one found by search. */
@@ -110,7 +113,7 @@ export function LibraryPart(props: LibraryProps) {
       {tab === 'graphics' ? <GraphicsPanel key={props.tool} {...props} graphic={graphic} /> : null}
       {tab === 'text' ? <TextsPanel onAdd={props.onAdd} /> : null}
       {tab === 'photos' ? <PhotosPanel {...props} graphic={graphic} /> : null}
-      {tab === 'arrange' ? <ArrangePanel editor={editor} /> : null}
+      {tab === 'arrange' ? <ArrangePanel editor={editor} clearing={props.clearing} /> : null}
       {tab === 'palettes' ? (
         <>
           {finished ? <SeparationPanel editor={editor} /> : null}
@@ -348,10 +351,10 @@ function PhotosPanel({ editor, uploads, graphic, onPhoto }: LibraryProps & { gra
   )
 }
 
-function ArrangePanel({ editor }: { editor: LayoutEditor }) {
+function ArrangePanel({ editor, clearing }: Pick<LibraryProps, 'editor' | 'clearing'>) {
   return (
     <>
-      {isFinished(editor.inside) ? <GeneratePanel editor={editor} /> : null}
+      {isFinished(editor.inside) ? <GeneratePanel editor={editor} clearing={clearing} /> : null}
       <GridPanel editor={editor} />
     </>
   )

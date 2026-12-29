@@ -101,6 +101,22 @@ arrangement all of them have, `<page>-<arrangement>.axis.json` for each. They sh
 size, that of the page with the least room for it; words, picture and palette stay each page's own. Give every page the
 same canvas and margin, a title, a Latin subtitle and small text, and a picture to all of them or to none.
 
+`layout.clear` lists areas no generated word stands in, such as a face, a product or the place of a logo. They are never drawn:
+
+```json
+"clear": [
+  { "x": 0.38, "y": 0.12, "w": 0.24, "h": 0.2, "of": "photo" },
+  { "x": 1200, "y": 96, "w": 304, "h": 160 }
+]
+```
+
+With `of`, the id of a picture element, the four numbers are shares of that picture (0 to 1). The area then goes where an arrangement puts
+the picture, and the crop of a photo shown whole keeps it on the page. Without it they are canvas px. Frame the subject closely: a
+large area leaves few arrangements, or none, which `axis generate` then says. Look at the photo before you write one.
+
+The plain arrangements of words alone hold at most four of one kind, and two of the stepped rows, whose words are all of one
+size; with more than one fact beside the date in `layout.meta` those rows are left out.
+
 On the studio's first page a reviewer marks each version yes or no, and a no can say what it is about: `structure`, `picture`,
 `cutout`, `copy` or `paper`. `axis verdicts [folder | file ...]` prints them. Several can be a yes: go on with every one
 of them, and do not narrow a round to one version unless you are asked to. A no without a reason says only that; do not guess one.

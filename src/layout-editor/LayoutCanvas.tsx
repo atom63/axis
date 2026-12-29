@@ -22,6 +22,7 @@ import { scaleElement, setFrame } from './document'
 import { CanvasWait } from './CanvasWait'
 import { EffectsCanvas } from './EffectsCanvas'
 import { catchDrag, catchEdges, drawFrame, freeFrame, growFrame, HANDLES, hits, moveFrame, onGrid, onSteps, ownFrame, pinch, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, upright, uprightBox, type Caught, type Handle, type Point } from './frames'
+import { clearAreas } from './clear'
 import { canPull, isMoving, setCorners, setMove, setMoves, type Pose } from './moves'
 import { turnWhole } from './phoneMotion'
 import { isLoose, scaleText, widenText, wordsBox, type Words } from './textBox'
@@ -44,8 +45,10 @@ interface LayoutCanvasProps {
   guides: boolean
   /** A drag keeps to the grid, and Alt lets go of it; off, it is the other way round. */
   snapping: boolean
-  /** The next press draws a frame instead of selecting. */
-  drawing: boolean
+  /** The next press draws a frame instead of selecting: on the grid, or `free` of it. */
+  drawing: boolean | 'free'
+  /** Shows the areas the generated words keep out of. */
+  clear?: boolean
   /** The chosen shape is pulled by its corners instead of being stretched by its frame. */
   pulling?: boolean
   /** A frame was drawn; `clicked` = the hand did not move, so it is only the cell under it. */
@@ -219,7 +222,7 @@ let openedOnce = false
 const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows: [1, grid.rows] })
 
 /** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
-export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, snapping, drawing, pulling, onDraw, onOpen, empty, work, bar, zoomSlot, touch }: LayoutCanvasProps) {
+export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, snapping, drawing, clear, pulling, onDraw, onOpen, empty, work, bar, zoomSlot, touch }: LayoutCanvasProps) {
   const { t } = useI18n()
   const { resolved: all, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
   const end = touch?.end
@@ -389,7 +392,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       setPanning(true)
     } else if (event.button !== 0) return
     else if (drawing) {
-      const frame = drawFrame(resolved.grid, from, from, snapping === event.altKey)
+      const frame = drawFrame(resolved.grid, from, from, drawing === 'free' || snapping === event.altKey)
       gesture.current = { ...start, kind: 'draw', frame }
       setDrawn(frame)
     } else {
@@ -480,7 +483,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       return
     }
     if (current.kind === 'draw') {
-      current.frame = drawFrame(grid, current.from, to, snapping === event.altKey)
+      current.frame = drawFrame(grid, current.from, to, drawing === 'free' || snapping === event.altKey)
       setDrawn(current.frame)
       return
     }
@@ -615,7 +618,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const late = opening ? [] : targets.filter((target) => redrawn.has(target.id) || (editor.typing && missing.includes(target) && !loose(target)))
 
   return (
-    <div className="layout-canvas" ref={host} aria-busy={waits} data-drawing={drawing || undefined} data-panning={panning || undefined}>
+    <div className="layout-canvas" ref={host} aria-busy={waits} data-drawing={!!drawing || undefined} data-panning={panning || undefined}>
       {/* Drawing effects holds everything else up, so a page that opens has them drawn once, when all of it is there. */}
       {effects && size.w > 0 && !(picture && editor.loading) ? (
         <EffectsCanvas
@@ -730,7 +733,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
               return over(<Fragment key={id}>{cut(body)}</Fragment>)
             }, null)}
           </g>
-          {(guides && !playing) || drawing || (editor.dragging && !touch) ? (
+          {(guides && !playing) || drawing === true || (editor.dragging && !touch) ? (
             <g className="layout-canvas__grid">
               {Array.from({ length: grid.columns * grid.rows }, (_, i) => {
                 const [column, row] = [(i % grid.columns) + 1, Math.floor(i / grid.columns) + 1]
@@ -751,6 +754,14 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           {waiting.map(({ id, rect }) => (
             <rect key={id} className="layout-canvas__waiting" x={rect.x} y={rect.y} width={rect.w} height={rect.h} />
           ))}
+          {clear && !playing
+            ? clearAreas(resolved, layers).map(({ x, y, w, h }, index) => (
+                <g key={index} className="layout-canvas__clear">
+                  <rect x={x} y={y} width={w} height={h} />
+                  <text x={x + w / 2} y={y + h / 2} fontSize={CLEAR_MARK * px}>{index + 1}</text>
+                </g>
+              ))
+            : null}
           {drawn ? <FrameBox className="layout-canvas__drawn" rect={frameRect(grid, drawn)} /> : null}
           {caught.map(({ along, at }) => (along === 'x' ? <line key="x" className="layout-canvas__caught" x1={at} y1={0} x2={at} y2={canvas.height} /> : <line key="y" className="layout-canvas__caught" x1={0} y1={at} x2={canvas.width} y2={at} />))}
           {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={!!touch} pulling={pulling} astray={astray(chosen)} /> : null}
@@ -814,6 +825,9 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     </div>
   )
 }
+
+/** Screen px of the number in an area without words. */
+const CLEAR_MARK = 15
 
 /** Screen px between an element and the bar at it: past the turning handle above, past the frame's measure below. */
 const BAR_GAP = 36
