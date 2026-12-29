@@ -971,9 +971,9 @@
   padding: 0;
 }
 
-/* A choice in a bar has the corner of the buttons beside it. */
-:is(.page-bar, .element-bar) [role='combobox'] {
-  border-radius: --theme(--radius-md);
+/* A choice or a switch in a bar has the corner of the buttons beside it. */
+:is(.page-bar, .element-bar) :is([role='combobox'], [role='radiogroup']) {
+  --a63-control-radius: --theme(--radius-md);
 }
 
 .element-bar--asking > * {

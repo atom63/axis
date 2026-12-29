@@ -34,7 +34,7 @@ export async function cornerDrift(page: Page): Promise<string[]> {
         return parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== 'none' && seen(style[`border${side}Color`])
       })
     const found = new Map<string, string>()
-    const compare = (inner: Box, outer: Box) => {
+    const compare = (inner: Box, outer: Box, clip?: Box) => {
       if (Math.min(inner.right - inner.left, inner.bottom - inner.top) < 6) return
       const gaps = { left: inner.left - outer.left, right: outer.right - inner.right, top: inner.top - outer.top, bottom: outer.bottom - inner.bottom }
       CORNERS.forEach((corner, at) => {
@@ -44,28 +44,34 @@ export async function cornerDrift(page: Page): Promise<string[]> {
         const [near, far] = [Math.min(x, y), Math.max(x, y)]
         const [r, R] = [inner.radii[at], outer.radii[at]]
         if (near < -0.6 || far >= R || far > 7.5 || r >= most - 0.5) return
-        if (outer.clips && far < 1.6 && r <= R) return
+        // What fills the frame that cuts it takes the frame's corner.
+        if (clip) {
+          const past = Math.max(corner.endsWith('Left') ? inner.left - clip.left : clip.right - inner.right, corner.startsWith('Top') ? inner.top - clip.top : clip.bottom - inner.bottom)
+          if (past < 1.6 && r <= clip.radii[at]) return
+        }
         const [low, high] = [Math.min(most, R - far), Math.min(most, R - near)]
         if (r > low - 1.1 && r < high + 1.1) return
         const key = `${inner.name} in ${outer.name}`
         if (!found.has(key)) found.set(key, `${key}: ${corner} radius ${r.toFixed(1)} in ${R.toFixed(1)}, gap ${x.toFixed(1)} x ${y.toFixed(1)}, wants ${low.toFixed(1)}–${high.toFixed(1)}`)
       })
     }
-    const walk = (element: Element, outer: Box | undefined) => {
+    const walk = (element: Element, outer?: Box, clip?: Box) => {
       if (element.matches('svg, .layout-canvas__art, script, style, [data-slot="scroll-area-scrollbar"], .a63-ScrollArea-scrollbar') || !element.checkVisibility()) return
       const style = getComputedStyle(element)
       const rect = element.getBoundingClientRect()
       const html = element as HTMLElement
       const scale = html.offsetWidth ? rect.width / html.offsetWidth : 1
       let next = outer
+      let cut = clip
       if (rect.width > 1 && rect.height > 1) {
         const own = box(nameOf(element), style, rect.left, rect.top, rect.width, rect.height, scale)
         const media = element.matches('img, video, canvas')
         const rounded = own.radii.some((radius) => radius > 0.5)
         const draws = media || drawn(style) || (rounded && (own.clips || element.matches('button, a, input, [role]')))
         if (draws) {
-          if (outer) compare(own, outer)
+          if (outer) compare(own, outer, clip)
           if (rounded) next = own
+          if (rounded && own.clips) cut = own
         }
         for (const part of ['::before', '::after']) {
           const face = getComputedStyle(element, part)
@@ -80,12 +86,12 @@ export async function cornerDrift(page: Page): Promise<string[]> {
           if (l < -0.5 || t < -0.5) {
             next = drawn(style) ? own : plate
             if (next === own) compare(own, plate)
-          } else if (next && drawn(face)) compare(plate, next)
+          } else if (next && drawn(face)) compare(plate, next, cut)
         }
       }
-      for (const child of element.children) walk(child, next)
+      for (const child of element.children) walk(child, next, cut)
     }
-    walk(document.body, undefined)
+    walk(document.body)
     return [...found.values()]
   })
   return found.filter((line) => !SET_BY_THE_SYSTEM.some((pair) => line.startsWith(pair)))
