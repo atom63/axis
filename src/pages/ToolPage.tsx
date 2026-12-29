@@ -174,6 +174,7 @@ export function ToolPage({ toolId, initialSeed, initialShare, initialPreset, onL
 
   const parameterPanel = (
     <ParameterPanel
+      tool={tool}
       parameters={session.toolParameters}
       values={current.parameters}
       resolvedValues={current.parameters}

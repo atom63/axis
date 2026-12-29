@@ -13,7 +13,7 @@ export function RatioField({ session, bare }: { session: ToolSession; bare?: boo
       className="ratio-field"
       label={tr('editor.canvas')}
       value={session.ratio}
-      options={session.ratios.map((ratio) => ({ value: ratio, label: tr('editor.ratioOption', { ratio, ...RATIO_SIZES[ratio] }) }))}
+      options={session.ratios.map((ratio) => ({ value: ratio, label: tr('editor.ratioOption', { ratio, ...RATIO_SIZES[ratio] }), proportion: RATIO_SIZES[ratio].width / RATIO_SIZES[ratio].height }))}
       onChange={(value) => session.setRatio(value as RatioId)}
       disabled={session.ratios.length < 2}
       alignItemWithTrigger={false}

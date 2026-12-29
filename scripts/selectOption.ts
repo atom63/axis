@@ -7,8 +7,9 @@ export async function selectOption(page: Page, id: string, value: string) {
   await choice.waitFor({ state: 'visible' })
   if (await shown.count()) return shown.click()
   await choice.click()
-  // Only the open popup's option: a closed Select can keep its items mounted (hidden) with the same values.
-  const option = page.locator(`[role='option'][data-value='${value}']:visible`)
+  // Only the open popup's option: a closed Select can keep its items mounted (hidden) with the same values. Where the
+  // options look different they are pictures to press.
+  const option = page.locator(`:is([role='option'], .chooser__option)[data-value='${value}']:visible`)
   await option.waitFor({ state: 'visible' })
   await option.click()
   await option.waitFor({ state: 'detached' }).catch(() => undefined)

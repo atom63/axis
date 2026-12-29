@@ -20,7 +20,11 @@ async function choose(d: Director, id: string, value: string) {
   const shown = d.page.locator(`#${id} button[data-value='${value}']`)
   await d.page.locator(`#${id}`).waitFor({ state: 'visible' })
   if (await shown.count()) await d.click(shown)
-  else await d.select(id, value)
+  // Options that look different open as pictures to press.
+  else if (await d.page.locator(`#${id}.chooser`).count()) {
+    await d.click(d.page.locator(`#${id}`))
+    await d.click(d.page.locator(`.chooser__option[data-value='${value}']`))
+  } else await d.select(id, value)
 }
 
 /** Only the local workspace has a page for each tool: `AXIS_WORKSPACE=<folder> npm run demo:record`. */

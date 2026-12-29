@@ -70,6 +70,9 @@ export function useGraphic({ page, resolved, edit, preview }: LayoutEditor, elem
     setSeed,
     setParameter: (parameter: string, value: ParameterValue) =>
       parameter === tool.forms?.parameter ? edit((saved) => changeForm(saved, timeline, element, String(value))) : moves(parameter) ? key(parameter, Number(value)) : setIn('parameters', parameter, value),
+    /** Shows the picture with one of a choice's options without keeping it. */
+    previewParameter: (parameter: string, value?: string) =>
+      preview(value === undefined ? undefined : (now) => (parameter === tool.forms?.parameter ? changeForm(now, timeline, element, value) : patchElement(now, id, { parameters: { ...parameters, [parameter]: value } }))),
     /** The keyframe buttons, for the seed (no parameter named) and the numbers. */
     keyframes: {
       has: (parameter: string) => innerParameters(config.tool).some((item) => item.id === parameter),

@@ -1,0 +1,335 @@
+{
+  "glyph-fill": {
+    "glyph.face": {
+      "auto": "1a7daf5a91",
+      "noto": "1a7daf5a91",
+      "song": "68fe8350f0",
+      "italic": "3e32d597a7",
+      "atom63": "e87c48a8dc"
+    }
+  },
+  "subject-mask": {
+    "mask.view": {
+      "cutout": "b5b17a46cd",
+      "silhouette": "f20cc07ae9",
+      "outline": "3f52f0a29d",
+      "check": "5c14d6ea8f",
+      "photo": "b3610e135d"
+    }
+  },
+  "photo-glyph": {
+    "glyph.face": {
+      "auto": "17479315d4",
+      "noto": "17479315d4",
+      "song": "4f8535881b",
+      "italic": "e0e9da2fe5",
+      "atom63": "c4c68143d3"
+    }
+  },
+  "sign-wall": {
+    "sign.form": {
+      "wall": "2aff27b018",
+      "street": "a1155f02ea",
+      "neon": "7a656138f8",
+      "giant": "953a19ac1d"
+    }
+  },
+  "micrographics": {
+    "micro.form": {
+      "around": "504addea2a",
+      "spec": "86c2c34902",
+      "parts": "58c1468595",
+      "labels": "96c1cb1492"
+    },
+    "micro.layout": {
+      "corners": "504addea2a",
+      "strip": "46e6efb060",
+      "both": "5b8b8378cc",
+      "widget": "1e8f49ac01"
+    }
+  },
+  "photo-print": {
+    "print.method": {
+      "paper": "5593e8482c",
+      "duotone": "80a45bde3e",
+      "stipple": "588700a727",
+      "grit": "83ef82d9e3",
+      "spiral": "ac80349711",
+      "riso": "e6645f25b4",
+      "xuan": "fb136156f7",
+      "map": "6a17037fed",
+      "newsprint": "5593e8482c",
+      "copier": "3f102567b4",
+      "cotton": "c5f93dc771",
+      "paste": "05884f9180",
+      "screen": "6c6f24594e",
+      "board": "6c6f24594e",
+      "black": "fbb8c080fa",
+      "laid": "d032aa16ae",
+      "corrugated": "e85a1e54bb",
+      "thermal": "8f86e45602",
+      "carbon": "8f86e45602",
+      "blueprint": "256a490907",
+      "form": "8411846d83",
+      "gold": "fb136156f7",
+      "pearl": "0c71881946"
+    },
+    "print.move": {
+      "still": "cd23df9e9e",
+      "across": "55766ddfec",
+      "down": "c65a6b15c2",
+      "rising": "d6896d8254",
+      "falling": "e45013a95e"
+    }
+  },
+  "tape": {
+    "tape.kind": {
+      "masking": "55b20a93a6",
+      "kraft": "4dae7083ac",
+      "duct": "1c0bcf936e",
+      "clear": "2906f9c952",
+      "matte": "6fef2dca41",
+      "black": "f2cd4c3571",
+      "white": "642e7197dd",
+      "clip": "b105b02337"
+    }
+  },
+  "sticker": {
+    "sticker.color": {
+      "accent": "2a248c86e6",
+      "ink": "d3e0a64a83",
+      "secondary": "c550d919d0",
+      "white": "4a9836ffd2",
+      "holo": "7c2ff978e6"
+    },
+    "sticker.corner": {
+      "bottom-right": "600ecd768c",
+      "bottom-left": "45d4e08f65",
+      "top-left": "27a6924821",
+      "top-right": "d92f665481"
+    }
+  },
+  "object": {
+    "object.kind": {
+      "paper-clip": "a3deae93aa",
+      "binder-clip": "3d10d88adf",
+      "push-pin": "c8a5f41788",
+      "torn-paper": "b5df2b80e1",
+      "torn-kraft": "72d8a958a2",
+      "hang-tag": "192404823d",
+      "stamp": "7c71ece74f",
+      "receipt": "09beb01c1d"
+    }
+  },
+  "type-rings": {
+    "rings.face": {
+      "heavy": "1ff5f9212c",
+      "narrow": "1c09a786ef",
+      "wide": "448c29c282",
+      "black": "c08e2c8f08",
+      "hanWide": "2f17345977"
+    },
+    "cone.face": {
+      "heavy": "14a6386a1a",
+      "narrow": "8ca9982a97",
+      "wide": "f0d2215a84",
+      "black": "0d0208b9f2",
+      "hanWide": "9cbf0ad5d0"
+    },
+    "flake.face": {
+      "mixed": "246d0cc54e",
+      "heavy": "677374aaa4",
+      "narrow": "3116bb0cf5",
+      "wide": "953dbccf25",
+      "black": "816b439c0c",
+      "hanWide": "bccd1289f5"
+    }
+  },
+  "cut-card": {
+    "card.shape": {
+      "free": "e25cc0022a",
+      "stairs": "18efae4ada",
+      "step": "b3102c29a1",
+      "flag": "abcb566a04",
+      "comb": "d79818bb21",
+      "bite": "3d80f7761e"
+    },
+    "card.color": {
+      "brown": "c231ef2562",
+      "grey": "e2ca8fbca8",
+      "white": "c7e025870c",
+      "black": "552780a267",
+      "red": "1dcc1e464c",
+      "yellow": "56e980c894",
+      "green": "2b8d6ffc58",
+      "blue": "e25cc0022a"
+    }
+  },
+  "data-chart": {
+    "chart.kind": {
+      "table": "604c2b018c",
+      "timeline": "c04d4fa9e9",
+      "bars": "923089e8d3",
+      "lanes": "6a35411da9",
+      "grid": "71797e816a"
+    },
+    "chart.run": {
+      "across": "604c2b018c",
+      "down": "c866d1f08a",
+      "parted": "b84ab4b2fe",
+      "start": "401d55037f",
+      "end": "83391285f0"
+    },
+    "chart.face": {
+      "sans": "604c2b018c",
+      "narrow": "c0cd124f27",
+      "wide": "7cb635279b",
+      "mono": "c063514237",
+      "serif": "c13a02c5b5"
+    }
+  },
+  "photo-tiles": {
+    "tiles.method": {
+      "grit": "500d015935",
+      "copier": "1e783dbf36",
+      "newsprint": "9a34279927",
+      "stipple": "d00004182d",
+      "laid": "3f7b895b57"
+    }
+  },
+  "pattern-ground": {
+    "pattern.kind": {
+      "stripes": "ddf30d876d",
+      "braid": "513c08d561",
+      "rings": "e211a9b947",
+      "parts": "f9d22f5c2d",
+      "strata": "ae70b7c1f1"
+    }
+  },
+  "drawing": {
+    "drawing.kind": {
+      "diver": "f66fa23690",
+      "cyclist": "2328f14684",
+      "trumpeter": "30de73fb15",
+      "hug": "1378e43fe4",
+      "tightrope": "0c7dcd2e2d",
+      "umbrella": "55d1b0ccb5",
+      "whale": "efb0a05267",
+      "crow": "fff55f59ab",
+      "crab": "2f8e0d0616",
+      "fishbone": "706097ef2b",
+      "record-player": "f2825ae7b0",
+      "bottle": "f4b5ccb71b",
+      "alarm-clock": "bb5f00acf0",
+      "shout": "87572725d8",
+      "lion": "23c7affd3a",
+      "crocodile": "f1db180674",
+      "spider": "b1a57e3a3c",
+      "snail": "9617b1fe7b",
+      "dinosaur": "c430d61992",
+      "telephone": "f72497b62a",
+      "mug": "8d3be24273",
+      "cake": "51b08316df",
+      "faller": "566c4687e9",
+      "dancers": "7b04932399",
+      "sofa": "47f0caf872",
+      "radish-hug": "ec5c0a7ad9",
+      "tuba": "3475e9606c",
+      "fig": "b1ca008dee",
+      "poppy": "36b9d1094a",
+      "tick": "13466a283a",
+      "cross": "f0c3b594d2",
+      "loop-arrow": "c9aef0242a",
+      "speech-bubble": "309cf2f3f5",
+      "frame": "f785d301bd",
+      "asterisk": "49d6e6624e",
+      "ring": "38138c94d6"
+    }
+  },
+  "merged-outline": {
+    "merge.shapes": {
+      "mixed": "1fe5f7a331",
+      "none": "090ed38a86",
+      "dots": "dfec6342f6",
+      "sparks": "0acc23ddb0",
+      "flowers": "8456078de0",
+      "drops": "4569bbaac7"
+    },
+    "merge.face": {
+      "heavy": "e3e8340210",
+      "narrow": "35d2b4b8a4",
+      "wide": "6c714dd14e",
+      "black": "47356c7879",
+      "hanWide": "1c65349e9e"
+    }
+  },
+  "type-void": {
+    "void.shape": {
+      "circle": "204ca6786f",
+      "square": "1bc41a3705",
+      "flower": "c13fd0c377",
+      "star": "d8a65033d5",
+      "diamond": "75376ca01d"
+    },
+    "void.face": {
+      "heavy": "204ca6786f",
+      "narrow": "800df26845",
+      "wide": "6fd37301b8",
+      "black": "8b52ee129d",
+      "hanWide": "b556e97b39"
+    }
+  },
+  "every-version": {
+    "version.face": {
+      "sans": "eafbf9dfcc",
+      "narrow": "1181af6add",
+      "wide": "4203df2038",
+      "mono": "210e1a7722",
+      "serif": "0faa3fd286"
+    }
+  },
+  "tracing-paper": {
+    "trace.tone": {
+      "grey": "eb80972612",
+      "green": "b2fe73e16b",
+      "warm": "6c2a4912c4",
+      "blue": "6cd476a41d",
+      "white": "8c48759dde"
+    }
+  },
+  "gradient": {
+    "gradient.shape": {
+      "arc": "55f404fda4",
+      "bands": "e7c3a6c89a",
+      "silk": "8e06487a8f",
+      "tube": "3e2383dd8a",
+      "fold": "a307aeb8a5",
+      "metal": "83ea2ed7c5"
+    }
+  },
+  "texture": {
+    "texture.kind": {
+      "flat": "ce2307ab00",
+      "cut": "d8cba286b0",
+      "line": "a4a2164121",
+      "wire": "cabf0cc3ff",
+      "contour": "7751aaf00d",
+      "dots": "1a5ff02a18",
+      "grain": "2fc18f5840",
+      "dither": "98992b99aa",
+      "pixel": "94838e1c27",
+      "type": "4c0885dbf7"
+    },
+    "texture.source": {
+      "photo": "f87c7c7415",
+      "subject": "f87c7c7415",
+      "whole": "45eb792c33",
+      "arc": "b7b6f71e72",
+      "bands": "dc72b12cb8",
+      "silk": "4c4e3f739a",
+      "tube": "8297291a82",
+      "fold": "fdb3af46a4",
+      "metal": "93e36e2adb"
+    }
+  }
+}

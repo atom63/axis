@@ -123,7 +123,7 @@ npm run verify:flow-ui          # a page as steps: a step changed, a version bra
 npm run verify:layout-ui        # the layout editor: frames drawn, moved and turned by hand, export equal to the CLI's (Chromium)
 npm run verify:tool-ui          # tool UI smoke test incl. upload and export, in English (Chromium)
 npm run verify:library         # the poster library: its files, and that every page in it is drawn in full
-npm run verify:previews        # the tools' tiles and preset thumbnails, drawn ahead by render:previews, are what the tools draw
+npm run verify:previews        # the tools' tiles, preset thumbnails and pictured options, drawn ahead by render:previews, are what the tools draw
 npm run verify:library-canvas  # the library canvas: drag, zoom, shapes, a poster opened, phone, no WebGL (Chromium)
 npm run verify:phone-ui         # phone in Chinese: index home, the layout editor's gestures, steps and layers, export, links and back, language switch (Chromium)
 npm run verify:render-worker    # Node, worker and inline renders are byte-identical
@@ -133,7 +133,7 @@ npm run verify:ds-tokens        # fails when the design-system token snapshot is
 Other scripts:
 
 ```bash
-npm run render:previews   # draw the tools' tiles and preset thumbnails again, after a tool draws differently
+npm run render:previews   # draw the tools' tiles, preset thumbnails and pictured options again, after a tool draws differently
 npm run bench:tools       # time tool.run per tool in Node
 npm run bench:load        # how long each page of a production build takes to open, on a desktop and on a phone with a slow line
 npm run bench:ui          # main-thread long tasks and playback fps on a production build

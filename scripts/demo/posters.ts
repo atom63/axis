@@ -279,7 +279,7 @@ export async function find(d: Director, words: string) {
 /** Takes an option of a select. */
 async function choose(d: Director, field: string, option: RegExp) {
   await tap(d, d.page.locator(field))
-  await tap(d, d.page.getByRole('option', { name: option }))
+  await tap(d, d.page.locator("[role='option']:visible, .chooser__option").filter({ hasText: option }).first())
   await drawn(d)
 }
 /** Lets go of what is chosen: a press beside the page. */

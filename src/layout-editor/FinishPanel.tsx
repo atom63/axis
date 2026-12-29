@@ -2,7 +2,7 @@ import { Button, Skeleton } from '@atom63/ui-react'
 import { CircleStop, RefreshCcw } from 'lucide-react'
 import { SelectField, SliderField } from '../components/fields'
 import { KeyButton } from '../components/KeyButton'
-import { FINISHES, finishDefaults, LIGHT_AT, PATTERNS, reliefRange, SHEET_FINISHES, sheetFinishDefaults, TINTS, type Finish, type FinishFields, type FinishKind, type SheetFinish, type SheetFinishKind } from '../finish/finish'
+import { FINISHES, finishDefaults, LIGHT_AT, PATTERNS, reliefRange, SHEET_FINISHES, sheetFinishDefaults, TINTS, type Finish, type FinishFields, type FinishKind, type Pattern, type SheetFinish, type SheetFinishKind, type Tint } from '../finish/finish'
 import { effectsSupported } from '../effects/browser'
 import { useCompact } from '../hooks/useCompact'
 import { useI18n } from '../i18n/context'
@@ -10,7 +10,7 @@ import { dropLostTracks, LIGHT_TARGET, lightAt, setTimeline, shines, sweepLight 
 import type { ResolvedElement } from '../page/types'
 import { findTrack, frameCount, keyState, removeTrack, setKey, snapTime } from '../tools/timeline'
 import { patchElement, without } from './document'
-import { useFinishSwatches } from './finishSwatches'
+import { useFinishSwatches, usePatternSwatches, useTintSwatches } from './finishSwatches'
 import { KindSettings, KindTile, KindTiles } from './KindTiles'
 import { LookTiles, PixelNote } from './LookTiles'
 import { holdStill, unkey } from './moves'
@@ -42,7 +42,7 @@ export function FinishPanel({ editor, playhead, element: { id, finish } }: Finis
   const settled = !!finish && finish.kind !== 'white'
   // Varnish and embossing are about how far they stand out, the others about the light on them.
   const pressed = finish?.kind === 'uv' || finish?.kind === 'emboss'
-  const fields = (value: FinishFields) => finish && <FinishFieldRows id="layout-finish" value={value} onChange={(patch, touched) => set({ ...finish, ...patch }, touched)} relief={reliefRange(finish.kind)} home={FINISHES[finish.kind]} />
+  const fields = (value: FinishFields) => finish && <FinishFieldRows id="layout-finish" value={value} onChange={(patch, touched) => set({ ...finish, ...patch }, touched)} onPreview={(patch) => editor.preview(patch && ((now) => patchElement(now, id, { finish: { ...finish, ...patch } })))} relief={reliefRange(finish.kind)} home={FINISHES[finish.kind]} />
   return (
     <Section title={t('page.finish')}>
       <KindTiles settled={settled}>
@@ -85,7 +85,7 @@ export function SheetFinishPanel({ editor, playhead }: FinishPanelProps) {
     <Section title={t('page.sheetFinish')}>
       <LookTiles editor={editor} looks={looks} settled={lit} chosen={finish?.kind ?? 'none'} name={(kind) => t(`page.sheetFinish.${kind}`)} onChoose={(kind) => set(under(kind))} />
       <KindSettings main={lit ? <LightRows editor={editor} playhead={playhead} alone /> : null}>
-        {finish ? <FinishFieldRows id="layout-sheet" value={finish} onChange={(patch) => set({ ...finish, ...patch })} /> : null}
+        {finish ? <FinishFieldRows id="layout-sheet" value={finish} onChange={(patch) => set({ ...finish, ...patch })} onPreview={(patch) => editor.preview(patch && ((now) => ({ ...now, finish: { ...finish, ...patch } })))} /> : null}
         {lit ? <LightRows editor={editor} playhead={playhead} /> : null}
       </KindSettings>
       <PixelNote on={!!finish} text="page.sheetFinish.svg" />
@@ -93,21 +93,45 @@ export function SheetFinishPanel({ editor, playhead }: FinishPanelProps) {
   )
 }
 
+interface FinishChoiceProps<K extends string> {
+  id: string
+  value: K
+  onChange: (value: K) => void
+  onPreview: (value?: K) => void
+}
+
+/** Without WebGL there is nothing to draw them with, and the list stays words. */
+const lookOf = (drawn?: string) => drawn ?? (effectsSupported() ? null : undefined)
+
+function PatternField({ onChange, onPreview, ...props }: FinishChoiceProps<Pattern>) {
+  const { t } = useI18n()
+  const pictures = usePatternSwatches()
+  return <SelectField {...props} label={t('page.finish.pattern')} options={PATTERNS.map((item) => ({ value: item, label: t(`page.finish.pattern.${item}`), picture: lookOf(pictures[item]) }))} onChange={(next) => onChange(next as Pattern)} onPreview={(next) => onPreview(next as Pattern | undefined)} />
+}
+
+function TintField({ onChange, onPreview, ...props }: FinishChoiceProps<Tint>) {
+  const { t } = useI18n()
+  const pictures = useTintSwatches()
+  return <SelectField {...props} label={t('page.finish.tint')} options={TINTS.map((item) => ({ value: item, label: t(`page.finish.tint.${item}`), picture: lookOf(pictures[item]) }))} onChange={(next) => onChange(next as Tint)} onPreview={(next) => onPreview(next as Tint | undefined)} />
+}
+
 interface FinishFieldRowsProps {
   id: string
   value: FinishFields
   onChange: (patch: FinishFields, touched?: string) => void
+  /** Shows a choice on the page while it is pointed at; `undefined` ends it. */
+  onPreview: (patch?: FinishFields) => void
   relief?: { min: number; max: number; step: number }
   home?: FinishFields
 }
 
 /** The rows of the fields a finish has. */
-function FinishFieldRows({ id, value: { tint, pattern, relief }, onChange, relief: range, home }: FinishFieldRowsProps) {
+function FinishFieldRows({ id, value: { tint, pattern, relief }, onChange, onPreview, relief: range, home }: FinishFieldRowsProps) {
   const { t } = useI18n()
   return (
     <>
-      {pattern ? <SelectField id={`${id}-pattern`} label={t('page.finish.pattern')} value={pattern} options={PATTERNS.map((item) => ({ value: item, label: t(`page.finish.pattern.${item}`) }))} onChange={(next) => onChange({ pattern: next as FinishFields['pattern'] })} /> : null}
-      {tint ? <SelectField id={`${id}-tint`} label={t('page.finish.tint')} value={tint} options={TINTS.map((item) => ({ value: item, label: t(`page.finish.tint.${item}`) }))} onChange={(next) => onChange({ tint: next as FinishFields['tint'] })} /> : null}
+      {pattern ? <PatternField id={`${id}-pattern`} value={pattern} onChange={(next) => onChange({ pattern: next })} onPreview={(next) => onPreview(next && { pattern: next })} /> : null}
+      {tint ? <TintField id={`${id}-tint`} value={tint} onChange={(next) => onChange({ tint: next })} onPreview={(next) => onPreview(next && { tint: next })} /> : null}
       {relief !== undefined && range ? (
         <SliderField
           id={`${id}-relief`}

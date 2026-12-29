@@ -16,6 +16,8 @@ import {
   ToggleGroupItem,
 } from '@atom63/ui-react'
 import { useState, type ChangeEvent, type CompositionEvent, type CSSProperties, type ReactNode } from 'react'
+import { PictureChooser } from '../layout-editor/PictureChooser'
+import { choiceLayout, lengthOf } from './choiceLayout'
 import { Hint } from './Hint'
 import { ControlRow } from './ControlRow'
 import { useFieldRows } from './fieldRows'
@@ -34,9 +36,23 @@ export interface SelectOption {
   label: string
   /** Colours shown before the label, such as a palette's ground, ink and accent. */
   swatch?: string[]
+  /** A page's proportion, width by height, drawn before the label. */
+  proportion?: number
+  /** What it looks like, as the address of a picture; `null` while that is being drawn. A list of them opens as pictures. */
+  picture?: string | null
 }
 
 function OptionLabel({ option }: { option?: SelectOption }) {
+  if (option?.proportion)
+    return (
+      <span className="studio-swatched">
+        <span className="studio-proportion" aria-hidden>
+          {/* eslint-disable-next-line atom63/no-inline-style -- a runtime proportion, as a custom property */}
+          <span data-wide={option.proportion > 1 || undefined} style={{ '--proportion': option.proportion } as CSSProperties} />
+        </span>
+        {option.label}
+      </span>
+    )
   if (!option?.swatch) return option?.label
   return (
     <span className="studio-swatched">
@@ -57,6 +73,8 @@ interface SelectFieldProps {
   value: string
   options: SelectOption[]
   onChange: (value: string) => void
+  /** Shows an option on the page while it is pointed at, in a list of pictures; `undefined` ends it. */
+  onPreview?: (value?: string) => void
   disabled?: boolean
   description?: ReactNode
   className?: string
@@ -73,26 +91,12 @@ interface SelectFieldProps {
 /** A description a control can carry itself: in a row it only shows as a tooltip. */
 const said = (description: ReactNode) => (typeof description === 'string' ? description : undefined)
 
-/** The most options that stand side by side, and the characters a row or a line of its own has room for beside them. */
-const SHOWN = 4
-const ROOM = { row: 40, line: 44 }
 /** The longest label that leaves a text room to be written beside it. */
 const BESIDE = 16
-/** The characters an option's own margins are worth. */
-const ITEM = 3
-const lengthOf = (text: string) => Array.from(text).reduce((sum, char) => sum + (char > '\u2e7f' ? 2 : 1), 0)
 
-/** How a choice is laid out in a row: every option beside the label or under it, or a list that opens. */
-function choiceLayout(label: ReactNode, options: SelectOption[]): 'row' | 'line' | 'list' {
-  if (options.length > SHOWN || options.some(({ swatch }) => swatch)) return 'list'
-  const wide = options.reduce((sum, option) => sum + lengthOf(option.label) + ITEM, 0)
-  if (wide + (typeof label === 'string' ? lengthOf(label) : ROOM.row) + ITEM <= ROOM.row) return 'row'
-  return wide <= ROOM.line ? 'line' : 'list'
-}
-
-export function SelectField({ id, label, value, options, onChange, disabled, description, className, action, bare, variant, alignItemWithTrigger }: SelectFieldProps) {
+export function SelectField({ id, label, value, options, onChange, onPreview, disabled, description, className, action, bare, variant, alignItemWithTrigger }: SelectFieldProps) {
   const rows = useFieldRows()
-  const list = (look?: 'ghost') => (
+  const plain = (look?: 'ghost') => (
     <Select items={options} value={value} disabled={disabled} onValueChange={(next) => next != null && onChange(String(next))}>
       <SelectTrigger id={id} aria-description={rows ? said(description) : undefined} size="sm" variant={look} aria-label={bare && typeof label === 'string' ? label : undefined}>
         <SelectValue>{(chosen: string) => <OptionLabel option={options.find((option) => option.value === chosen)} />}</SelectValue>
@@ -106,14 +110,20 @@ export function SelectField({ id, label, value, options, onChange, disabled, des
       </SelectContent>
     </Select>
   )
+  const list = (look?: 'ghost') =>
+    options.some(({ picture }) => picture !== undefined) ? (
+      <PictureChooser id={id} boxed={look !== 'ghost'} label={typeof label === 'string' ? label : ''} description={said(description)} value={value} options={options} disabled={disabled} onPreview={onPreview} onChange={onChange} />
+    ) : (
+      plain(look)
+    )
   if (bare)
     return (
       <Field className={['studio-field', className].filter(Boolean).join(' ')} disabled={disabled}>
-        {list(variant)}
+        {plain(variant)}
       </Field>
     )
   if (rows) {
-    const layout = choiceLayout(label, options)
+    const layout = choiceLayout(typeof label === 'string' ? label : undefined, options)
     return (
       <ControlRow label={label} labelFor={layout === 'list' ? id : undefined} hint={description} action={action} stacked={layout === 'line'} className={className}>
         {layout === 'list' ? (

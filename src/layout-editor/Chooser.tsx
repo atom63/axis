@@ -15,20 +15,23 @@ interface ChooserProps {
   /** Tiles to pick by looking, or a list of names. */
   as: 'tiles' | 'list'
   /** Shows a choice on the page while it is pointed at; `undefined` ends it. */
-  onPreview: (value?: string) => void
+  onPreview?: (value?: string) => void
   onChange: (value: string) => void
   /** Drawn as a button of the parameter bar; in a row it is only its value. */
   boxed?: boolean
+  disabled?: boolean
+  /** What the choice does, for assistive tech. */
+  description?: string
 }
 
 /** A choice made by looking: what is pointed at shows on the page, a press keeps it. */
-export function Chooser({ id, label, value, named, children, options, as, onPreview, onChange, boxed }: ChooserProps) {
+export function Chooser({ id, label, value, named, children, options, as, onPreview, onChange, boxed, disabled, description }: ChooserProps) {
   const [open, setOpen] = useState(false)
   const current = useRef<HTMLDivElement>(null)
-  const show = (next?: string) => onPreview(next === value ? undefined : next)
+  const show = (next?: string) => onPreview?.(next === value ? undefined : next)
   function toggle(next: boolean) {
     setOpen(next)
-    if (!next) onPreview(undefined)
+    if (!next) onPreview?.(undefined)
   }
   /** Moving through the choices by key shows them too; only arriving at them does not. */
   function onFocus({ currentTarget, relatedTarget, target }: FocusEvent<HTMLElement>) {
@@ -36,7 +39,7 @@ export function Chooser({ id, label, value, named, children, options, as, onPrev
   }
   return (
     <Popover open={open} onOpenChange={toggle}>
-      <PopoverTrigger render={<Button id={id} variant={boxed ? 'outline' : 'ghost'} size="sm" className="chooser" aria-label={`${label}: ${named}`} />}>
+      <PopoverTrigger render={<Button id={id} variant={boxed ? 'outline' : 'ghost'} size="sm" className="chooser" disabled={disabled} aria-label={`${label}: ${named}`} aria-description={description} />}>
         {children}
         <ChevronDown className="chooser__mark" aria-hidden />
       </PopoverTrigger>
