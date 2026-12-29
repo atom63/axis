@@ -17,6 +17,7 @@ import {
 } from '@atom63/ui-react'
 import { useState, type ChangeEvent, type CompositionEvent, type CSSProperties, type ReactNode } from 'react'
 import { PictureChooser } from '../layout-editor/PictureChooser'
+import type { OwnStill } from '../render/ownStills'
 import { choiceLayout, lengthOf } from './choiceLayout'
 import { Hint } from './Hint'
 import { ControlRow } from './ControlRow'
@@ -40,6 +41,8 @@ export interface SelectOption {
   proportion?: number
   /** What it looks like, as the address of a picture; `null` while that is being drawn. A list of them opens as pictures. */
   picture?: string | null
+  /** The same with the photo in use, to draw here. */
+  own?: OwnStill
 }
 
 function OptionLabel({ option }: { option?: SelectOption }) {

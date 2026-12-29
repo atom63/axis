@@ -31,7 +31,8 @@ import { LIBRARY_ICONS } from './libraryIcons'
 import { carryItem, type LibraryItem } from './libraryItem'
 import { FIRST, picturePresets, type LibraryTab } from './libraryTabs'
 import { WearPanel } from './WearPanel'
-import { photoHolder, photoInput, photoKey } from './photo'
+import { showsOwnPhoto } from '../render/ownStills'
+import { givenInputs, givenPhoto, photoHolder, photoInput, photoKey } from './photo'
 import { PagesPanel } from './PagesPanel'
 import { PanelHead } from './PanelHead'
 import type { PageActions } from './pageActions'
@@ -206,6 +207,7 @@ export function GraphicsPanel({ graphic, only, boards, tool: wanted, onAdd, onDr
           all={!!asked}
           wanted={section.items.some(({ tool }) => tool.id === wanted)}
           chosen={graphic}
+          swapping={swapping}
           status={({ tool, preset }) => status(tool.id, preset)}
           onPick={({ tool, preset }) => {
             // A sticker beside a chosen picture is one more thing on the page, not another picture.
@@ -245,11 +247,13 @@ interface ToolSectionProps {
   wanted: boolean
   /** The chosen graphic, whichever tool's it is. */
   chosen?: GraphicElement
+  /** It, when a pick draws it anew and so keeps its photo. */
+  swapping?: GraphicElement
   status: (item: ToolItem) => PresetStatus
   onPick: (item: ToolItem) => void
 }
 
-function ToolSection({ name, note, lead, items, all, wanted, chosen, status, onPick }: ToolSectionProps) {
+function ToolSection({ name, note, lead, items, all, wanted, chosen, swapping, status, onPick }: ToolSectionProps) {
   const { t } = useI18n()
   const [opened, setOpened] = useState(wanted)
   const section = useRef<HTMLElement>(null)
@@ -273,11 +277,15 @@ function ToolSection({ name, note, lead, items, all, wanted, chosen, status, onP
         </>
       ) : null}
       <div className="library-grid">
-        {(open ? items : items.slice(0, FIRST)).map(({ tool, preset }) => (
-          <Hint key={`${tool.id}/${preset.id}`} label={preset.label}>
-            <PresetCard tool={tool} preset={preset} status={status({ tool, preset })} onPick={() => onPick({ tool, preset })} onDragStart={(event) => carryItem(event.dataTransfer, { kind: 'graphic', tool: tool.id, preset: preset.id })} />
-          </Hint>
-        ))}
+        {(open ? items : items.slice(0, FIRST)).map(({ tool, preset }) => {
+          // A sticker is not drawn anew as a picture, nor a picture as a sticker: such a pick starts with its own photo.
+          const from = swapping && showsOwnPhoto(tool.id) && isPiece(swapping.tool) === !!tool.piece ? swapping : undefined
+          return (
+            <Hint key={`${tool.id}/${preset.id}`} label={preset.label}>
+              <PresetCard tool={tool} preset={preset} status={status({ tool, preset })} photo={from && givenPhoto(from, tool.id)} onPick={() => onPick({ tool, preset })} onDragStart={(event) => carryItem(event.dataTransfer, { kind: 'graphic', tool: tool.id, preset: preset.id, inputs: from && givenInputs(from, tool.id) })} />
+            </Hint>
+          )
+        })}
       </div>
     </section>
   )

@@ -3,7 +3,7 @@ import { SHAPE_IDS, type ShapeId } from './shapeStyles'
 import { TEXT_STYLES } from './textStyles'
 
 /** What the library puts on a page: a tool's preset, maybe with a photo of its own, a shape, or text in one of the styles. */
-export type LibraryItem = { kind: 'graphic'; tool: string; preset: string; inputs?: Record<string, ImageRef> } | { kind: 'shape'; shape: ShapeId } | { kind: 'text'; style: string }
+export type LibraryItem = { kind: 'graphic'; tool: string; preset: string; inputs?: Record<string, string | ImageRef> } | { kind: 'shape'; shape: ShapeId } | { kind: 'text'; style: string }
 
 const TYPE = 'application/x-axis-library'
 

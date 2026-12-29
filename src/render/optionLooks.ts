@@ -58,8 +58,8 @@ export function picturedChoices(tool: ToolDefinition, spoken: ToolDefinition[]):
   )
 }
 
-/** The picture of one option, at the first seed. */
-export function optionRequest(tool: ToolDefinition, { id, form }: SelectParameterDefinition, option: string) {
+/** The picture of one option, at the first seed; `photo` stands in for the sample. */
+export function optionRequest(tool: ToolDefinition, { id, form }: SelectParameterDefinition, option: string, photo?: ToolInputValues) {
   const { own, ...shared } = GROUNDS[`${tool.id}/${id}`] ?? {}
   const ground = own?.[option] ?? shared
   const start = startOf(tool)
@@ -67,7 +67,7 @@ export function optionRequest(tool: ToolDefinition, { id, form }: SelectParamete
   const inForm: ToolParameterValues = form && tool.forms ? { [tool.forms.parameter]: [form].flat()[0] } : {}
   return buildToolRequest(tool, {
     seed: 1,
-    inputs: { ...uncaptioned(tool, preset?.inputs), ...(ground.preset ? {} : start.inputs), ...ground.inputs },
+    inputs: { ...uncaptioned(tool, preset?.inputs), ...(ground.preset ? {} : start.inputs), ...ground.inputs, ...photo },
     parameters: { ...defaultToolParameters(tool), ...preset?.parameters, ...ground.parameters, ...inForm, [id]: option },
     canvas: previewCanvas(tool, tool.piece ? 1 : undefined),
   })

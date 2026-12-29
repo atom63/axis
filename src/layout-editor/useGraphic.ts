@@ -10,7 +10,7 @@ import { findTrack, frameCount, keyAt, snapTime, type KeyState } from '../tools/
 import { GRAIN_PARAMETER, PALETTE_PARAMETER } from '../tools/request'
 import type { ToolPalettePreset } from '../tools/types'
 import { isGraphic, patchElement, type ElementPatch } from './document'
-import { photoKey, photoRef } from './photo'
+import { givenPhoto, photoKey, photoRef } from './photo'
 import { changeForm, keyInner, unkey } from './moves'
 import { useFrameWhile, type Playhead } from './playhead'
 import type { LayoutEditor } from './useLayoutEditor'
@@ -85,6 +85,8 @@ export function useGraphic({ page, resolved, edit, preview }: LayoutEditor, elem
         edit((saved) => unkey(saved, timeline, target, t))
       },
     },
+    /** The photo a hand gave it. */
+    given: own && isGraphic(own) ? givenPhoto(own, own.tool) : undefined,
     photo: (input: string) => photoKey(config.images[input]),
     setPhoto: (input: string, key: string) => setIn('inputs', input, photoRef(key)),
     /** The tool's parameters that say something about a picture on a page. */

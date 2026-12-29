@@ -2,9 +2,11 @@ import { Button } from '@atom63/ui-react'
 import { RotateCcw } from 'lucide-react'
 import type { ParameterDefinition, ParameterValue } from '../engine/parameterSchema'
 import { useI18n } from '../i18n/context'
+import { optionRequest } from '../render/optionLooks'
+import { showsOwnPhoto } from '../render/ownStills'
 import { optionStill } from '../render/stills'
 import { PALETTE_PARAMETER } from '../tools/request'
-import type { ToolDefinition } from '../tools/types'
+import type { ToolDefinition, ToolInputValues } from '../tools/types'
 import { formatRange } from '../lib/formatRange'
 import { controlId } from '../lib/controlId'
 import { SelectField, SliderField, SwitchField } from './fields'
@@ -64,11 +66,13 @@ interface ParameterControlProps {
   onChange: (id: string, value: number | string | boolean) => void
   /** Shows an option on the page while it is pointed at; `undefined` ends it. */
   onPreview?: (id: string, value?: string) => void
+  /** The photo in use, which the pictures of the options show where the tool is about it. */
+  photo?: ToolInputValues
   keyframes?: ParameterPanelProps['keyframes']
 }
 
 /** One parameter as its DS control: a slider, a select or a switch, with its keyframe button. */
-export function ParameterControl({ tool, parameter, value, home, onChange, onPreview, keyframes }: ParameterControlProps) {
+export function ParameterControl({ tool, parameter, value, home, onChange, onPreview, photo, keyframes }: ParameterControlProps) {
   const id = controlId(parameter.id)
   const action = keyframes ? <KeyButton label={parameter.label} state={keyframes.state(parameter.id)} onClick={() => keyframes.onKey(parameter.id)} /> : undefined
   if (parameter.kind === 'range') {
@@ -101,7 +105,11 @@ export function ParameterControl({ tool, parameter, value, home, onChange, onPre
         value={String(value)}
         action={action}
         description={parameter.hint}
-        options={parameter.options.map((option) => ({ value: option, label: parameter.optionLabels?.[option] ?? option, swatch: swatch(option), picture: optionStill(tool.id, parameter.id, option) }))}
+        options={parameter.options.map((option) => {
+          const picture = optionStill(tool.id, parameter.id, option)
+          const own = picture && photo && showsOwnPhoto(tool.id) ? { tool: tool.id, request: optionRequest(tool, parameter, option, photo) } : undefined
+          return { value: option, label: parameter.optionLabels?.[option] ?? option, swatch: swatch(option), picture, own }
+        })}
         onPreview={onPreview && ((next) => onPreview(parameter.id, next))}
         onChange={(next) => onChange(parameter.id, next)}
       />

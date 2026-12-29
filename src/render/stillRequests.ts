@@ -3,7 +3,7 @@ import { uncaptioned } from '../tools/annotation'
 import { startOf, tileFrameCount, type ToolCatalogEntry } from '../tools/catalog'
 import { buildToolRequest, defaultToolParameters } from '../tools/request'
 import { evaluateTimeline, type Timeline } from '../tools/timeline'
-import type { ToolDefinition, ToolPreset } from '../tools/types'
+import type { ToolDefinition, ToolInputValues, ToolPreset } from '../tools/types'
 import { previewCanvas } from './previewCanvas'
 
 /*
@@ -40,11 +40,11 @@ export function tileRequest(tool: ToolDefinition, entry: ToolCatalogEntry, index
   return buildToolRequest(tool, { seed: at.seed, inputs: { ...uncaptioned(tool, preset?.inputs), ...inputs }, parameters: at.parameters, canvas: previewCanvas(tool) })
 }
 
-/** A preset with its own inputs at the first seed. */
-export function presetRequest(tool: ToolDefinition, preset: ToolPreset) {
+/** A preset with its own inputs at the first seed, or with another photo. */
+export function presetRequest(tool: ToolDefinition, preset: ToolPreset, photo?: ToolInputValues) {
   // A piece is small and whole, so it is drawn at the card's own shape and never cut by it.
   const canvas = previewCanvas(tool, tool.piece ? CARD : undefined)
-  return buildToolRequest(tool, { seed: 1, inputs: uncaptioned(tool, preset.inputs), parameters: { ...defaultToolParameters(tool), ...preset.parameters }, canvas })
+  return buildToolRequest(tool, { seed: 1, inputs: { ...uncaptioned(tool, preset.inputs), ...photo }, parameters: { ...defaultToolParameters(tool), ...preset.parameters }, canvas })
 }
 
 export const heightAt = (width: number, canvas: { width: number; height: number }) => Math.round((width * canvas.height) / canvas.width)
