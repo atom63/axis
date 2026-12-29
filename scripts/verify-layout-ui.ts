@@ -496,7 +496,12 @@ try {
       Object.assign(window, { turned: '' })
       new MutationObserver(() => {
         const button = document.querySelector('.layout-generate [data-loading]')
-        if (button && document.querySelector('.layout-canvas[aria-busy="true"]')) (window as unknown as { turned: string }).turned ||= button.getAttribute('aria-label') ?? button.textContent!
+        if (!button || !document.querySelector('.layout-canvas[aria-busy="true"] .canvas-wait__label')) return
+        const [name, at] = [button.getAttribute('aria-label') ?? button.textContent!, document.querySelector('.layout-generate__at')!.textContent]
+        // Painted while the page is still the old one: a frame has passed and the arrangement has not changed.
+        requestAnimationFrame(() => {
+          if (document.querySelector('.layout-generate__at')!.textContent === at) (window as unknown as { turned: string }).turned ||= name
+        })
       }).observe(document.body, { subtree: true, childList: true, attributes: true })
     })
     await generate.getByRole('button', { name: 'Next' }).click()
@@ -2125,6 +2130,8 @@ try {
       assert.notEqual(kinds[0], kinds[1])
       // Asked for by name, a page without a chart is one too, and the rows typed with its words become its chart.
       await elsewhere.locator('input[type=file][accept*=json]').setInputFiles({ name: 'asked.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'axis/2', elements: [], layout: { title: 'Lights Out', subtitle: 'How long each lamp was on', meta: '7 March · From 18:00', body: 'Bring\nA torch.' } })) })
+      // The page before it has rows too: what is typed has to go into the new one.
+      await elsewhere.locator('[data-element="lamp"]').first().waitFor({ state: 'detached' })
       await arrange.getByText('Dense: many groups', { exact: true }).click()
       await arrange.getByRole('textbox', { name: /^Rows/ }).fill('Hall  12 min\n* Kitchen  97 min\nStairs  8 min')
       await arrange.getByRole('button', { name: 'Generate' }).click()

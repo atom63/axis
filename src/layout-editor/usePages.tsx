@@ -123,7 +123,12 @@ export function usePages(open?: { id: string; page: AxisPage }) {
       // It says more itself.
       ended()
       toast.loading(t('page.typed.opening'), { id: 'page-typed' })
-      if (!openNew(await opened.arrange())) {
+      const arranged = await opened.arrange().catch(() => undefined)
+      if (!arranged) {
+        toast.error(t('page.openFailed', { name: file.name }), { id: 'page-typed' })
+        return
+      }
+      if (!openNew(arranged)) {
         toast.dismiss('page-typed')
         return
       }

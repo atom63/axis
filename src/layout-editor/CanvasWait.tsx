@@ -217,13 +217,14 @@ export function CanvasWait({ waits, hurried, page, view, size, ground, ink, open
     return () => cancelAnimationFrame(frame)
   }, [shown])
 
-  if (!shown) return null
+  // The engine holds the page up, timers too: that it is at work has to be said before it begins.
+  if (!shown && !(waits && arranging)) return null
   // Under the page's corner, or on the page where there is no room below it.
   const foot = (page.height - view.y) * view.zoom + GAP
   const over = foot + LINE + GAP / 2 > size.h
   const at = { '--at-x': `${Math.max(GAP, -view.x * view.zoom)}px`, '--at-y': `${over ? size.h - LINE - GAP * 2 : foot}px` }
   return (
-    <div className="canvas-wait" data-loading={waits || undefined}>
+    <div className="canvas-wait" data-loading={waits || undefined} data-arranging={arranging || undefined}>
       <canvas ref={canvas} className="canvas-wait__dots" aria-hidden />
       {waits ? (
         // eslint-disable-next-line atom63/no-inline-style -- where the page's corner is on screen, as custom properties

@@ -23,9 +23,9 @@ const counts = new WeakMap<PageLayout, number>()
 /** The page's words and picture, and the buttons that have the layout engine arrange them. */
 export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
   const { t, tool: localize } = useI18n()
-  const { page, resolved, layers, pictures, errors, edit, arranging: busy, setArranging } = editor
-  /** The button pressed last: it is the one that turns until the page is there. */
-  const [pressed, setPressed] = useState<number>()
+  const { page, resolved, layers, pictures, errors, edit, arranging, setArranging } = editor
+  /** The run whose picture is still being drawn: the button that began it turns until that is there. */
+  const [pressed, setPressed] = useState<{ step?: number }>()
   const [problem, setProblem] = useState<string>()
   const latest = useRef(editor)
   useEffect(() => {
@@ -57,11 +57,12 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
   }
   const picture = graphics.some(({ value }) => value === layout.picture) ? layout.picture : undefined
   const waiting = !!picture && !pictures[picture] && !(picture in errors)
+  if (pressed && !arranging && !waiting) setPressed(undefined)
 
   /** Arranges the page: `step` arrangements on from the one it shows, or, with none given, with the words as they are now. */
   async function run(step?: number) {
-    setArranging(true)
-    setPressed(step)
+    setArranging({ step })
+    setPressed({ step })
     setProblem(undefined)
     try {
       // Arranging holds the page up: the button and the canvas say so first.
@@ -89,13 +90,16 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
     } catch (error) {
       setProblem(t('page.generate.failed', { error: error instanceof Error ? error.message : String(error) }))
     } finally {
-      setArranging(false)
+      setArranging(undefined)
     }
   }
 
   const count = page.layout && counts.get(page.layout)
-  const off = busy || waiting
-  const turns = (step?: number) => ({ loading: off && pressed === step, disabled: off && pressed !== step })
+  const at = arranging ?? (waiting ? pressed : undefined)
+  const turns = (step?: number) => {
+    const loading = !!at && at.step === step
+    return { loading, disabled: !loading && (!!arranging || waiting) }
+  }
   return (
     <section className="parameter-panel" aria-label={t('page.generate')}>
       <div className="parameter-panel__header">

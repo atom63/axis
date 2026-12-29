@@ -6,6 +6,7 @@ import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
 import { draggingFiles } from '../lib/imageUpload'
 import { nextPaint } from '../lib/nextPaint'
+import { slowToast } from '../lib/slowToast'
 import type { AxisPage, PageVersion } from '../page/types'
 import { addVersion, allVersions, openVersion, removeVersion, withVersions } from '../page/versions'
 import { tools } from '../tools'
@@ -165,7 +166,7 @@ export function FlowView({ editor, uploads, start, zoomSlot, onOpen }: FlowViewP
 
   /** A photo dropped on the photo step takes its place. */
   async function drop(file: File, key: string) {
-    const photo = await uploads.add(file)
+    const photo = await uploads.add(file).finally(slowToast(t('upload.reading')))
     const versions = readFlow(latest.current).nodes.find((item) => item.key === key)?.versions
     if (photo && versions) await choose({ change: (version) => withPhoto(version, photo), picture: true }, { versions, mode: 'swap' })
     else if (!photo) toast.error(t('upload.failed', { error: file.name }))
