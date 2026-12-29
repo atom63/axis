@@ -32,6 +32,31 @@ export const PRESETS: ToolPreset[] = [
 /** How far out, in widths of the first band, the edge of the band `at` stands. */
 export const edgeOf = (at: number, grow: number) => at + (grow * at * at) / 12
 
+/**
+ * How far out a band has gone when it reaches each cell, where every band is moved down by `slope` of the way it has gone.
+ * Below 1 either way the bands stay inside each other.
+ */
+export function drifted(out: ArrayLike<number>, cols: number, rows: number, slope: number): Float32Array {
+  if (slope === 0) return Float32Array.from(out)
+  // Past the grid the way there counts on top.
+  const from = (c: number, r: number) => {
+    const met = clamp(r, 0, rows - 1)
+    const [over, under] = [Math.floor(met), Math.ceil(met)]
+    const [a, b] = [out[over * cols + c], out[under * cols + c]]
+    return a + (b - a) * (met - over) + Math.abs(r - met)
+  }
+  return Float32Array.from(out, (d, i) => {
+    const [c, r] = [i % cols, Math.floor(i / cols)]
+    let [low, high] = [0, d / (1 - Math.abs(slope)) + 1]
+    for (let step = 0; step < 16; step += 1) {
+      const mid = (low + high) / 2
+      if (from(c, r - slope * mid) <= mid) high = mid
+      else low = mid
+    }
+    return high
+  })
+}
+
 export function draw(request: ToolRunRequest, subject: ResolvedSubject): ToolOutput {
   const { canvas, parameters, palette } = request
   const { width: W, height: H } = canvas
@@ -50,46 +75,47 @@ export function draw(request: ToolRunRequest, subject: ResolvedSubject): ToolOut
   const mixed = distinct([...named, ...own.toReversed().filter((colour) => source === 'photo' || vivid(colour))], 60)
   const colours = mixed.length > 1 ? mixed.slice(0, 6) : [palette.background, palette.ink]
 
-  // Room round the page, so a band that drifts in from outside has an outline there.
+  // A little room round the page, so an outline that leaves it is closed outside.
   const cell = short / 260
-  const pad = Math.ceil((Math.abs(drift) * H * 0.62) / cell) + 4
+  const pad = 10
   const cols = Math.ceil(W / cell) + pad * 2
   const rows = Math.ceil(H / cell) + pad * 2
   const k = subject.scale * scale
   const inside = new Float32Array(cols * rows)
+  let found = false
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       const mx = ((c - pad) * cell - x) / k
       const my = ((r - pad) * cell - y) / k
-      inside[r * cols + c] = subject.coverage(mx, my, mx + cell / k, my + cell / k)
+      const i = r * cols + c
+      inside[i] = subject.coverage(mx, my, mx + cell / k, my + cell / k)
+      found ||= inside[i] >= 0.5
     }
   }
-  const out = distanceTo((i) => inside[i] >= 0.5, cols, rows)
-  let far = 0
-  for (const d of out) far = Math.max(far, d)
-  // Less than 1 near the subject, 0 at the farthest corner: what the tracer takes.
-  const field = soften(Float32Array.from(out, (d) => 1 - d / (far + 1)), cols, rows, 2)
-
   const flow = clamp(num(parameters['echo.flow'], 0), 0, 1) * colours.length
   const bands: string[] = []
-  let count = 0
-  const whole = Math.floor(flow)
-  for (let band = -whole; ; band += 1) {
-    // The band's outer edge. One that has not come out of the subject yet is not there.
-    const edge = edgeOf(band + flow + (flow === whole ? 1 : 0), grow) * width
-    const colour = colours[(((band % colours.length) + colours.length) % colours.length)]
-    if (edge <= 0) continue
-    count += 1
-    const level = 1 - edge / cell / (far + 1)
-    if (level <= 0.002) {
-      bands.push(`<rect width="${W}" height="${H}" fill="${colour}" />`)
-      break
+  // A photo with nothing cut out of it has no outline to go out from.
+  if (found) {
+    const out = drifted(distanceTo((i) => inside[i] >= 0.5, cols, rows), cols, rows, drift * 0.65)
+    let far = 0
+    for (const d of out) far = Math.max(far, d)
+    // Less than 1 near the subject, 0 at the farthest corner: what the tracer takes.
+    const field = soften(Float32Array.from(out, (d) => 1 - d / (far + 1)), cols, rows, 2)
+    for (let band = -Math.floor(flow) - 1; ; band += 1) {
+      // The band's outer edge. One that has not come out of the subject yet is not there.
+      const edge = edgeOf(band + 1 + flow, grow) * width
+      if (edge <= 0) continue
+      const colour = colours[((band % colours.length) + colours.length) % colours.length]
+      const level = 1 - edge / cell / (far + 1)
+      if (level <= 0.002) {
+        bands.push(`<rect width="${W}" height="${H}" fill="${colour}" />`)
+        break
+      }
+      bands.push(`<path transform="translate(${fmt(-pad * cell)} ${fmt(-pad * cell)})" d="${above(field, cols, rows, level, cell)}" fill-rule="evenodd" fill="${colour}" />`)
     }
-    const move = drift * (edge / short) * H * 0.6
-    bands.push(`<path transform="translate(${fmt(-pad * cell)} ${fmt(-pad * cell + move)})" d="${above(field, cols, rows, level, cell)}" fill-rule="evenodd" fill="${colour}" />`)
   }
   const svg = page(request, cutDefs(subject), `${bands.toReversed().join('\n')}\n<g transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(scale, 5)})"><use href="#is-cut" /></g>`, 'Contour: echo')
   const occupancy = createOccupancy(W, H)
   stampRect(occupancy, 0, 0, W, H)
-  return { svg, width: W, height: H, occupancy, stats: { levels: count, loops: count, labels: 0, ...photoStats(subject, svg) } }
+  return { svg, width: W, height: H, occupancy, stats: { levels: bands.length, loops: bands.length, labels: 0, ...photoStats(subject, svg) } }
 }

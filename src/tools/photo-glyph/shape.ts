@@ -14,7 +14,7 @@ const form = 'shape'
 const COLOURS = ['photo', 'palette'] as const
 
 export const PARAMETERS: ParameterDefinition[] = [
-  { id: 'shape.rows', form, kind: 'range', label: '几行 Rows', hint: '主体从上到下分成几行字。', min: 2, max: 16, step: 1, defaultValue: 7 },
+  { id: 'shape.rows', form, kind: 'range', label: '几行 Rows', hint: '主体从上到下分成几行字。放不下字的细碎部分保留照片。', min: 2, max: 16, step: 1, defaultValue: 7 },
   { id: 'shape.uneven', form, kind: 'range', label: '高矮差别 Uneven', hint: '0 每行一样高，1 有的很高有的很扁。', min: 0, max: 1, step: 0.05, defaultValue: 0.5 },
   { id: 'shape.wave', form, kind: 'range', label: '起伏 Wave', hint: '高矮从上往下流动，走完一轮正好接上。', min: 0, max: 1, step: 0.01, defaultValue: 0 },
   { id: 'shape.gap', form, kind: 'range', label: '行距 Gap', hint: '行与行、字与字之间留多少。', min: 0, max: 0.03, step: 0.001, defaultValue: 0.007 },
@@ -83,7 +83,7 @@ export function draw(request: ToolRunRequest, subject: ResolvedSubject, font: Gl
   const uneven = clamp(num(parameters['shape.uneven'], 0.5), 0, 1)
   const wave = clamp(num(parameters['shape.wave'], 0), 0, 1) % 1
   const gap = clamp(num(parameters['shape.gap'], 0.007), 0, 0.05) * Math.min(canvas.width, canvas.height)
-  const own = parameters['shape.colour'] !== 'palette'
+  const photo = parameters['shape.colour'] !== 'palette'
   const rng = toolRng(request.seed, request.seedBlend, (seed) => seed * 5009 + 13)
   const phases = Array.from({ length: rows }, (_, row) => row * 0.31 + rng.next() * 0.5)
 
@@ -120,7 +120,13 @@ export function draw(request: ToolRunRequest, subject: ResolvedSubject, font: Gl
     const pad = Math.min(gap / 2, (to - from) * 0.2)
     const [high, low] = [from + pad, to - pad]
     const lineAt = (py: number) => clamp(Math.floor((py - top) / k), 0, lines.length - 1)
-    const parts = partsOf(lines.slice(lineAt(from), Math.max(lineAt(from) + 1, lineAt(to - 0.01) + 1)))
+    const own = lines.slice(lineAt(from), Math.max(lineAt(from) + 1, lineAt(to - 0.01) + 1))
+    const parts = partsOf(own)
+    // Where the subject branches or breaks up, letters between two sides would stand beside it: that row stays the photo.
+    if (agreement(own, parts) < 0.72) {
+      bare.push(`M0 ${fmt(from)}H${canvas.width}V${fmt(to)}H0Z`)
+      continue
+    }
     parts.forEach((part) => {
       const edges = smoothEdges(part)
       const width = edges.reduce((sum, { from: left, to: right }) => sum + right - left, 0) / edges.length
@@ -157,16 +163,16 @@ export function draw(request: ToolRunRequest, subject: ResolvedSubject, font: Gl
   const d = paths.join('')
   const cut = `<g transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(scale, 5)})"><use href="#is-cut" /></g>`
   // The letters are a little smoother than the outline: where they stand past it they take a colour of the subject.
-  const under = own ? (subjectColours(subject).at(1) ?? palette.ink) : palette.ink
+  const under = photo ? (subjectColours(subject).at(1) ?? palette.ink) : palette.ink
   const svg = page(
     request,
     `${cutDefs(subject)}<clipPath id="sh-letters"><path d="${d}" /></clipPath><clipPath id="sh-bare"><path d="${bare.join('') || 'M0 0'}" /></clipPath>`,
-    `<path d="${d}" fill="${under}" />${own ? `<g clip-path="url(#sh-letters)">${cut}</g>` : ''}${bare.length ? `<g clip-path="url(#sh-bare)">${cut}</g>` : ''}`,
+    `<g clip-path="url(#sh-letters)"><path transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(scale, 5)})" d="${subject.path}" fill-rule="evenodd" fill="${under}" stroke="${under}" stroke-width="${fmt((Math.min(canvas.width, canvas.height) * 0.02) / scale)}" stroke-linejoin="round" />${photo ? cut : ''}</g>${bare.length ? `<g clip-path="url(#sh-bare)">${cut}</g>` : ''}`,
     'Photo glyph: shape',
   )
   const occupancy = createOccupancy(canvas.width, canvas.height)
   stampSubject(occupancy, subject, { x, y, s: scale })
-  return { svg, width: canvas.width, height: canvas.height, occupancy, stats: { glyphCount: paths.length, cols: 0, rows, photoColours: own ? 1 : 0, ...photoStats(subject, svg) } }
+  return { svg, width: canvas.width, height: canvas.height, occupancy, stats: { glyphCount: paths.length, cols: 0, rows, photoColours: photo ? 1 : 0, ...photoStats(subject, svg) } }
 }
 
 /** The parts a row of characters is set in: those that go on through most of the row, each with its sides on every line. */
@@ -185,6 +191,18 @@ function partsOf(lines: Span[][]): Span[][] {
       return last
     })
   })
+}
+
+/** How much the parts of a row and the subject on its lines are the same place, 0..1. */
+export function agreement(lines: Span[][], parts: Span[][]) {
+  let [both, either] = [0, 0]
+  lines.forEach((line, i) => {
+    const set = parts.map((part) => part[i])
+    const met = line.reduce((sum, a) => sum + set.reduce((all, b) => all + Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from)), 0), 0)
+    both += met
+    either += [...line, ...set].reduce((sum, { from, to }) => sum + to - from, 0) - met
+  })
+  return either > 0 ? both / either : 1
 }
 
 /** The sides without their small teeth, which would fray the letters. */

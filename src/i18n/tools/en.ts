@@ -573,7 +573,7 @@ export const enTools: ToolTexts = {
         },
         "shape.rows": {
           "label": "Rows",
-          "hint": "How many rows of type the subject is divided into."
+          "hint": "How many rows of type the subject is divided into. Parts too thin or broken for type stay the photo."
         },
         "shape.uneven": {
           "label": "Uneven",

@@ -573,7 +573,7 @@ export const zhTools: ToolTexts = {
         },
         "shape.rows": {
           "label": "几行",
-          "hint": "主体从上到下分成几行字。"
+          "hint": "主体从上到下分成几行字。放不下字的细碎部分保留照片。"
         },
         "shape.uneven": {
           "label": "高矮差别",

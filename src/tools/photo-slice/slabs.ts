@@ -105,8 +105,8 @@ export function draw(request: ToolRunRequest, subject: ResolvedSubject): ToolOut
     const shift = gap * i
     const [dx, dy] = upright ? [side + moves[i].side, start + shift - size.from * scale] : [start + shift - size.from * scale, side + moves[i].side]
     const turn = moves[i].turn ? `rotate(${fmt(moves[i].turn)} ${upright ? `${fmt(size.side + size.across / 2)} ${fmt((low + high) / 2)}` : `${fmt((low + high) / 2)} ${fmt(size.side + size.across / 2)}`})` : ''
-    // A hair past the last cut, so a closed subject shows no seam.
-    const thick = high - low + (last ? size.along : 1 / scale)
+    // Past the last cut, so a closed subject shows no seam however small the page is shown.
+    const thick = high - low + (last ? size.along : (1 + (Math.min(canvas.width, canvas.height) / 300) * (1 - opened)) / scale)
     const from = i === 0 ? low - size.along : low
     const rect = upright ? `M${fmt(far)} ${fmt(from)}h${fmt(size.across * 3)}V${fmt(low + thick)}h${fmt(-size.across * 3)}Z` : `M${fmt(from)} ${fmt(far)}V${fmt(far + size.across * 3)}H${fmt(low + thick)}V${fmt(far)}Z`
     defs.push(`<clipPath id="sb-${i}"><path d="${rect}" /></clipPath>`)

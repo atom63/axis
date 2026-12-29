@@ -1,10 +1,11 @@
 import { contourTool } from '../../src/tools/contour'
-import { edgeOf } from '../../src/tools/contour/echo'
+import { drifted, edgeOf } from '../../src/tools/contour/echo'
 import { getGlyphFont } from '../../src/tools/glyph-fill/font'
 import { flattenPath, sampleCoverage } from '../../src/tools/glyph-fill/outline'
+import { registerToolImage } from '../../src/tools/image/store'
 import { photoGlyphTool } from '../../src/tools/photo-glyph'
 import { frameOf } from '../../src/tools/photo-glyph/bend'
-import { rowPlaces, stepsOf } from '../../src/tools/photo-glyph/shape'
+import { agreement, rowPlaces, stepsOf } from '../../src/tools/photo-glyph/shape'
 import { photoSliceTool } from '../../src/tools/photo-slice'
 import { buildToolRequest } from '../../src/tools/request'
 import type { ToolDefinition } from '../../src/tools/types'
@@ -110,6 +111,55 @@ export const properties: Property[] = [
       holds(fc.record({ grow: share(0, 1), at: fc.integer({ min: 0, max: 4000 }), step: fc.integer({ min: 1, max: 100 }) }), 300, ({ grow, at, step }) => {
         assert(edgeOf((at + step) / 100, grow) > edgeOf(at / 100, grow), 'a band stands inside the one before')
         assert(edgeOf(0, grow) === 0, 'the first band starts away from the subject')
+      }),
+  },
+  {
+    name: 'contour, echo: the bands start out at their first places as Flow leaves 0, and stay inside each other on any page however far they drift',
+    fix: 'the first frame of the loop had every colour one band further in than the frames beside it; on a tall page drifting bands crossed and were cut off',
+    check: async () => {
+      await prepareTools()
+      const bands = (flow: number) =>
+        [...drawing(contourTool, 'echo', { seed: 1, parameters: { 'echo.flow': flow } }).svg.matchAll(/fill-rule="evenodd" fill="(#\w+)"/g)].map(([, colour]) => colour).reverse()
+      const [still, next] = [bands(0), bands(0.001)]
+      // The band just coming out of the subject is the one more.
+      assert(still.length > 4 && [0, 1].some((more) => still.slice(0, 4).every((colour, i) => colour === next[i + more])), `${still.slice(0, 5)} became ${next.slice(0, 5)}`)
+      holds(fc.record({ slope: share(-0.65, 0.65), cols: fc.integer({ min: 8, max: 40 }), rows: fc.integer({ min: 8, max: 80 }), at: share(0, 1) }), 100, ({ slope, cols, rows, at }) => {
+        const middle = [Math.floor(cols / 2), Math.floor(at * (rows - 1))]
+        const out = Float32Array.from({ length: cols * rows }, (_, i) => Math.hypot((i % cols) - middle[0], Math.floor(i / cols) - middle[1]))
+        const gone = drifted(out, cols, rows, slope)
+        for (let i = 0; i < gone.length; i += 1) {
+          assert(gone[i] >= out[i] / (1 + Math.abs(slope)) - 1.5 && gone[i] <= out[i] / (1 - Math.abs(slope)) + 1.5, `a band ${out[i]} out got there at ${gone[i]}`)
+        }
+      })
+    },
+  },
+  {
+    name: 'slice shift, contour, photo glyph: a photo with nothing to cut out is drawn, in every new form',
+    fix: 'the echo of a blank photo went on for ever',
+    check: async () => {
+      await prepareTools()
+      const [width, height] = [120, 160]
+      for (const dot of [0, 3]) {
+        const data = new Uint8ClampedArray(width * height * 4).fill(250)
+        for (let i = 0; i < width * height; i += 1) {
+          data[i * 4 + 3] = 255
+          if (Math.hypot((i % width) - 60, Math.floor(i / width) - 80) < dot) data.set([220, 20, 20], i * 4)
+        }
+        registerToolImage({ key: `upload:nearly-blank-${dot}`, label: 'blank', href: 'data:image/png;base64,', width, height, pixels: { width, height, data } })
+        for (const { tool, form } of FORMS) assert(!/NaN|Infinity/.test(bare(drawing(tool, form, { seed: 1, inputs: { subject: `upload:nearly-blank-${dot}` } }).svg)), `${form}: a number is missing`)
+      }
+    },
+  },
+  {
+    name: 'photo glyph, shape: a row of type is told from the subject it stands on by where it is, line by line',
+    fix: 'where a subject branched, letters were set in the empty space between its parts',
+    check: () =>
+      holds(fc.record({ from: fc.integer({ min: 0, max: 200 }), wide: fc.integer({ min: 20, max: 200 }), hole: share(0.05, 0.9), lines: fc.integer({ min: 1, max: 30 }) }), 200, ({ from, wide, hole, lines }) => {
+        const whole = Array.from({ length: lines }, () => [{ from, to: from + wide }])
+        const legs = whole.map(([span]) => [{ from: span.from, to: from + (wide * (1 - hole)) / 2 }, { from: from + (wide * (1 + hole)) / 2, to: span.to }])
+        const part = [whole.map(([span]) => span)]
+        assert(Math.abs(agreement(whole, part) - 1) < 1e-9, 'the same place is not the same')
+        assert(Math.abs(agreement(legs, part) - (1 - hole)) < 1e-6, 'a hole does not count')
       }),
   },
 ]

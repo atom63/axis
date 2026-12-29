@@ -15,7 +15,7 @@ export const PARAMETERS: ParameterDefinition[] = [
   { id: 'ridges.rise', form, kind: 'range', label: '高度 Height', hint: '主体隆起多高。0 是一排平线。', min: 0, max: 1, step: 0.01, defaultValue: 0.55 },
   { id: 'ridges.count', form, kind: 'range', label: '几排 Ridges', hint: '从上到下几排。', min: 16, max: 120, step: 1, defaultValue: 58 },
   { id: 'ridges.weight', form, kind: 'range', label: '粗细 Weight', hint: '线占一排的多少。', min: 0.1, max: 1, step: 0.05, defaultValue: 0.55 },
-  { id: 'ridges.size', form, kind: 'range', label: '主体大小 Size', hint: '主体占画面多大。', min: 0.4, max: 1.4, step: 0.05, defaultValue: 0.86 },
+  { id: 'ridges.size', form, kind: 'range', label: '主体大小 Size', hint: '主体占画面多大。', min: 0.4, max: 1.4, step: 0.05, defaultValue: 0.85 },
   { id: 'ridges.relief', form, kind: 'range', label: '起伏 Relief', hint: '照片的明暗和地面的不平，各占多少起伏。', min: 0, max: 1, step: 0.05, defaultValue: 0.4 },
 ]
 
@@ -32,7 +32,7 @@ export function draw(request: ToolRunRequest, subject: ResolvedSubject): ToolOut
   const short = Math.min(W, H)
   const box = subjectBox(subject)
   const count = Math.round(clamp(num(parameters['ridges.count'], 58), 8, 160))
-  const size = clamp(num(parameters['ridges.size'], 0.86), 0.2, 2)
+  const size = clamp(num(parameters['ridges.size'], 0.85), 0.2, 2)
   const relief = clamp(num(parameters['ridges.relief'], 0.4), 0, 1)
   const scale = Math.min((W * size) / box.w, (H * size) / box.h)
   const [x, y] = [W / 2 - (box.x + box.w / 2) * scale, H * 0.53 - (box.y + box.h / 2) * scale]
