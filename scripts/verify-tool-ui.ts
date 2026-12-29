@@ -269,7 +269,7 @@ try {
     // Export downloads PNG, SVG and JSON.
     await openExport()
     await page.getByRole('button', { name: /Export PNG/ }).click()
-    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled')), undefined, { timeout: 15_000 })
+    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled') && button.getAttribute('aria-busy') !== 'true'), undefined, { timeout: 15_000 })
     await page.waitForTimeout(500)
     for (const ext of ['png', 'svg', 'json']) {
       if (!downloads.some((name) => name.endsWith(`.${ext}`))) throw new Error(`missing .${ext} export, got ${downloads.join(', ')}`)
@@ -341,7 +341,7 @@ try {
     page.on('download', (download) => exportName.push(download.suggestedFilename()))
     await openExport()
     await page.getByRole('button', { name: /Export PNG/ }).click()
-    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled')), undefined, { timeout: 15_000 })
+    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled') && button.getAttribute('aria-busy') !== 'true'), undefined, { timeout: 15_000 })
     await page.waitForTimeout(500)
     await closeExport()
     if (!exportName.some((name) => /_\d+-\d+-\d+\.svg$/.test(name))) throw new Error(`in-between export should name both seeds, got ${exportName.join(', ')}`)
@@ -454,7 +454,7 @@ try {
     page.on('download', (download) => stretchDownloads.push(download.suggestedFilename()))
     await openExport()
     await page.getByRole('button', { name: /Export PNG/ }).click()
-    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled')), undefined, { timeout: 20_000 })
+    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled') && button.getAttribute('aria-busy') !== 'true'), undefined, { timeout: 20_000 })
     await page.waitForTimeout(500)
     await closeExport()
     if (!stretchDownloads.some((name) => name.startsWith('tool_image-stretch_upload-') && name.endsWith('.png'))) {
@@ -495,7 +495,7 @@ try {
     await selectOption(page, 'tool-export-scale', '4')
     if (!(await page.locator('.tool-export').isVisible())) throw new Error('picking a size should keep the export popover open')
     await page.getByRole('button', { name: /Export PNG 4x/ }).click()
-    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled')), undefined, { timeout: 30_000 })
+    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled') && button.getAttribute('aria-busy') !== 'true'), undefined, { timeout: 30_000 })
     await page.waitForTimeout(500)
     await closeExport()
     if (!stretchDownloads.some((name) => name.includes('@4x') && name.endsWith('.png'))) throw new Error(`missing 4x export, got ${stretchDownloads.join(', ')}`)
@@ -906,7 +906,7 @@ try {
     // At 4x (6400 × 8000) the plates are the heaviest work the studio does.
     await selectOption(page, 'tool-export-scale', '4')
     await page.getByRole('button', { name: /Export PNG 4x/ }).click()
-    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled')), undefined, { timeout: 90_000 })
+    await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled') && button.getAttribute('aria-busy') !== 'true'), undefined, { timeout: 90_000 })
     await page.waitForTimeout(500)
     const exportGap = (await page.evaluate(`(() => { window.__watch = false; return Math.round(window.__gap) })()`)) as number
     console.log(`separation export: longest frame gap ${exportGap} ms`)
@@ -931,7 +931,7 @@ try {
       console.log(`separation 4x export: stage answered in ${Date.now() - changed} ms`)
       if (Date.now() - changed > 800) throw new Error(`separation: the stage waited ${Date.now() - changed} ms behind the export`)
       await openExport()
-      await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled')), undefined, { timeout: 90_000 })
+      await page.waitForFunction(() => [...document.querySelectorAll('.tool-export button')].some((button) => /Export PNG/.test(button.textContent ?? '') && !button.hasAttribute('disabled') && button.getAttribute('aria-busy') !== 'true'), undefined, { timeout: 90_000 })
       await closeExport()
       const onStageWorker = (await page.evaluate(`window.__separate.filter((task) => task.worker === 'axis-render-0').length`)) as number
       if (onStageWorker) throw new Error(`separation: ${onStageWorker} separate tasks ran on the stage's worker`)

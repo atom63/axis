@@ -1,4 +1,4 @@
-import { Button, MediaTile, ScrollArea, SegmentedControl, Skeleton } from '@atom63/ui-react'
+import { Button, MediaTile, ScrollArea, SegmentedControl } from '@atom63/ui-react'
 import { ArrowUpRight, Trash2, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { TextareaField } from '../components/fields'
@@ -94,7 +94,7 @@ export function FlowPanel({ flow, node, source, mode, onMode, busy, uploads, onC
               ]}
             />
             <p className="library-note" role="status">
-              {busy ? t('flow.busy') : mode === 'swap' ? t('flow.mode.swapNote', { names }) : t('flow.mode.branchNote', { name: versionName(source) })}
+              {busy ? <span className="studio-opening__label">{t('flow.busy')}</span> : mode === 'swap' ? t('flow.mode.swapNote', { names }) : t('flow.mode.branchNote', { name: versionName(source) })}
             </p>
           </div>
           {options[node.stage]()}
@@ -119,9 +119,9 @@ function PhotoOptions({ version, uploads, onChoose }: OptionsProps & { uploads: 
   const choose = (key: string) => onChoose({ change: (one) => withPhoto(one, key), picture: true })
   return (
     <>
-      <Button variant="secondary" size="sm" disabled={uploads.busy} onClick={() => picker.current?.click()}>
+      <Button variant="secondary" size="sm" loading={uploads.busy} onClick={() => picker.current?.click()}>
         <Upload aria-hidden />
-        {uploads.busy ? t('upload.reading') : t('page.library.upload')}
+        {t('page.library.upload')}
       </Button>
       {/* eslint-disable-next-line atom63/no-raw-control -- the browser's file picker; the button above opens it */}
       <input
@@ -173,7 +173,7 @@ function WordOptions({ fields, mode, busy, onChoose }: { fields: Words[]; mode: 
           onChange={(value) => setTexts((now) => now.toSpliced(index, 1, value))}
         />
       ))}
-      <Button type="submit" size="sm" disabled={busy || !changed}>
+      <Button type="submit" size="sm" loading={busy} disabled={!busy && !changed}>
         {t(mode === 'swap' ? 'flow.words.swap' : 'flow.words.branch')}
       </Button>
     </form>
@@ -183,7 +183,7 @@ function WordOptions({ fields, mode, busy, onChoose }: { fields: Words[]; mode: 
 /** An option as a small drawing of a page, in the page's own shape. */
 function PageOption({ page, label, pressed, onChoose }: { page: PageVersion; label: string; pressed: boolean; onChoose: () => void }) {
   const { width, height } = RATIO_SIZES[page.canvas ?? '4:5']
-  return <MediaTile size="sm" aspectRatio={width / height} media={<PageThumb page={stablePage(page)} label="" side={SMALL} />} label={label} pressed={pressed} onPressedChange={onChoose} />
+  return <MediaTile size="sm" aspectRatio={width / height} media={<PageThumb page={stablePage(page)} label="" side={SMALL} waiting={<span className="flow-wait" />} />} label={label} pressed={pressed} onPressedChange={onChoose} />
 }
 
 function GraphicOptions({ version, onChoose }: OptionsProps) {
@@ -266,7 +266,7 @@ function LayoutOptions({ version, onChoose }: OptionsProps) {
           <PageOption key={index} page={page} label={t('flow.layout.option', { number: index + 1 })} pressed={sameText(page.elements) === own} onChoose={() => onChoose({ change: (one) => arrangedAs(one, page) })} />
         ))}
         {Array.from({ length: waiting }, (_, index) => (
-          <MediaTile key={`waiting-${index}`} size="sm" aspectRatio={width / height} media={<Skeleton />} label={t('flow.layout.option', { number: (now?.pages.length ?? 0) + index + 1 })} disabled />
+          <MediaTile key={`waiting-${index}`} size="sm" aspectRatio={width / height} media={<span className="flow-wait" />} label={t('flow.layout.option', { number: (now?.pages.length ?? 0) + index + 1 })} disabled />
         ))}
       </div>
       {!waiting && now?.count && now.count > most ? (

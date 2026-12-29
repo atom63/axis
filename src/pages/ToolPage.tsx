@@ -154,7 +154,7 @@ export function ToolPage({ toolId, initialSeed, initialShare, initialPreset, onL
       onMarkChange={session.setMark}
       onExport={session.handleExport}
       toFolder={!!configPath}
-      exporting={session.isExporting}
+      exporting={session.isExporting ? 'still' : undefined}
       disabled={!session.output}
       loopProgress={session.loopProgress}
       loop={

@@ -317,9 +317,9 @@ function PhotosPanel({ editor, uploads, graphic, onPhoto }: LibraryProps & { gra
   const photos = [...uploads.list, ...SAMPLE_IMAGES.map(({ key, label, thumb }) => ({ key, label: sampleName(key, label), href: `${import.meta.env.BASE_URL}${thumb}` }))]
   return (
     <div className="library-panel">
-      <Button variant="secondary" size="sm" disabled={uploads.busy} onClick={() => picker.current?.click()}>
+      <Button variant="secondary" size="sm" loading={uploads.busy} onClick={() => picker.current?.click()}>
         <Upload aria-hidden />
-        {uploads.busy ? t('upload.reading') : t('page.library.upload')}
+        {t('page.library.upload')}
       </Button>
       {/* eslint-disable-next-line atom63/no-raw-control -- the browser's file picker; the button above opens it */}
       <input
