@@ -23,6 +23,7 @@ import {
   ImagePlus,
   Images,
   Layers,
+  ListChecks,
   LayoutTemplate,
   Lock,
   LockOpen,
@@ -49,6 +50,7 @@ import {
   Undo2,
   X,
   type LucideIcon,
+  Dices,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FitScroll } from '../components/FitScroll'
@@ -82,11 +84,15 @@ import { SeparationPanel } from './SeparationPanel'
 import { elementsOn } from './sheets'
 import { SheetsPanel } from './SheetsPanel'
 import type { LayoutEditor } from './useLayoutEditor'
+import { DrawnParts } from './DrawControl'
+import type { Draw } from './useDraw'
 import { usePhoneLoop, type PhoneLoop, type Posing } from './usePhoneLoop'
 import { WearPanel } from './WearPanel'
 import { WordsField } from './WordsField'
 
 const PAGE_ICONS: Record<PageTool, LucideIcon> = {
+  draw: Dices,
+  drawn: ListChecks,
   ratio: Ratio,
   palettes: Palette,
   grid: Columns3,
@@ -118,6 +124,7 @@ const PAGE_ICONS: Record<PageTool, LucideIcon> = {
 const OWN_ICONS: Record<ElementTool, LucideIcon> = { words: Pencil, look: SlidersHorizontal, photos: Images, graphics: RefreshCw, acrylic: SquareStack, finish: Sparkles, motion: Play }
 
 interface PhoneEditorProps {
+  card: Draw
   playhead: Playhead
   playing: boolean
   onPlaying: (playing: boolean) => void
@@ -163,7 +170,7 @@ interface Open {
  * The layout editor on a phone: the page, under it the tools of the step it is at, or of what is chosen on it, and
  * the steps a poster is made in. A tool opens in their place and ends with a cross, which undoes it, or a tick.
  */
-export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, opened, wording, onWorded, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
+export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosing, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, opened, wording, onWorded, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
   const { t } = useI18n()
   const { editor } = library
   const { root, preview, backTo, resolved } = editor
@@ -251,6 +258,7 @@ export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, ti
   }
   const sweeps = !!timeline && !!findTrack(timeline, LIGHT_TARGET)
   function act(what: Act) {
+    if (what === 'draw') return void card.draw()
     if (!resolved || !timeline) return
     if (what === 'still') {
       loop.pause()
@@ -388,7 +396,7 @@ export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, ti
                         onPosing={onPosing}
                       />
                     ) : (
-                      <ToolPart tool={open.tool} library={library} element={element} playhead={playhead} loop={loop} span={curveSpan()} onMotion={openMotion} />
+                      <ToolPart card={card} tool={open.tool} library={library} element={element} playhead={playhead} loop={loop} span={curveSpan()} onMotion={openMotion} />
                     )}
                   </KindLayerContext>
                 </FieldRows>
@@ -423,7 +431,7 @@ export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, ti
                       key={tool}
                       icon={PAGE_ICONS[tool]}
                       label={t(tool === 'sweep' && sweeps ? 'phone.tool.sweep.stop' : `phone.tool.${tool}`)}
-                      disabled={step === 'motion' && (tool === 'enter' ? !root.elements.length : tool !== 'sweep' && !moves)}
+                      disabled={(tool === 'draw' && !card.ready) || (step === 'motion' && (tool === 'enter' ? !root.elements.length : tool !== 'sweep' && !moves))}
                       onClick={() => (isAct(tool) ? act(tool) : start(tool))}
                     />
                   ),
@@ -519,7 +527,7 @@ function LayerTools({ editor: { page, inside, edit }, selected, onDuplicate, onR
   )
 }
 
-function ToolPart({ tool, library, element, playhead, loop, span, onMotion }: { tool: PhoneTool; library: LibraryProps; element?: ResolvedElement; playhead: Playhead; loop: PhoneLoop; span?: readonly [number, number]; onMotion: (id: string, part?: MotionPart) => void }) {
+function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion }: { card: Draw; tool: PhoneTool; library: LibraryProps; element?: ResolvedElement; playhead: Playhead; loop: PhoneLoop; span?: readonly [number, number]; onMotion: (id: string, part?: MotionPart) => void }) {
   const { editor, uploads, onSelect } = library
   switch (tool) {
     case 'words':
@@ -554,6 +562,8 @@ function ToolPart({ tool, library, element, playhead, loop, span, onMotion }: { 
     case 'margin':
     case 'bleed':
       return <GridPanel editor={editor} part={tool} />
+    case 'drawn':
+      return <DrawnParts card={card} />
     case 'generate':
       return <GeneratePanel editor={editor} />
     case 'paper':

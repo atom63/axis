@@ -161,6 +161,14 @@ try {
   await done.tap()
   await step('排版').tap()
 
+  // What a draw changes is chosen beside it, and the last part stays on.
+  await tool('每次抽什么').tap()
+  for (const part of ['版式', '纸张']) await open.getByRole('switch', { name: part }).tap()
+  if (!(await open.getByRole('switch', { name: '配色' }).isDisabled())) throw new Error('a draw of nothing should not be offered')
+  await noSidewaysScroll('what a draw changes')
+  for (const part of ['版式', '纸张']) await open.getByRole('switch', { name: part }).tap()
+  await done.tap()
+
   // New words go on the page, their field opens, and what is typed is drawn.
   await tool('加文字').tap()
   await page.locator('.library-texts [data-slot="media-tile"], .library-texts button').first().tap()

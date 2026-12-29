@@ -15,7 +15,7 @@ export type Step = (typeof STEPS)[number]
 export const STEP_TOOLS = {
   canvas: ['ratio', 'palettes'],
   grid: ['grid', 'margin', 'bleed'],
-  layout: ['text', 'photos', 'graphics', 'generate'],
+  layout: ['draw', 'drawn', 'text', 'photos', 'graphics', 'generate'],
   paper: ['paper', 'wear', 'fold'],
   print: ['sheetFinish', 'effects', 'separation'],
   stack: ['papers', 'boards', 'cards', 'sheets'],
@@ -32,7 +32,7 @@ export const GRID_PARTS = {
 export type GridPart = keyof typeof GRID_PARTS
 
 /** What is done with one tap and opens nothing. */
-export const ACTS = ['enter', 'sweep', 'still'] as const satisfies readonly (typeof STEP_TOOLS.motion)[number][]
+export const ACTS = ['draw', 'enter', 'sweep', 'still'] as const satisfies readonly PageTool[]
 export type Act = (typeof ACTS)[number]
 export const isAct = (tool: PageTool): tool is Act => ACTS.some((act) => act === tool)
 
