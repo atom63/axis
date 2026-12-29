@@ -29,13 +29,14 @@ export async function markedPng(png: Blob): Promise<Blob> {
   return canvasPng(canvas)
 }
 
-/** Saves the picture as PNG, SVG and its file, when it has one. `print` is what the pixels are drawn from, where that is not the SVG; `back` is the other side of a page that folds, `mark` draws the credit mark on it, and `save` takes the files somewhere other than the downloads. */
-export async function exportSvgBundle(base: string, svg: string, width: number, height: number, sidecar: unknown, scale = 1, effects?: EffectPass, separation?: SeparationOptions | null, print = svg, back?: HTMLCanvasElement, mark = false, save: (blob: Blob, filename: string) => unknown = downloadBlob) {
+/** Saves the picture as PNG, SVG and its file, when it has one. `print` is what the pixels are drawn from, where that is not the SVG; `back` is the other side of a page that folds, `mark` draws the credit mark on it, `alone` leaves the SVG and the file out, and `save` takes the files somewhere other than the downloads. */
+export async function exportSvgBundle(base: string, svg: string, width: number, height: number, sidecar: unknown, scale = 1, effects?: EffectPass, separation?: SeparationOptions | null, print = svg, back?: HTMLCanvasElement, mark = false, save: (blob: Blob, filename: string) => unknown = downloadBlob, alone = false) {
   const [w, h] = [Math.round(width * scale), Math.round(height * scale)]
   const separated = separation ? await separateSvg(print, w, h, separation) : undefined
   const png = separated && !effects ? separated.preview : await svgToPngBlob(separated ? await pictureSvg(separated.preview, w, h) : print, w, h, effects, back)
   await save(mark ? await markedPng(png) : png, `${base}.png`)
   for (const { role, png } of separated?.plates ?? []) await save(png, `${base}.plate-${role}.png`)
+  if (alone) return
   await save(new Blob([mark ? withMark(svg, width, height) : svg], { type: 'image/svg+xml;charset=utf-8' }), `${base}.svg`)
   if (sidecar !== undefined) await save(new Blob([JSON.stringify(sidecar, null, 2)], { type: 'application/json;charset=utf-8' }), `${base}.json`)
 }

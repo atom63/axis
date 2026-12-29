@@ -100,6 +100,12 @@ const kept = () =>
     return (JSON.parse(localStorage.getItem(`axis-studio:page:${id}`) ?? 'null') as { page: unknown } | null)?.page ?? { format: 'axis/2', elements: [] }
   }) as Promise<AxisPage>
 /** An item of the page's menu, behind its name. */
+/** Beside the picture, the open export gives the SVG and the file too. */
+const withSources = async () => {
+  const wanted = page.getByRole('switch', { name: 'Also export SVG and settings file' })
+  if ((await wanted.getAttribute('aria-checked')) !== 'true') await wanted.click()
+}
+
 async function pageMenu(item: string) {
   await page.locator('.top-bar__crumbs').getByRole('button').click()
   await page.getByRole('menuitem', { name: item, exact: true }).click()
@@ -282,12 +288,12 @@ try {
       await page.keyboard.press('Escape')
       await page.mouse.up()
       assert.equal(await page.locator('.layout-canvas__caught').count(), 0, 'the line stays after Escape')
-      // An edge that is pulled catches too.
+      // An edge that is pulled catches too; the lines are then as long as the frame, and the type is as large as before.
       const freeText = (await element('text'))!.frame as { x: number; y: number; w: number; h: number }
       const smaller = edges({ columns: [3, 7], rows: [3, 4] })
-      await drag([freeText.x + freeText.w, freeText.y + freeText.h], [smaller.right - near, smaller.bottom + near])
+      await drag([freeText.x + freeText.w, freeText.y + freeText.h / 2], [smaller.right - near, freeText.y + freeText.h / 2])
       const pulled = (await element('text'))!.frame as { x: number; y: number; w: number; h: number }
-      assert.ok(Math.abs(pulled.x + pulled.w - smaller.right) <= 1 && Math.abs(pulled.y + pulled.h - smaller.bottom) <= 1, `stretched to ${JSON.stringify(pulled)}`)
+      assert.ok(Math.abs(pulled.x - freeText.x) <= 1 && Math.abs(pulled.x + pulled.w - smaller.right) <= 1, `stretched to ${JSON.stringify(pulled)}`)
       // Off, what is on the grid moves freely as well; Alt then snaps. A new visit finds it as it was left.
       await page.keyboard.press('Escape')
       const snapSwitch = page.getByRole('button', { name: 'Snap to grid', exact: true })
@@ -430,6 +436,7 @@ try {
     const downloads: Download[] = []
     page.on('download', (download) => downloads.push(download))
     await page.locator('.tool-export__trigger').click()
+    await withSources()
     await page.locator('.tool-export').getByRole('button').filter({ hasText: 'Export PNG' }).click()
     await page.waitForTimeout(100)
     for (let waited = 0; downloads.length < 3 && waited < 100; waited += 1) await page.waitForTimeout(100)
@@ -1039,6 +1046,7 @@ try {
       const take = (download: Download) => files.push(download.suggestedFilename())
       page.on('download', take)
       await page.locator('.tool-export__trigger').click()
+      await withSources()
       await page.locator('.tool-export').getByRole('button').filter({ hasText: 'Export PNG' }).click()
       // The browser names the files in the order it has them ready, not in the order they were saved.
       for (const until = Date.now() + 30_000; !['.plate-ink.png', '.axis.png', '.json'].every((end) => files.some((file) => file.endsWith(end))) && Date.now() < until; ) await page.waitForTimeout(100)
@@ -1475,6 +1483,7 @@ try {
       // At 1x: the machines that run this have no graphics card.
       await page.locator('#tool-export-scale').click()
       await page.getByRole('option').first().click()
+      await withSources()
       await page.locator('.tool-export').getByRole('button').filter({ hasText: 'Export PNG' }).click()
       for (let waited = 0; files.length < 3 && waited < 900; waited += 1) await page.waitForTimeout(100)
       await page.keyboard.press('Escape')
@@ -2042,6 +2051,103 @@ try {
     await ok('a page with entrances opens on a frame where all of it is there')
   })
 
+  await part('words are held by themselves, photos stay whole, and an export is one file', 20, async () => {
+    // A line in a frame far larger than it is, and one whose frame runs off the page, as posters are made.
+    const poster = {
+      format: 'axis/2',
+      elements: [
+        { id: 'title', text: 'Harbour lights', size: 160, frame: { x: 100, y: 200, w: 3000, h: 1500 } },
+        { id: 'note', text: 'Doors at eight', size: 60, frame: { x: 100, y: 1400, w: 1400, h: 500 } },
+        { id: 'folio', text: '01', size: 24, frame: { x: 800, y: 1200, w: 900, h: 300 } },
+      ],
+    }
+    await page.locator('input[type=file][accept*=json]').setInputFiles({ name: 'held.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(poster)) })
+    const drawn = (id: string) => page.locator(`.layout-canvas__svg [data-element="${id}"]`).boundingBox().then((box) => box!)
+    const chosen = async () => (await page.locator('.layout-selection__frame').boundingBox())!
+    const words = async (id: string) => (await element(id)) as { size: number; frame: { x: number; y: number; w: number; h: number } }
+    const grip = async (at: number, dx: number, dy: number) => {
+      const box = (await page.locator(`.layout-selection [data-handle="${at}"] .layout-selection__handle`).boundingBox())!
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + dx, y + dy, { steps: 5 })
+      await page.mouse.up()
+    }
+    await page.locator('.layout-canvas__svg [data-element="title"]').waitFor()
+    await settled()
+    for (const id of ['note', 'title']) {
+      const ink = await drawn(id)
+      await page.mouse.click(ink.x + ink.width / 2, ink.y + ink.height / 2)
+      await page.locator('.layout-selection [data-handle="7"]').waitFor()
+      const mark = await chosen()
+      assert.ok(Math.abs(mark.x - ink.x) < 4 && Math.abs(mark.width - ink.width) < 12 && mark.height < 1.5 * ink.height, `${id} is marked ${Math.round(mark.width)} x ${Math.round(mark.height)}, its words are ${Math.round(ink.width)} x ${Math.round(ink.height)}`)
+    }
+    const [was, stood] = [await words('title'), await drawn('title')]
+    await grip(7, -stood.width / 3, -stood.height / 3)
+    await settled()
+    const [sized, stands] = [await words('title'), await drawn('title')]
+    assert.ok(sized.size < 0.75 * was.size && sized.size > 0.55 * was.size, `a corner sized the words from ${was.size} to ${sized.size}`)
+    assert.ok(Math.abs(stands.x - stood.x) < 3 && Math.abs(stands.y - stood.y) < 6, 'the corner across from the hand moved')
+    await grip(4, -stands.width / 2, 0)
+    await settled()
+    const wrapped = await words('title')
+    assert.ok(wrapped.size === sized.size && wrapped.frame.w < 0.6 * sized.frame.w && wrapped.frame.h > 1.5 * sized.frame.h, 'a side does not break the lines anew')
+    await page.keyboard.press('ControlOrMeta+z')
+    await page.keyboard.press('ControlOrMeta+z')
+    assert.deepEqual(await words('title'), was, 'a pull is more than one step')
+    // Words smaller than their handles are still moved by the middle of them, chosen or not.
+    for (const press of ['first', 'second']) {
+      const [small, ink] = [await words('folio'), await drawn('folio')]
+      const [x, y] = [ink.x + ink.width / 2, ink.y + ink.height / 2]
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + 60, y + 40, { steps: 5 })
+      await page.mouse.up()
+      await settled()
+      const [put, there] = [await words('folio'), await drawn('folio')]
+      assert.equal(put.size, small.size, `the ${press} press sized a small text`)
+      assert.ok(Math.abs(there.x - ink.x - 60) < 12 && Math.abs(there.y - ink.y - 40) < 12, `the ${press} press moved a small text by ${Math.round(there.x - ink.x)}, ${Math.round(there.y - ink.y)}`)
+    }
+    await ok('words in a frame far larger than they are have handles of their own')
+
+    // In a narrow window no button of the bar lies on another.
+    const window = page.viewportSize()!
+    await page.setViewportSize({ width: 900, height: 760 })
+    await page.waitForTimeout(400)
+    const buttons = await page.locator('.page-bar').locator('button, [role="combobox"]').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })))
+    for (const [i, a] of buttons.entries()) for (const b of buttons.slice(i + 1)) assert.ok(Math.min(a.right, b.right) - Math.max(a.left, b.left) < 1 || Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 1, 'two buttons of the page bar lie on each other')
+    await page.setViewportSize(window)
+    await ok('the page bar has room for its buttons in a narrow window')
+
+    // One tap keeps the whole photo, and one takes its ground away again.
+    await library('Photos')
+    await page.keyboard.press('Escape')
+    await page.locator('.library-panel').getByRole('button', { name: 'Chair' }).click()
+    await page.locator('.layout-canvas__svg [data-element="subject-mask"] image').waitFor()
+    await page.locator('.element-bar').getByRole('radio', { name: 'Whole photo' }).click()
+    assert.equal((await element('subject-mask') as { parameters?: Record<string, unknown> }).parameters?.['mask.view'], 'photo')
+    await settled()
+    await page.locator('.element-bar').getByRole('radio', { name: 'Cut out' }).click()
+    assert.equal((await element('subject-mask') as { parameters?: Record<string, unknown> }).parameters?.['mask.view'], 'cutout')
+    await settled()
+
+    // The picture alone, and no video of a page where nothing moves.
+    const files: string[] = []
+    const take = (download: Download) => files.push(download.suggestedFilename())
+    page.on('download', take)
+    await page.locator('.tool-export__trigger').click()
+    const sources = page.getByRole('switch', { name: 'Also export SVG and settings file' })
+    if ((await sources.getAttribute('aria-checked')) === 'true') await sources.click()
+    assert.equal(await page.locator('.loop-export').getByRole('button').count(), 0, 'a page where nothing moves offers a video')
+    await page.locator('.tool-export').getByRole('button').filter({ hasText: 'Export PNG' }).click()
+    await page.locator('[data-sonner-toast]').filter({ hasText: /Exported PNG \(\d+ x \d+\) to your downloads/ }).waitFor()
+    await page.waitForTimeout(500)
+    page.off('download', take)
+    assert.ok(files.length === 1 && files[0].endsWith('.png'), `exported ${files.join(', ')}`)
+    await page.keyboard.press('Escape')
+    await ok('a photo is kept whole or cut out in the bar, and a still is one file')
+  })
+
   await part('photos stay with their pages', 13, async () => {
     await echoPage()
     // An older page keeps its photo when newer photos push it out of the picker.
@@ -2089,6 +2195,7 @@ try {
       page.on('download', onDownload)
       const drawn = () => page.locator('[data-element="subject-mask"] image').first().getAttribute('href').then((href) => page.evaluate(async (from) => (await fetch(from!)).text(), href))
       await page.locator('.tool-export__trigger').click()
+      await withSources()
       await page.locator('.tool-export').getByRole('button').filter({ hasText: 'Export PNG' }).click()
       for (let waited = 0; saves.length < 3 && waited < 100; waited += 1) await page.waitForTimeout(100)
       page.off('download', onDownload)

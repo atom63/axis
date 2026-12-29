@@ -12,8 +12,9 @@ import { FRAME_RANGES, TEXT_RANGES } from '../page/resolve'
 import { Letters, pageWithin } from '../page/letters'
 import { elementOf, foldAmountAt, lettersTarget, moveLayers, scrambles, type Move, type Shift } from '../page/motion'
 import { backdropSvg, constructSvg, flatShape, layerTransform, splitClips, textTurns, turnColors, type Layer } from '../page/render'
-import type { AxisPage, Frame, ResolvedPage } from '../page/types'
+import type { AxisPage, Frame, ResolvedElement, ResolvedPage } from '../page/types'
 import { boxLength, CORNERS, FLAT, type Corners } from '../shape/warp'
+import { getFace } from '../tools/layout/face'
 import { TypeDrawer } from '../tools/layout/type/setter'
 import { RATIO_SIZES } from '../tools/ratios'
 import { findTrack, frameCount, type Timeline } from '../tools/timeline'
@@ -23,6 +24,7 @@ import { EffectsCanvas } from './EffectsCanvas'
 import { catchDrag, catchEdges, drawFrame, freeFrame, growFrame, HANDLES, hits, moveFrame, onGrid, onSteps, ownFrame, pinch, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, upright, uprightBox, type Caught, type Handle, type Point } from './frames'
 import { canPull, isMoving, setCorners, setMove, setMoves, type Pose } from './moves'
 import { turnWhole } from './phoneMotion'
+import { isLoose, scaleText, widenText, wordsBox, type Words } from './textBox'
 import { useFrame, type Playhead } from './playhead'
 import type { Work } from './useAgentTalk'
 import { useElementName } from './useElementName'
@@ -95,6 +97,10 @@ interface Target {
   locked: boolean
   /** Em size of its words. */
   size?: number
+  /** Words held by themselves: their corners change the type, their sides how long the lines are. */
+  words?: Words
+  /** Where a frame far larger than its words is; `frame` and `rect` are then round the words. */
+  loose?: Frame
   /** Lines over the page: whatever they are drawn on is met first. */
   lines: boolean
   /** A shape's own box at rest, how far one box length goes on the page, and where its corners are pulled to. */
@@ -137,8 +143,27 @@ const thousandth = (value: number) => Math.round(value * 1000) / 1000
 
 const centreOf = ({ x, y, w, h }: Rect): Point => ({ x: x + w / 2, y: y + h / 2 })
 
-/** `layers` as the timeline has them at the playhead. */
-function targetsOf({ resolved, layers }: Pick<LayoutEditor, 'resolved' | 'layers'>, resting: Layer[]): Target[] {
+/** A text off the grid as the hand holds it: by its words, wherever its frame ends. */
+function byWords(target: Target, element: Extract<ResolvedElement, { kind: 'text' }>, resolved: ResolvedPage, set: boolean): Target {
+  const { id, rect, touch, frame, rotate } = target
+  const { timeline, canvas } = resolved
+  if (!frame || !getFace(element.text.face) || isMoving(timeline, id, 'scale') || isMoving(timeline, id, 'rotate')) return target
+  const page = RATIO_SIZES[canvas]
+  const words = { text: element.text, align: element.align, anchor: element.anchor }
+  const off = rect.x < 0 || rect.y < 0 || rect.x + rect.w > page.width || rect.y + rect.h > page.height
+  const loose = (!onGrid(frame) || !set) && (off || isLoose(rect, touch))
+  if (!loose) return onGrid(frame) ? target : { ...target, words }
+  const box = wordsBox(words, rect, rotate)
+  if (!box) return target
+  // What is drawn stays where it is while its turn goes about another point.
+  const [from, to] = [centreOf(rect), centreOf(box)]
+  const back = turnBack({ x: to.x - from.x, y: to.y - from.y }, rotate)
+  const by = { x: to.x - from.x - back.x, y: to.y - from.y - back.y }
+  return { ...target, frame: box, rect: box, touch: { ...touch, x: touch.x + by.x, y: touch.y + by.y }, words, loose: set ? frame : undefined }
+}
+
+/** `layers` as the timeline has them at the playhead; the `held` one as the hand has it. */
+function targetsOf({ resolved, layers }: Pick<LayoutEditor, 'resolved' | 'layers'>, resting: Layer[], held?: string): Target[] {
   if (!resolved) return []
   const { grid, overrides } = resolved
   const page = RATIO_SIZES[resolved.canvas]
@@ -153,7 +178,8 @@ function targetsOf({ resolved, layers }: Pick<LayoutEditor, 'resolved' | 'layers
     const layer = layers.find((item) => item.id === id)
     const own = element.kind === 'shape' && canPull(resolved.timeline, id) ? resting.find((item) => item.id === id) : undefined
     const pull = own?.kind === 'shape' && layer?.kind === 'shape' ? { box: own.box, reach: { x: boxLength(own.shape.box.w) * own.scale.x, y: boxLength(own.shape.box.h) * own.scale.y }, corners: layer.corners ?? FLAT } : undefined
-    return [{ id, frame, rect, touch: !layer || layer.clipped ? rect : layer.box, rotate: layer?.rotate ?? set.rotate ?? 0, shift: layer?.shift ?? { x: 0, y: 0 }, zoom: layer?.zoom ?? 1, split: layer?.split, locked: !!set.locked, size: element.kind === 'text' ? element.text.size : undefined, lines: layer?.kind === 'graphic' && !!layer.picture.construct, pull }]
+    const target: Target = { id, frame, rect, touch: !layer || layer.clipped ? rect : layer.box, rotate: layer?.rotate ?? set.rotate ?? 0, shift: layer?.shift ?? { x: 0, y: 0 }, zoom: layer?.zoom ?? 1, split: layer?.split, locked: !!set.locked, size: element.kind === 'text' ? element.text.size : undefined, lines: layer?.kind === 'graphic' && !!layer.picture.construct, pull }
+    return [id === held && element.kind === 'text' && layer ? byWords(target, element, resolved, !!(set.frame ?? ownFrame(element))) : target]
   })
 }
 
@@ -308,7 +334,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [setDraft])
 
-  const targets = useMemo(() => targetsOf({ resolved, layers }, resting), [resolved, layers, resting])
+  const targets = useMemo(() => targetsOf({ resolved, layers }, resting, end ? undefined : selected), [resolved, layers, resting, selected, end])
   const chosen = targets.find(({ id }) => id === selected)
 
   // Under a hand the sheet lies open, where the page and what is on screen are the same, and so does its back.
@@ -375,7 +401,9 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
         gesture.current = handle.startsWith('corner') ? { ...start, kind: 'pull', target: chosen, corner: Number(handle.slice(-1)) } : handle === 'turn' ? { ...start, kind: 'turn', target: chosen } : { ...start, kind: 'resize', target: chosen, handle: HANDLES[Number(handle)] }
       } else {
         const place = folded ? sheetPoint({ ...resolved.fold!, amount: foldAmountAt(resolved, at) }, canvas, from) : from
-        const target = place && targetAt(place)
+        const under = place && targetAt(place)
+        // It is chosen with this press, and is held as it then shows.
+        const target = under && under !== chosen && !end ? targetsOf({ resolved, layers }, resting, under.id).find(({ id }) => id === under.id) : under
         // What is chosen may lie under other things: a finger on it drags it, and only a tap goes to what is over it.
         const held = touch && !folded && chosen && loosened(chosen) && onTarget(chosen, chosen.rect, from) ? chosen : undefined
         if (held) gesture.current = { ...start, kind: 'move', target: held, then: () => onSelect(target?.id) }
@@ -471,13 +499,14 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       if (box) met = catchDrag(grid, canvas, box, by, (touch ? FINGER.catch : CATCH) * px, snaps)
     } else if (current.kind === 'resize' && snaps && !stepped && !rotate && zoom === 1 && !isMoving(timeline, id, 'scale')) {
       const { rect } = current.target
-      met = catchEdges(grid, canvas, { ...rect, x: rect.x + shift.x, y: rect.y + shift.y }, current.handle, by, CATCH * px)
+      // A corner of words sizes them, which no line of the page has a say in.
+      if (!current.target.words || !current.handle.x || !current.handle.y) met = catchEdges(grid, canvas, { ...rect, x: rect.x + shift.x, y: rect.y + shift.y }, current.handle, by, CATCH * px)
     }
     by = met.by
     setCaught(met.caught)
     if (current.kind === 'turn') {
       const turned = turnBy(rotate, middle, current.from, to, event.shiftKey)
-      current.next = setMove(current.base, timeline, id, 'rotate', turned, at)
+      current.next = setMove(current.target.words && frame ? setFrame(current.base, id, frame) : current.base, timeline, id, 'rotate', turned, at)
     } else if (current.kind === 'pull') {
       const { reach, corners } = current.target.pull!
       const local = turnBack({ x: by.x / (zoom || 1), y: by.y / (zoom || 1) }, rotate)
@@ -489,11 +518,20 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       current.next = next.x === shift.x && next.y === shift.y ? undefined : end ? end.set(current.base, current.all, { position: next }) : setMove(current.base, timeline, id, 'position', next, at)
     } else if (current.kind === 'resize' && isMoving(timeline, id, 'scale')) {
       current.next = setMove(current.base, timeline, id, 'scale', scaleBy(zoom, middle, current.from, to), at)
+    } else if (current.kind === 'resize' && current.target.words) {
+      const { rect, words } = current.target
+      const { handle } = current
+      const local = turnBack(by, rotate)
+      if (handle.x && handle.y) {
+        const scaled = scaleText(words, rect, handle, local, rotate, TEXT_RANGES.size)
+        current.next = scaled.size === words.text.size ? undefined : scaleElement(current.base, id, scaled.frame, scaled.size)
+      } else current.next = setFrame(current.base, id, widenText(words, rect, handle, local, rotate))
     } else {
       // Without snapping the frame leaves the grid, for a bleed or an overlap.
-      const held = stepped ? frame! : freeFrame(grid, frame!)
+      const from = current.target.loose ?? frame!
+      const held = stepped ? from : freeFrame(grid, from)
       const next = current.kind === 'move' ? moveFrame(grid, held, by) : resizeFrame(grid, held, current.handle, turnBack({ x: by.x / (zoom || 1), y: by.y / (zoom || 1) }, rotate))
-      current.next = JSON.stringify(next) === JSON.stringify(frame) ? undefined : setFrame(current.base, id, next)
+      current.next = JSON.stringify(next) === JSON.stringify(from) ? undefined : setFrame(current.base, id, next)
     }
     setDraft(current.next)
   }
@@ -899,11 +937,13 @@ function TouchMarks({ target, px, view, still, only }: { target: Target; px: num
 
 /** The chosen element's frame with its handles, as large on screen at every zoom; without them when it is not moved by hand. Words whose frame runs `astray` off the page are marked where they stand. */
 function Selection({ target, px: screen, still, pulling, astray }: { target: Target; px: number; still?: boolean; pulling?: boolean; astray?: boolean }) {
-  const { rect, touch: ink, frame, zoom, locked, pull } = target
+  const { rect, touch: ink, frame, zoom, locked, pull, words } = target
   const centre = centreOf(rect)
   const px = screen / (zoom || 1)
   const side = HANDLE.size * px
   const touch = HANDLE.touch * px
+  // Round words this small the handles stand outside, so that a hand still finds the words between them.
+  const off = words && Math.min(rect.w, rect.h) < 3 * side ? { mark: side / 2, touch: (touch - side) / 2 } : { mark: 0, touch: 0 }
   if (pulling && pull && !locked) {
     const { box, reach, corners } = pull
     const at = corners.map(({ x, y }, i) => ({ x: box.x + CORNERS[i].x * box.w + x * reach.x, y: box.y + CORNERS[i].y * box.h + y * reach.y }))
@@ -932,10 +972,15 @@ function Selection({ target, px: screen, still, pulling, astray }: { target: Tar
             <circle className="layout-selection__handle" cx={centre.x} cy={rect.y - HANDLE.turn * px} r={side / 2} />
           </g>
           {HANDLES.map(({ x, y }, index) => {
-            const at = { x: centre.x + (x * rect.w) / 2, y: centre.y + (y * rect.h) / 2 }
+            // Words have no height of their own to set.
+            if (words && (words.text.vertical ? !y : !x)) return null
+            // On a small line the marks of its sides would cover it and the corners.
+            if (words && !(x && y) && (words.text.vertical ? rect.w : rect.h) < 3 * side) return null
+            const at = { x: centre.x + (x * rect.w) / 2 + x * off.mark, y: centre.y + (y * rect.h) / 2 + y * off.mark }
+            const met = { x: at.x + x * off.touch, y: at.y + y * off.touch }
             return (
               <g key={index} data-handle={index} data-axis={x === 0 ? 'y' : y === 0 ? 'x' : x === y ? 'down' : 'up'}>
-                <rect className="layout-selection__touch" x={at.x - touch / 2} y={at.y - touch / 2} width={touch} height={touch} />
+                <rect className="layout-selection__touch" x={met.x - touch / 2} y={met.y - touch / 2} width={touch} height={touch} />
                 <rect className="layout-selection__handle" x={at.x - side / 2} y={at.y - side / 2} width={side} height={side} />
               </g>
             )

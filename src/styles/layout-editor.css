@@ -238,6 +238,22 @@
   }
 }
 
+/* Where not even the signs have room in one row, the bar takes two. */
+@container layout-view (max-width: 34rem) {
+  .page-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .page-bar__rule {
+    display: none;
+  }
+
+  .layout-view[data-bar] .layout-status {
+    inset-block-end: --spacing(28);
+  }
+}
+
 .layout-view[data-bar] {
   container: layout-view / inline-size;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -263,7 +279,7 @@
   display: flex;
   align-items: center;
   gap: var(--a63-spacing-tight);
-  min-inline-size: 0;
+  flex: none;
 }
 
 .page-bar__rule {
@@ -763,7 +779,13 @@
   display: grid;
   grid-template-columns: minmax(0, 24rem);
   place-content: center;
+  padding-inline: var(--a63-spacing-inset);
   pointer-events: none;
+}
+
+/* A tool that is open says what to do itself. */
+.phone-editor:has(.phone-tool-sheet) .layout-canvas__empty {
+  display: none;
 }
 
 /* On a panel of its own: the page under it has the artwork's colours, not the theme's. */

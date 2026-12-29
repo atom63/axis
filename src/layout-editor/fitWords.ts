@@ -106,7 +106,9 @@ export function fitWords({ text, frame, align, anchor, rotate, grid, others }: S
   })
   const across = text.vertical ? 'w' : 'h'
 
-  function tried(size: number, from: Frame | undefined): { size: number; frame?: Frame; fits: boolean } {
+  function tried(wanted: number, from: Frame | undefined): { size: number; frame?: Frame; fits: boolean } {
+    // Tried as it is kept: a tenth of a px less can break the lines elsewhere.
+    const size = wanted === text.size ? wanted : Math.max(TEXT_RANGES.size[0], Math.floor(wanted * 10) / 10)
     let at = from
     let now = set(size, words, at)
     const past = now.over[across] - before.over[across]
@@ -122,9 +124,12 @@ export function fitWords({ text, frame, align, anchor, rotate, grid, others }: S
   function largest(from: Frame | undefined, least: number) {
     let large = text.size
     let now = tried(large, from)
-    while (!now.fits && now.size > least * text.size) {
+    const smallest = Math.max(TEXT_RANGES.size[0], least * text.size)
+    // By the size asked for: the one tried is rounded, and may never come down to the smallest.
+    for (let wanted = text.size; !now.fits && wanted > smallest; ) {
       large = now.size
-      now = tried(Math.max(least * text.size, large * STEP), from)
+      wanted = Math.max(smallest, wanted * STEP)
+      now = tried(wanted, from)
     }
     for (let i = 0; now.fits && large > now.size && i < CLOSER; i += 1) {
       const between = tried((large + now.size) / 2, from)
@@ -142,7 +147,7 @@ export function fitWords({ text, frame, align, anchor, rotate, grid, others }: S
     const { box } = set(best.size, words, best.frame)
     best.frame = { ...best.frame, h: Math.ceil(box.y + box.h - best.frame.y) }
   }
-  return { size: best.size === text.size ? best.size : Math.max(TEXT_RANGES.size[0], Math.floor(best.size * 10) / 10), frame: best.frame }
+  return { size: best.size, frame: best.frame }
 }
 
 /** What stands around a text, for `fitWords`; undefined when it is not on the page. */

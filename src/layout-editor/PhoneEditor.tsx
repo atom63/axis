@@ -73,6 +73,8 @@ import { PaperPanel } from './PaperPanel'
 import { PhoneLayers } from './PhoneLayers'
 import { CurvePart, ElementMotion, LengthPart, LoopBar, OrderPart } from './MotionPanel'
 import { enterAll, partOf, stillPage, travelOf, wayOf, type End, type MotionPart } from './phoneMotion'
+import { photoHolder } from './photo'
+import { PhotoCut } from './PhotoCut'
 import { BOARDS, CARDS, isAct, PAPERS, staysAt, STEP_TOOLS, STEPS, stepOf, STICKERS, toolAfter, toolsFor, type Act, type ElementTool, type PageTool, type PhoneTool, type Step } from './phoneSteps'
 import type { Playhead } from './playhead'
 import { regrid } from './regrid'
@@ -532,7 +534,15 @@ function ToolPart({ tool, library, element, playhead, loop, span, onMotion }: { 
       return element ? <FinishPanel editor={editor} element={element} playhead={playhead} /> : null
     case 'acrylic':
       return element?.kind === 'shape' ? <AcrylicPanel editor={editor} element={element} playhead={playhead} /> : null
-    case 'photos':
+    case 'photos': {
+      const photo = photoHolder(editor.page, element?.id)
+      return (
+        <>
+          {photo ? <PhotoCut fullWidth editor={editor} element={photo} /> : null}
+          <LibraryPart {...library} tab={tool} />
+        </>
+      )
+    }
     case 'graphics':
     case 'text':
       return <LibraryPart {...library} tab={tool} />
