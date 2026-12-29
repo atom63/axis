@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { svgImageUrl } from '../engine/svgImage'
 import { whenIdle } from '../lib/whenIdle'
-import { changingPictures, elementRequest, elementSvg, frameOf, inkBounds, pictureOf, type Frame, type Picture } from '../page/render'
+import { bareSvg, changingPictures, elementRequest, frameOf, inkBounds, pictureOf, type Frame, type Picture } from '../page/render'
 import type { ResolvedElement, ResolvedPage } from '../page/types'
 import { cachedOutput, outputKey, renderOutput } from '../render/outputs'
 import { keepDrawing, keptDrawing } from '../render/keptDrawings'
@@ -37,8 +37,13 @@ export function elementInputs({ config }: Graphic): { inputs: ToolInputValues; l
   return { inputs, lost }
 }
 
-/** A picture's pixels at its own size, RGBA. */
-export async function picturePixels({ svg, width, height, background }: Omit<Picture, 'ink'>): Promise<Pixels | undefined> {
+/** A picture's pixels at its own size, RGBA, and with `cover` those of it without its ground. */
+export async function picturePixels(picture: Omit<Picture, 'ink'>, cover = false): Promise<Pixels | undefined> {
+  const { svg, width, height, background } = picture
+  if (cover) {
+    const [pixels, bare] = await Promise.all([picturePixels(picture), picturePixels({ ...picture, svg: bareSvg(picture, 'cover') })])
+    return pixels && { ...pixels, cover: bare?.data }
+  }
   const url = svgImageUrl(svg)
   try {
     const image = new Image()
@@ -57,7 +62,7 @@ export async function picturePixels({ svg, width, height, background }: Omit<Pic
 }
 
 /** The address the canvas shows an element's picture from. */
-const shownFrom = (id: string, { svg, width, height, background }: Frame) => svgImageUrl(elementSvg({ svg, width, height }, id, background).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))
+const shownFrom = (id: string, picture: Frame) => svgImageUrl(bareSvg(picture, id))
 
 /** The drawings of the pictures that change inside, for a loop position: what an export draws a frame with. */
 export async function framesAt(page: ResolvedPage, t: number, signal?: AbortSignal): Promise<Record<string, Frame>> {

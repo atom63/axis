@@ -7,6 +7,7 @@ import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../../src/page/types'
 import { tools } from '../../src/tools'
 import { loadFaces } from '../../src/tools/layout/face'
+import { HIDDEN_MOST, readsBehind } from '../../src/tools/layout/type/woven'
 import { AROUND } from '../../src/tools/layout/type/picture'
 import { loadPhrases } from '../../src/tools/layout/phrases'
 import { RATIO_SIZES } from '../../src/tools/ratios'
@@ -322,6 +323,85 @@ export const properties: Property[] = [
         assert('page' in bare || bare.refused !== 'dense' || from === 'none', 'without its rows the page is refused')
       })
       assert(dense > 0, 'no dense page was arranged')
+    },
+  },
+  {
+    name: 'layout generate: woven, the picture hides a small part of the title and nothing that makes it another character, the characters in front come after it, and all else is as in any arrangement',
+    fix: 'while it was written: a white subject on a white page was read as holes, so the title was hidden behind it; 关 without its top read as 天; a letter lost its whole top',
+    async check() {
+      const woven = { format: 'axis/2', elements: [], layout: { style: 'woven' } } as unknown as AxisPage
+      await Promise.all([loadFaces(generateFaces(woven), readToolAsset, `${TITLES.join('')}关天大太`), loadPhrases(readToolAsset)])
+      const one = (text: string) => ({ role: 'title' as const, text, face: 'hanSans' as const, size: 400, x: 0, y: 0 })
+      const across = (text: string, from: number, to: number) => readsBehind(one(text), (_, y) => y > from * 400 && y < to * 400).reads
+      assert(!across('关', -1, -0.62), '关 reads without its top')
+      assert(!across('太', -0.2, 0.2), '太 reads without its dot')
+      assert(across('关', -0.02, 0) && across('H', -0.3, -0.2), 'a sliver, or a band across two stems, stops a character')
+      assert(!readsBehind(one('O'), (x, y) => x > 180 && y > -230 && y < -60).reads, 'an O open at its side reads')
+      let [made, lifted] = [0, 0]
+      const wovenInput = fc.record({
+        title: fc.constantFrom('夜读', '门没关', 'Echo', 'HOLD ON', '睡不着的城市'),
+        subtitle: fc.constantFrom('', 'Lights of the City'),
+        meta: fc.constantFrom('', '灯具展 · 周六 6:30 · 南岸旧仓库'),
+        canvas: fc.constantFrom('4:5' as const, '3:4' as const, '1:1' as const, '9:16' as const, '16:9' as const),
+        margin: fc.constantFrom(64, 96),
+        ink: fc.tuple(share, share, share, share),
+        /** The subject's own grey: the last is as pale as the ground. */
+        grey: fc.constantFrom(20, 150, 250),
+        pick: fc.integer({ min: 1, max: 24 }),
+      })
+      holds(wovenInput, 12, ({ title, subtitle, meta, canvas, margin, ink, grey, pick }) => {
+        const drawn = picture(ink)
+        const { width, height } = drawn.pixels
+        const cover = new Uint8ClampedArray(width * height * 4)
+        const data = Uint8ClampedArray.from(drawn.pixels.data)
+        for (let at = 0; at < data.length; at += 4) if (data[at] < 200) {
+          data.fill(grey, at, at + 3)
+          cover[at + 3] = 255
+        }
+        const pixels: Pixels = { ...drawn.pixels, data, cover }
+        const pictures = { art: drawn.picture }
+        const source: AxisPage = { format: 'axis/2', canvas, palette: 'atom63-light', grid: { margin }, elements: [{ id: 'art', tool: 'contour', frame: { columns: [2, 8], rows: [2, 6] } }, { id: 'words', text: title, size: 300 }], layout: { title, subtitle, meta, picture: 'art', style: 'woven', made: { words: 'title' } } }
+        const run = (from: AxisPage, at: number) => generateLayout(from, read(from), composePage(read(from), pictures).layers, at, pixels)
+        const got = run(source, pick)
+        if ('refused' in got) {
+          assert(got.refused === 'woven', `refused: ${got.refused}`)
+          return
+        }
+        made += 1
+        const page = read(got.page)
+        const { layers, notices } = composePage(page, pictures)
+        assert(!notices.length, `the type does not fit its frames: ${JSON.stringify(notices)}`)
+        const art = layers.findIndex(({ id }) => id === 'art')
+        const still = layers[art]
+        assert(still.kind === 'graphic', 'the picture is gone')
+        const { area } = page.grid
+        const { fine } = pixelOccupancy(pixels)
+        const said = page.elements.flatMap((element) => (element.kind === 'text' ? [element.text.text] : []))
+        for (const part of [subtitle, ...meta.split(' · ')].filter(Boolean)) assert(said.some((text) => text.includes(part)), `${part} is lost`)
+        const titles = layers.filter(({ id }) => page.layout!.made![id] === 'title')
+        const letters = (text: string) => [...text.replace(/\s/g, '')].sort().join('')
+        assert(letters(titles.map(({ id }) => page.elements.flatMap((element) => (element.id === id && element.kind === 'text' ? [element.text.text] : [])).join('')).join('')) === letters(title), 'the title lost a character')
+        let met = 0
+        for (const [at, { id, box }] of layers.entries()) {
+          if (at === art) continue
+          assert(box.x >= area.x - 6 && box.x + box.w <= area.x + area.w + 6 && box.y >= area.y - 6 && box.y + box.h <= area.y + area.h + 40, `${id} leaves the margins`)
+          const edges = [box.x - still.x, box.y - still.y, box.x + box.w - still.x, box.y + box.h - still.y].map((value) => value / still.scale) as [number, number, number, number]
+          const under = fine!(...edges)
+          if (page.layout!.made![id] !== 'title') assert(!under, `${id} stands on the picture`)
+          else {
+            met += under
+            if (at > art) lifted += 1
+          }
+        }
+        assert(met > 0, 'the title and the picture do not meet')
+        const again = run(got.page, got.pick)
+        assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
+        // Back to a plain page, no character is left in front of the picture for nothing.
+        const plain = run({ ...got.page, layout: { ...got.page.layout, style: 'plain', pick: undefined } }, 1)
+        assert(!('page' in plain) || plain.page.elements.filter(({ id }) => plain.page.layout!.made![id] === 'title').length > 0, 'the title is gone')
+      }, { examples: [20, 150, 250].map((grey) => ({ title: '门没关', subtitle: 'Lights of the City', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0, 1] as [number, number, number, number], grey, pick: 1 })) })
+      assert(made > 2 && HIDDEN_MOST < 0.25, `only ${made} woven pages`)
+      assert(lifted > 0, 'no character ever stood in front')
     },
   },
   {

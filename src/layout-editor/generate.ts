@@ -6,9 +6,10 @@ import { setText } from '../page/text'
 import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, type MadePart, type PageLayout, type ResolvedPage, type ResolvedText, type ShapeElement, type TextColor, type TextElement } from '../page/types'
 import type { FaceName } from '../tools/layout/face'
 import { artInk, artMask, contrastRatio } from '../tools/layout/layer'
-import { cutPoster, overLockups, picturePoster, TYPE_FACES, typeLayouts, type ArtInk } from '../tools/layout/type'
+import { cutPoster, overLockups, picturePoster, TYPE_FACES, typeLayouts, type ArtInk, type ArtMask } from '../tools/layout/type'
 import { AROUND, bodyLines, hasMainVisual, type AroundKind, type PicturePoster } from '../tools/layout/type/picture'
 import { LAYERED, LAYERED_FACES, layeredLayouts } from '../tools/layout/type/layered'
+import { WOVEN_FACES, wovenPosters } from '../tools/layout/type/woven'
 import { interlockLockups } from '../tools/layout/type/interlock'
 import { abs, hash, PAGE, rank, relationError, STEP, TOL, union, type Box } from '../tools/layout/type/common'
 import { missingIn, type TypeRun } from '../tools/layout/type/setter'
@@ -53,10 +54,12 @@ export interface Pixels {
   width: number
   height: number
   background: string
+  /** The same drawing without its ground, RGBA: tells a pale subject from a pale ground, which `woven` needs. */
+  cover?: ArrayLike<number>
 }
 
-/** Where a picture has ink, for the engine: whatever is not its ground, read as `inkBounds` reads it. */
-export function pixelOccupancy({ data, width, height, background }: Pixels): Occupancy {
+/** Where a picture has ink, for the engine: whatever is not its ground, read as `inkBounds` reads it, or what the drawing without its ground covers. */
+export function pixelOccupancy({ data, width, height, background, cover }: Pixels): Occupancy {
   const ground = [1, 3, 5].map((i) => parseInt(background.slice(i, i + 2), 16))
   // Inked pixels above and left of every corner, so any rectangle's coverage is four reads.
   const row = width + 1
@@ -65,7 +68,7 @@ export function pixelOccupancy({ data, width, height, background }: Pixels): Occ
     let line = 0
     for (let x = 0; x < width; x += 1) {
       const at = (y * width + x) * 4
-      if (Math.abs(data[at] - ground[0]) + Math.abs(data[at + 1] - ground[1]) + Math.abs(data[at + 2] - ground[2]) >= INK_FROM) line += 1
+      if (cover ? cover[at + 3] >= 128 : Math.abs(data[at] - ground[0]) + Math.abs(data[at + 1] - ground[1]) + Math.abs(data[at + 2] - ground[2]) >= INK_FROM) line += 1
       sums[(y + 1) * row + x + 1] = sums[y * row + x + 1] + line
     }
   }
@@ -117,6 +120,7 @@ interface Art {
   ink: ArtInk
   occupancy: Occupancy
   canvas: { width: number; height: number }
+  pixels: Pixels
 }
 
 /** Something on the page the layout keeps clear of, engine px: a box, and what of it is ink where that is known. */
@@ -144,7 +148,7 @@ export interface SeriesRule {
 export const SERIES_KINDS = [...AROUND_KINDS, ...LAYERED]
 export type SeriesKind = AroundKind | (typeof LAYERED)[number]
 
-export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room' | 'unread' | 'dense' | 'look'
+export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room' | 'unread' | 'dense' | 'woven' | 'look'
 /** Every arrangement that fits, each written down when it is asked for, from 0. */
 type Arranged = { count: number; at: (index: number) => AxisPage } | { refused: Refusal; missing?: string }
 export type Generated = { page: AxisPage; pick: number; count: number } | { refused: Refusal; missing?: string }
@@ -224,6 +228,13 @@ function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, sta
     lists = art
       ? AROUND_KINDS.filter((kind) => kind === series.kind).map((kind) => around(kind, words, size, margin, art.ink, most))
       : LAYERED.filter((kind) => kind === series.kind).map((kind) => layeredLayouts(kind, { ...typeText(fields), most }, size, margin, LAYERED_FACES, 2).map(({ runs }) => ({ runs })))
+  } else if (art && page.layout?.style === 'woven') {
+    const mask = artMask(art.occupancy, art.canvas, art.ink)
+    const { ink, accent } = page.palette.roles
+    const inColour = (color: string, accented: boolean) => wovenPosters(typeText(fields), size, margin, art.ink, mask, standsOff(art.pixels, mask, color), undefined, MOST).map((poster) => ({ front: true, art: poster.art, runs: accented ? poster.runs.map((run) => (run.role === 'title' ? { ...run, accent: true } : run)) : poster.runs }))
+    // A picture as dark as the ink also takes a title in the accent, where that shows on the paper.
+    const inked = inColour(ink, false)
+    lists = [inked.length >= FEW || !runColours(page.palette.roles).accent ? inked : [...inked, ...inColour(accent!, true)]]
   } else if (art) {
     const mask = artMask(art.occupancy, art.canvas, art.ink)
     const cut = (kind: 'crop' | 'behind') =>
@@ -268,6 +279,26 @@ function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, sta
   return interleave(lists.map((list) => list.filter(fits))).slice(0, MOST)
 }
 
+/** The contrast of a colour to a picture in every cell of its mask. */
+function standsOff({ data, width, height }: Pixels, { cols, rows, cell }: ArtMask, color: string): Float32Array {
+  const own = (Math.min(width, height) / PAGE) * cell
+  const met = new Map<number, number>()
+  return Float32Array.from({ length: cols * rows }, (_, i) => {
+    const x = Math.min(width - 1, Math.floor(((i % cols) + 0.5) * own))
+    const y = Math.min(height - 1, Math.floor((Math.floor(i / cols) + 0.5) * own))
+    const at = 4 * (y * width + x)
+    // Eight steps of each channel tell a contrast well enough, and few are met.
+    const tone = ((data[at] >> 3) << 10) | ((data[at + 1] >> 3) << 5) | (data[at + 2] >> 3)
+    const hit = met.get(tone)
+    if (hit !== undefined) return hit
+    const value = contrastRatio(color, `#${[0, 1, 2].map((k) => data[at + k].toString(16).padStart(2, '0')).join('')}`) ?? 0
+    met.set(tone, value)
+    return value
+  })
+}
+
+/** With fewer woven posters than this in the ink, the title is tried in the accent too. */
+const FEW = 4
 /** Fewer places than this where the words read over a picture, and it is set as a picture beside them instead. */
 const READABLE = 3
 /** How much of what lies under a line has to stand off from its colour. */
@@ -489,7 +520,7 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
       occupancy = pixelOccupancy(solid(pixels, scaled(ink, own)))
       ink = artInk(occupancy, canvas)
     }
-    if (ink) art = { ink, occupancy, canvas }
+    if (ink) art = { ink, occupancy, canvas, pixels }
   }
   const read = art
   // What stays is a box, but the layout's own picture is its silhouette: words may stand in the room beside it.
@@ -508,13 +539,16 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
   // The pages of a series share where the picture stands as well: none keeps its own, and none goes without.
   if (series && (series.kind in AROUND ? !art : picture)) return { refused: 'room' }
   // Asked for by name, or because the page has rows, which the plain arrangements have no place for.
-  const dense = series || layout.style === 'plain' ? undefined : denseLayout(source, page, layers, said, replaced, art || !covers ? picture : undefined, art, pixels)
+  const dense = series || layout.style === 'plain' || layout.style === 'woven' ? undefined : denseLayout(source, page, layers, said, replaced, art || !covers ? picture : undefined, art, pixels)
   if (dense && 'missing' in dense) {
     if (layout.style === 'dense') return { refused: 'missing', missing: dense.missing }
   } else if (dense) {
     return { count: dense.length, at: (index) => setDense(source, dense[index], replaced, index + 1) }
   }
   if (layout.style === 'dense' && !series) return { refused: 'dense' }
+  // It needs a picture with a silhouette, and a title that still reads behind and in front of it.
+  const woven = layout.style === 'woven' && !series
+  if (woven && (!art || isScene(art.ink) || layout.look === 'tiles')) return { refused: 'woven' }
   // Running text takes what is left; an arrangement that leaves it nothing is passed over.
   const body: ResolvedText = { ...BODY, text: words.body, size: BODY.size * c }
   const heights = new Map(words.body ? BODY_COLUMNS.filter((columns) => columns <= page.grid.columns).map((columns) => {
@@ -555,7 +589,8 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
   const none = (found: Laid[] | { missing: string }) => !('missing' in found) && !found.length
 
   let all: Laid[] | { missing: string }
-  if (!covers) {
+  if (woven) all = beside()
+  else if (!covers) {
     all = beside()
     // Where the engine has no poster for the picture (a wide page), it stays and the words go round it.
     if (none(all) && art && !series) {
@@ -574,7 +609,7 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
     }
   }
   if ('missing' in all) return { refused: 'missing', missing: all.missing }
-  if (!all.length) return { refused: covers ? 'unread' : 'room' }
+  if (!all.length) return { refused: woven ? 'woven' : covers ? 'unread' : 'room' }
 
   const laid = all
   return { count: laid.length, at: (index) => write(laid[index], index) }
@@ -602,6 +637,7 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
 
     const names: Record<string, MadePart> = Object.fromEntries(made.filter(([, part]) => (kept as Set<string>).has(part)))
     const texts: TextElement[] = []
+    const over = new Set<string>()
     const add = (part: LayoutText, element: Omit<TextElement, 'id'>) => {
       const id = freeId({ ...source, elements: [...elements, ...texts] }, part)
       names[id] = part
@@ -612,14 +648,17 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
     }
     for (const run of chosen.runs) {
       add(partOf(run, words), frameRun(run, alignOf(run, chosen.runs), c, colours))
+      if (run.over) over.add(texts.at(-1)!.id)
       if (run.back && colours.thinned) overrides[texts.at(-1)!.id] = { opacity: colours.thinned }
     }
     if (chosen.body) add('body', without({ text: words.body, face: body.face, size: body.size, leading: body.leading, frame: chosen.body.frame, anchor: chosen.body.low ? ('end' as const) : undefined }))
 
     const at = chosen.front ? elements.findIndex(({ id }) => id === picture) : elements.length
+    // The picture, where it lies over the type, has some of the title's characters in front of it again.
+    const lifted = texts.filter(({ id }) => over.has(id))
     const next: AxisPage = without({
       ...source,
-      elements: elements.toSpliced(at, 0, ...texts),
+      elements: [...elements.slice(0, at), ...texts.filter(({ id }) => !over.has(id)), ...elements.slice(at, at + 1), ...lifted, ...elements.slice(at + 1)],
       overrides: Object.keys(overrides).length ? overrides : undefined,
       layout: { ...layout, pick: index + 1, made: names },
     })
@@ -633,7 +672,10 @@ const CHART = 'data-chart'
 const isScene = (ink: ArtInk) => ink.n > 0.97 * (ink.r - ink.l) * (ink.b - ink.t)
 
 /** The faces a page needs to be arranged: those of the dense posters only where it is one or has rows. */
-export const generateFaces = (page: AxisPage): FaceName[] => (page.layout?.style === 'dense' || page.elements.some((element) => isGraphic(element) && element.tool === CHART) ? [...new Set([...GENERATE_FACES, ...DENSE_FACES])] : GENERATE_FACES)
+/** Whether a page is arranged from what its picture covers, not only from its colours. */
+export const needsCover = (layout: PageLayout) => layout.style === 'woven'
+
+export const generateFaces = (page: AxisPage): FaceName[] => (page.layout?.style === 'woven' ? [...new Set([...GENERATE_FACES, ...WOVEN_FACES.han, ...WOVEN_FACES.latin])] : page.layout?.style === 'dense' || page.elements.some((element) => isGraphic(element) && element.tool === CHART) ? [...new Set([...GENERATE_FACES, ...DENSE_FACES])] : GENERATE_FACES)
 
 /** A picture known by its box alone. */
 function boxInk({ w, h }: Rect): ArtInk {

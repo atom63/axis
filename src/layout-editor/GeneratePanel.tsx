@@ -11,7 +11,7 @@ import { loadFaces } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
 import { nextPaint } from '../lib/nextPaint'
 import { isGraphic } from './document'
-import { generateFaces, generateLayout, groundOf, readLayoutFrom, type Pixels } from './generate'
+import { generateFaces, generateLayout, groundOf, needsCover, readLayoutFrom, type Pixels } from './generate'
 import type { LayoutEditor } from './useLayoutEditor'
 import { picturePixels } from './usePagePictures'
 
@@ -72,7 +72,9 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
       // Chinese titles break between words.
       await loadPhrases()
       const shown = picture ? latest.current.pictures[picture] : undefined
-      if (shown && pixels.current?.key !== shown.key) pixels.current = { key: shown.key, pixels: await picturePixels(shown) }
+      const cover = needsCover(layout)
+      const key = `${shown?.key}|${cover}`
+      if (shown && pixels.current?.key !== key) pixels.current = { key, pixels: await picturePixels(shown, cover) }
       const now = latest.current
       if (!now.resolved) return
       const source = { ...now.page, layout: now.resolved.layout ?? layout }
