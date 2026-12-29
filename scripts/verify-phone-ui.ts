@@ -269,7 +269,7 @@ try {
   await fingers('touchStart', [grip])
   await fingers('touchMove', [[grip[0], listed.y + listed.height - 6]])
   await page.waitForTimeout(500)
-  const run = await page.locator('.phone-layers').evaluate((list) => list.scrollTop)
+  const run = await page.locator('.phone-layers__viewport').evaluate((list) => list.scrollTop)
   if (run > 40) throw new Error(`the list ran on by ${run} px under a held row`)
   await fingers('touchMove', [grip])
   await fingers('touchEnd', [])

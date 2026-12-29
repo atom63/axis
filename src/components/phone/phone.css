@@ -198,16 +198,17 @@
 }
 
 /* What is on the page, nearest first. */
-.phone-layers {
+.phone-layers__viewport {
+  overscroll-behavior: contain;
+}
+
+.phone-layers__list {
   position: relative;
   display: grid;
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--a63-spacing-tight);
   margin: 0;
-  /* own-scroll: a finger's, whose bar the system lays over the list; the drag of a row scrolls it too. */
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: var(--a63-spacing-group) var(--a63-spacing-item) var(--a63-spacing-group) 0;
   list-style: none;
 }
@@ -222,7 +223,7 @@
   transform: translateY(var(--layer-by, 0));
 }
 
-.phone-layers[data-dragging] .phone-layer:not([data-held]) {
+.phone-layers__list[data-dragging] .phone-layer:not([data-held]) {
   transition: transform var(--motion-ui-fast) var(--motion-ui-ease);
 }
 
@@ -305,9 +306,7 @@
   border-radius: --theme(--radius-xs);
 }
 
-.phone-sheet__scroll {
-  /* own-scroll: a finger's, whose bar the system lays over the sheet. */
-  overflow-y: auto;
+.phone-sheet__scroll > .fit-scroll__viewport {
   overscroll-behavior: contain;
 }
 
