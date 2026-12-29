@@ -2395,7 +2395,8 @@ try {
     })
     const waits = () => page.evaluate(() => (window as unknown as { waits: { says: string; dots: number[]; tint: number }[] }).waits)
     await page.getByRole('region', { name: 'Photo Glyph', exact: true }).locator('.preset-card').first().click()
-    await page.locator('.canvas-wait[data-loading]').waitFor()
+    // From the record: a quick picture is there before a look at the page itself could catch the wait.
+    await page.waitForFunction(() => (window as unknown as { waits: unknown[] }).waits.length > 0)
     const { left, top, right, bottom } = edges((await element('photo-glyph'))!.frame as Frame)
     const [from, to] = [await onScreen(left, top), await onScreen(right, bottom)]
     await settled()
