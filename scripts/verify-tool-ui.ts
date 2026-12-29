@@ -524,8 +524,8 @@ try {
       requestAnimationFrame(tick)
     })()`)
 
-    // Photo Glyph: image + text inputs together, presets render, fill text re-renders. Its stage is
-    // a canvas drawn from the output's draw list, not an SVG image.
+    // Photo Glyph: image + text inputs together, presets render, fill text re-renders. The stage draws its
+    // grid of characters on a canvas from the output's draw list; its other forms are an SVG image.
     await selectOption(page, 'tool', 'photo-glyph')
     await page.waitForTimeout(3000)
     const staleFrames = (await page.evaluate('window.__staleFrames')) as number
@@ -534,18 +534,35 @@ try {
     await page.waitForSelector('.poster-frame canvas', { timeout: 20_000 })
     const sceneOf = () => page.locator('.poster-frame canvas').getAttribute('data-scene')
     const photoPresets = await page.locator('.preset-card').count()
+    const photoGlyph = findTool('photo-glyph')!
     for (let index = 0; index < photoPresets; index += 1) {
-      const before = await sceneOf()
+      const before = await picture(page)
       await page.locator('.preset-card').nth(index).click()
-      if (index > 0) await page.waitForFunction((previous) => document.querySelector('.poster-frame canvas')?.getAttribute('data-scene') !== previous, before, { timeout: 20_000 })
+      if (index > 0) {
+        await page.waitForFunction((previous) => {
+          const shown = document.querySelector('.poster-frame :is(img, canvas)')
+          const now = shown?.getAttribute('src') ?? shown?.getAttribute('data-scene')
+          return Boolean(now) && now !== previous
+        }, before, { timeout: 20_000 })
+      }
+      const kind = (photoGlyph.presets[index].parameters['photo.form'] ?? 'grid') === 'grid' ? 'canvas' : 'img'
+      await page.waitForSelector(`.poster-frame ${kind}`, { timeout: 20_000 })
       // Painted: some pixel differs from the corner (the background).
-      const painted = await page.locator('.poster-frame canvas').evaluate((canvas: HTMLCanvasElement) => {
+      const painted = await page.locator(`.poster-frame ${kind}`).evaluate(async (shown: HTMLCanvasElement | HTMLImageElement) => {
+        let canvas = shown as HTMLCanvasElement
+        if (shown instanceof HTMLImageElement) {
+          await shown.decode()
+          canvas = document.createElement('canvas')
+          canvas.width = shown.naturalWidth
+          canvas.height = shown.naturalHeight
+          canvas.getContext('2d')?.drawImage(shown, 0, 0)
+        }
         const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data
         if (!data || canvas.width < 100) return false
         for (let i = 4; i < data.length; i += 4 * 97) if (Math.abs(data[i] - data[0]) + Math.abs(data[i + 1] - data[1]) + Math.abs(data[i + 2] - data[2]) > 60) return true
         return false
       })
-      if (!painted) throw new Error(`photo-glyph preset ${index} left the stage canvas blank`)
+      if (!painted) throw new Error(`photo-glyph preset ${index} left the stage blank`)
     }
     // Back to a canvas preset for the fill check.
     await page.locator('.preset-card').first().click()
