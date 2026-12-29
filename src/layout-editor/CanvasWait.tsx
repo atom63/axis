@@ -1,3 +1,4 @@
+import { Spinner } from '@atom63/ui-react'
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { Opening } from '../components/Opening'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -17,7 +18,7 @@ interface Box {
 
 interface CanvasWaitProps {
   waits: boolean
-  /** The page plays or a hand is on it: the dots get out of the way. */
+  /** The page plays or a hand is on it: the cover gets out of the way. */
   hurried: boolean
   /** The page is opening, not changing. */
   opening: boolean
@@ -33,86 +34,45 @@ interface CanvasWaitProps {
   view: { zoom: number; x: number; y: number }
   /** The canvas's own size on screen. */
   size: { w: number; h: number }
-  /** The page's colours: dots of the ground cover a picture, dots of the ink stand where there is none. */
-  ground: string
-  ink: string
 }
 
-/** From the middle of a dot to the next in its row, px on screen, whatever the zoom. */
-const STEP = 11
-/** A caption's line, and what it keeps from the page and from the canvas's edge. */
-const LINE = 18
+/** The editor's own dots: from one to the next, and across, px on screen, whatever the zoom. */
+const STEP = 12
+const DOT = 2
+/** How much of an older picture the cover takes away. */
+const COVER = 0.92
+/** The caption's box, about, without and with how many are left, and what it keeps from the edges. */
+const CAPTION = { w: 136, counting: 216, h: 36 }
 const GAP = 12
 
-/** How large a dot is at a place of its box, 0 to 1: slow swells that cross, so the field never repeats to the eye. */
-const swell = (u: number, v: number, seconds: number) =>
-  (Math.sin(u * 7 + v * 4 - seconds * 2.1) + Math.sin(v * 9 - u * 3 - seconds * 1.5 + 1) + Math.sin(Math.hypot(u - 0.5, v - 0.4) * 12 - seconds * 2.6)) / 6 + 0.5
-
-/** A box under its dots: how far they have come, and how far they have gone again, 0 to 1. */
+/** A box under its cover: how far that has come, and how far it has gone again, 0 to 1. */
 interface Covered extends Box {
   come: number
   gone: number
 }
 
-interface Point {
-  x: number
-  y: number
-}
-
-/** Dots of one colour in this many sizes, side by side: a picture is stamped much faster than a circle is drawn. */
-const SIZES = 48
-const CELL = 16
-const LARGEST = STEP * 0.52
-function dotSheet(color: string, scale: number) {
-  const sheet = document.createElement('canvas')
-  sheet.width = CELL * SIZES * scale
-  sheet.height = CELL * scale
-  const pen = sheet.getContext('2d')!
-  pen.scale(scale, scale)
-  pen.fillStyle = color
-  for (let n = 0; n < SIZES; n++) {
-    pen.beginPath()
-    pen.arc(CELL * (n + 0.5), CELL / 2, ((n + 1) / SIZES) * LARGEST, 0, Math.PI * 2)
-    pen.fill()
-  }
-  return sheet
-}
-
-/** Draws the dots over a box, whose top left corner is the pen's origin; `from` and `to` bound what is in sight. */
-function drawDots(pen: CanvasRenderingContext2D, sheet: HTMLCanvasElement, w: number, h: number, from: Point, to: Point, seconds: number, { drawn, come, gone }: Covered) {
-  const { at } = MOTION.wait.ease
-  const span = Math.hypot(w, h)
-  const row = STEP / 2
-  const cell = sheet.height
-  for (let j = Math.floor(Math.max(0, from.y) / row); j * row < Math.min(h, to.y) + STEP; j++) {
-    for (let i = Math.floor(Math.max(0, from.x) / STEP); i * STEP < Math.min(w, to.x) + STEP; i++) {
-      const [x, y] = [i * STEP + (j % 2 ? STEP / 2 : 0), j * row]
-      const [u, v] = [x / span, y / span]
-      const size = swell(u, v, seconds)
-      // They come and go from the top left corner on.
-      const there = at(come * 1.5 - (u + v) * 0.35) * (1 - at(gone * 1.7 - (u + v) * 0.5))
-      const r = STEP * (drawn ? 0.14 + 0.36 * size : 0.03 + 0.4 * size ** 1.6) * there
-      const n = Math.min(SIZES, Math.round((r / LARGEST) * SIZES))
-      if (n > 0) pen.drawImage(sheet, (n - 1) * cell, 0, cell, cell, x - CELL / 2, y - CELL / 2, CELL, CELL)
-    }
-  }
+/** How bright a dot is, 0 to 1: a band of light that goes over the canvas from the top left. */
+const light = (x: number, y: number, seconds: number) => {
+  const at = ((x + y * 0.6) / 420 - seconds / MOTION.wait.sweep) % 1
+  return 0.22 + 0.78 * Math.max(0, 1 - Math.abs((at < 0 ? at + 1 : at) - 0.5) * 4) ** 2
 }
 
 /**
- * Says that the canvas is still drawing, and over what: the picture breaks up into the dots of a print, and the new
- * one comes up between them. A short wait is never shown, so that a slider being dragged does not make it flicker.
+ * Says that the canvas is still drawing, and over what: the editor's own surface lies there, in the editor's colours,
+ * with its grid of dots, upright and all of one size, and a caption. None of it follows the page, its palette or its
+ * turn, so that it is never taken for a picture a tool has made. A short wait is never shown, so that a slider being
+ * dragged does not make it flicker.
  */
-export function CanvasWait({ waits, hurried, page, view, size, ground, ink, opening, arranging, blank, left, boxes }: CanvasWaitProps) {
+export function CanvasWait({ waits, hurried, page, view, size, opening, arranging, blank, left, boxes }: CanvasWaitProps) {
   const { t } = useI18n()
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   const canvas = useRef<HTMLCanvasElement>(null)
   const [shown, setShown] = useState(false)
   const covered = useRef(new Map<string, Covered>())
   const seconds = useRef(0)
-  /** When the dots were last drawn, and what of: dots that stand still are drawn once. */
+  /** When the cover was last drawn, and what of: one that stands still is drawn once. */
   const drawnAt = useRef(0)
   const drawnOf = useRef('')
-  const sheets = useRef(new Map<string, HTMLCanvasElement>())
 
   useEffect(() => {
     if (!waits) return
@@ -120,7 +80,7 @@ export function CanvasWait({ waits, hurried, page, view, size, ground, ink, open
     return () => window.clearTimeout(timer)
   }, [waits])
 
-  /** Each box comes under its dots, and out of them, by itself. */
+  /** Each box comes under its cover, and out of it, by itself. */
   const move = useEffectEvent((passed: number) => {
     const all = covered.current
     if (waits) {
@@ -145,19 +105,22 @@ export function CanvasWait({ waits, hurried, page, view, size, ground, ink, open
   const draw = useEffectEvent((time: number, passed: number) => {
     if (!move(passed)) return setShown(false)
     const all = [...covered.current.values()]
+    const node = canvas.current
+    if (!node) return
+    // The editor's colours, which follow its theme: its surface is the border's colour here, its dots the text's.
+    const { color, borderTopColor: surface } = getComputedStyle(node)
     if (still) {
-      const what = JSON.stringify([all, view, size, ground, ink, window.devicePixelRatio])
+      const what = JSON.stringify([all, view, size, color, surface, window.devicePixelRatio])
       if (what === drawnOf.current) return
       drawnOf.current = what
     } else {
       seconds.current += passed
-      // The swell is slow: only dots that come or go need every frame.
+      // The light is slow: only a cover that comes or goes needs every frame.
       if (all.every((box) => box.come === 1 && box.gone === 0) && time - drawnAt.current < 30) return
       drawnAt.current = time
     }
-    const node = canvas.current
-    const pen = node?.getContext('2d')
-    if (!node || !pen) return
+    const pen = node.getContext('2d')
+    if (!pen) return
     const scale = Math.min(2, window.devicePixelRatio || 1)
     const [w, h] = [Math.round(size.w * scale), Math.round(size.h * scale)]
     if (node.width !== w) node.width = w
@@ -173,26 +136,34 @@ export function CanvasWait({ waits, hurried, page, view, size, ground, ink, open
     pen.rect(x0, y0, x1 - x0, y1 - y0)
     pen.clip()
     for (const box of all) {
-      const { rect, rotate, drawn } = box
+      const { rect, rotate, drawn, come, gone } = box
+      const { at } = MOTION.wait.ease
+      const there = at(come) * (1 - at(gone))
+      const [w, h] = [rect.w * zoom, rect.h * zoom]
+      const [cx, cy] = [(rect.x - view.x) * zoom + w / 2, (rect.y - view.y) * zoom + h / 2]
       pen.save()
-      const [bw, bh] = [rect.w * zoom, rect.h * zoom]
-      pen.translate((rect.x - view.x) * zoom + bw / 2, (rect.y - view.y) * zoom + bh / 2)
+      pen.translate(cx, cy)
       pen.rotate((rotate * Math.PI) / 180)
-      pen.translate(-bw / 2, -bh / 2)
-      // What is in sight, as the box sees it.
-      const into = pen.getTransform().inverse()
-      const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => into.transformPoint({ x: x * scale, y: y * scale }))
-      const [xs, ys] = [corners.map(({ x }) => x), corners.map(({ y }) => y)]
       pen.beginPath()
-      pen.rect(0, 0, bw, bh)
+      pen.rect(-w / 2, -h / 2, w, h)
       pen.clip()
-      const color = drawn ? ground : ink
-      const key = `${color} ${scale}`
-      const sheet = sheets.current.get(key) ?? dotSheet(color, scale)
-      // Colours tried out one after the other are not all kept.
-      if (sheets.current.size > 8) sheets.current.clear()
-      sheets.current.set(key, sheet)
-      drawDots(pen, sheet, bw, bh, { x: Math.min(...xs), y: Math.min(...ys) }, { x: Math.max(...xs), y: Math.max(...ys) }, seconds.current, box)
+      // Upright again: the dots are the editor's, whichever way the picture is turned.
+      pen.rotate((-rotate * Math.PI) / 180)
+      pen.translate(-cx, -cy)
+      const reach = rotate ? Math.hypot(w, h) / 2 : 0
+      const [left, top] = [Math.max(x0, cx - (reach || w / 2)), Math.max(y0, cy - (reach || h / 2))]
+      const [right, bottom] = [Math.min(x1, cx + (reach || w / 2)), Math.min(y1, cy + (reach || h / 2))]
+      pen.globalAlpha = there * (drawn ? COVER : 1)
+      pen.fillStyle = surface
+      pen.fillRect(left, top, right - left, bottom - top)
+      pen.fillStyle = color
+      // The dots go first: on the new picture alone they would look like part of it.
+      for (let y = Math.ceil(top / STEP) * STEP; gone === 0 && y < bottom; y += STEP) {
+        for (let x = Math.ceil(left / STEP) * STEP; x < right; x += STEP) {
+          pen.globalAlpha = there * (still ? 0.4 : light(x, y, seconds.current))
+          pen.fillRect(x - DOT / 2, y - DOT / 2, DOT, DOT)
+        }
+      }
       pen.restore()
     }
     pen.restore()
@@ -208,7 +179,7 @@ export function CanvasWait({ waits, hurried, page, view, size, ground, ink, open
     let frame = 0
     const run = () => {
       const time = performance.now()
-      // A frame that took long does not make the dots jump.
+      // A frame that took long does not make the light jump.
       draw(time, Math.min(0.1, (time - last) / 1000))
       last = time
       frame = requestAnimationFrame(run)
@@ -219,16 +190,24 @@ export function CanvasWait({ waits, hurried, page, view, size, ground, ink, open
 
   // The engine holds the page up, timers too: that it is at work has to be said before it begins.
   if (!shown && !(waits && arranging)) return null
-  // Under the page's corner, or on the page where there is no room below it.
-  const foot = (page.height - view.y) * view.zoom + GAP
-  const over = foot + LINE + GAP / 2 > size.h
-  const at = { '--at-x': `${Math.max(GAP, -view.x * view.zoom)}px`, '--at-y': `${over ? size.h - LINE - GAP * 2 : foot}px` }
+  // In the middle of what most is in sight of; under the page's corner where that is too small.
+  const sights = (boxes.length ? boxes.map(({ rect }) => rect) : [{ x: 0, y: 0, w: page.width, h: page.height }]).map(({ x, y, w, h }) => {
+    const [x0, y0] = [Math.max(0, (Math.max(0, x) - view.x) * view.zoom), Math.max(0, (Math.max(0, y) - view.y) * view.zoom)]
+    const [x1, y1] = [Math.min(size.w, (Math.min(page.width, x + w) - view.x) * view.zoom), Math.min(size.h, (Math.min(page.height, y + h) - view.y) * view.zoom)]
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) }
+  })
+  const sight = sights.reduce((one, other) => (other.w * other.h > one.w * one.h ? other : one))
+  const wide = left > 1 ? CAPTION.counting : CAPTION.w
+  const roomy = sight.w > wide + GAP * 2 && sight.h > CAPTION.h + GAP * 2
+  const within = (at: number, most: number) => Math.max(GAP, Math.min(at, most - GAP))
+  const at = roomy ? { '--at-x': `${sight.x}px`, '--at-y': `${sight.y}px` } : { '--at-x': `${within(-view.x * view.zoom, size.w - wide)}px`, '--at-y': `${within((page.height - view.y) * view.zoom + GAP, size.h - CAPTION.h)}px` }
   return (
     <div className="canvas-wait" data-loading={waits || undefined} data-arranging={arranging || undefined}>
       <canvas ref={canvas} className="canvas-wait__dots" aria-hidden />
       {waits ? (
-        // eslint-disable-next-line atom63/no-inline-style -- where the page's corner is on screen, as custom properties
-        <div className="canvas-wait__label" data-over={over || undefined} style={at as CSSProperties}>
+        // eslint-disable-next-line atom63/no-inline-style -- where what waits is on screen, as custom properties
+        <div className="canvas-wait__label" data-middle={roomy || undefined} style={at as CSSProperties}>
+          <Spinner aria-hidden />
           <Opening label={opening ? undefined : t(arranging ? 'page.generate.busy' : 'page.rendering')} note={left > 1 ? t('page.waiting.left', { count: left }) : undefined} />
         </div>
       ) : null}

@@ -55,11 +55,11 @@ export const MOTION = {
    */
   canvas: { ease: EASE_OUT, shape: 1.1, spread: 0.45, lift: 0.4 },
   /**
-   * The dots over what the canvas is still drawing. `after` is how long a wait lasts before it shows, `come` and `gone`
-   * how long the dots take to cover the picture and to leave the new one, and `back` how fast they return to a wait
-   * that starts again as they leave. `swell` is one breath of the dots on a small picture.
+   * The editor's surface over what the canvas is still drawing. `after` is how long a wait lasts before it shows,
+   * `come` and `gone` how long it takes to cover the picture and to leave the new one, and `back` how fast it returns
+   * to a wait that starts again as it leaves. `sweep` is one pass of the light over its dots.
    */
-  wait: { ease: EASE_IN_OUT, after: 0.28, come: 0.9, gone: 0.8, back: 0.25, swell: 1.4 },
+  wait: { ease: EASE_IN_OUT, after: 0.4, come: 0.5, gone: 0.35, back: 0.2, sweep: 1.8 },
   /**
    * The agent at work. `sweep` is the one thing that repeats, the light over the line that says what it does,
    * at the conversation and in the list of posters;
@@ -76,8 +76,7 @@ export function motionCssVariables(): Record<string, string> {
     '--motion-ui-ease': MOTION.ui.ease.css,
     '--motion-ui-fast': `${MOTION.ui.fast * 1000}ms`,
     '--motion-ui-panel': `${MOTION.ui.panel * 1000}ms`,
-    '--motion-wait-ease': MOTION.wait.ease.css,
-    '--motion-wait-swell': `${MOTION.wait.swell * 1000}ms`,
+    '--motion-wait-sweep': `${MOTION.wait.sweep * 1000}ms`,
     '--motion-agent-sweep': `${MOTION.agent.sweep * 1000}ms`,
     '--motion-agent-board': `${MOTION.agent.board * 1000}ms`,
     '--motion-agent-light': `${MOTION.agent.light * 1000}ms`,
