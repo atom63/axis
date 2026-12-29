@@ -521,14 +521,21 @@ export const zhTools: ToolTexts = {
     },
     "photo-glyph": {
       "name": "照片字形",
-      "description": "先从照片里抠出主体，再用汉字或一句话把剪影（或剪影外的底）填满，可以直接取照片的颜色。",
+      "description": "先从照片里抠出主体，再用字把它画出来：小字填满剪影或外面的底，几个大字撑成主体的形状，字带绕着它转，或者拆成大小不一的方块字。",
       "inputs": {
         "fill": "填充字 / 句子",
         "subject": "主体图片"
       },
       "params": {
-        "palette.preset": {
-          "hint": "整套配色；Atom63 预设会同时换成 DS 字体。"
+        "photo.form": {
+          "label": "排法",
+          "hint": "字怎么变成照片：小字填满剪影，几个大字撑成主体，字带绕着主体转，或大小不一的方块字。",
+          "options": {
+            "grid": "填满",
+            "shape": "撑满",
+            "wrap": "缠绕",
+            "mosaic": "大小字"
+          }
         },
         "photo.detail": {
           "label": "细节",
@@ -563,6 +570,73 @@ export const zhTools: ToolTexts = {
             "palette": "配色",
             "photo": "照片色"
           }
+        },
+        "shape.rows": {
+          "label": "几行",
+          "hint": "主体从上到下分成几行字。"
+        },
+        "shape.uneven": {
+          "label": "高矮差别",
+          "hint": "0 每行一样高，1 有的很高有的很扁。"
+        },
+        "shape.wave": {
+          "label": "起伏",
+          "hint": "高矮从上往下流动，走完一轮正好接上。"
+        },
+        "shape.gap": {
+          "label": "行距",
+          "hint": "行与行、字与字之间留多少。"
+        },
+        "shape.colour": {
+          "label": "字里是",
+          "hint": "字里透出照片，或者用配色。",
+          "options": {
+            "photo": "照片",
+            "palette": "配色"
+          }
+        },
+        "wrap.turn": {
+          "label": "转动",
+          "hint": "字带绕着主体转，走完一轮正好接上。"
+        },
+        "wrap.bands": {
+          "label": "几圈",
+          "hint": "从上到下绕几圈。"
+        },
+        "wrap.height": {
+          "label": "带高",
+          "hint": "字带占它那一格的多少。"
+        },
+        "wrap.lean": {
+          "label": "倾斜",
+          "hint": "整圈往一边歪多少。"
+        },
+        "wrap.solid": {
+          "label": "带子",
+          "hint": "字印在色带上，或者只有字。",
+          "options": {
+            "band": "色带",
+            "type": "只有字"
+          }
+        },
+        "mosaic.detail": {
+          "label": "细节",
+          "hint": "照片变化多大的地方才拆成更小的字。多 = 更像照片，少 = 大字更多。"
+        },
+        "mosaic.least": {
+          "label": "拆几次",
+          "hint": "一个大字最多一分为四几次。"
+        },
+        "mosaic.size": {
+          "label": "主体大小",
+          "hint": "主体占画面多大，超过 1 就出血。"
+        },
+        "mosaic.contrast": {
+          "label": "深浅",
+          "hint": "字和它的格子颜色差多少。"
+        },
+        "palette.preset": {
+          "hint": "整套配色；Atom63 预设会同时换成 DS 字体。"
         }
       },
       "presets": {
@@ -570,18 +644,31 @@ export const zhTools: ToolTexts = {
         "chair-sentence": "椅子 · 一句话",
         "pendant-ground": "吊灯 · 负形",
         "lantern-tone": "灯笼 · 照片色",
-        "layout-lamp-wrap": "版式 · 台灯"
+        "layout-lamp-wrap": "版式 · 台灯",
+        "shape-pepper": "撑满 · 辣",
+        "wrap-soda": "缠绕 · 汽水",
+        "mosaic-banana": "大小字 · 香蕉",
+        "shape-soda": "撑满 · 汽水",
+        "wrap-dancer": "缠绕 · 舞者",
+        "mosaic-robot": "大小字 · 机器人"
       }
     },
     "photo-slice": {
       "name": "切片位移",
-      "description": "把照片切成条、环或方格，主体中心保持不动，越往外切片滑得越远，方格成对互换位置。",
+      "description": "把照片里的主体切开：切成条、环或方格错位，切成厚片一层层拉开，撕成彩色纸条，或者切成一圈圈转盘。",
       "inputs": {
         "subject": "主体图片"
       },
       "params": {
-        "palette.preset": {
-          "hint": "底色和标注颜色。"
+        "slice.form": {
+          "label": "切成",
+          "hint": "主体怎么被切：平移的切片、拉开的厚片、撕开的纸，或转开的圆盘。",
+          "options": {
+            "strips": "切片",
+            "slabs": "切开",
+            "torn": "撕开",
+            "discs": "转盘"
+          }
         },
         "slice.cut": {
           "label": "切法",
@@ -613,6 +700,78 @@ export const zhTools: ToolTexts = {
             "echo": "色块回声",
             "photo": "整张照片"
           }
+        },
+        "slabs.open": {
+          "label": "拉开",
+          "hint": "0 是完整的主体，1 是一片片拉开。"
+        },
+        "slabs.count": {
+          "label": "几片",
+          "hint": "主体切成几片。"
+        },
+        "slabs.tilt": {
+          "label": "俯视",
+          "hint": "从多高的地方往下看，越高切面露得越多。"
+        },
+        "slabs.slide": {
+          "label": "错开",
+          "hint": "每片往旁边错开多少。"
+        },
+        "slabs.core": {
+          "label": "切面",
+          "hint": "切面画成一圈圈的芯、一块纯色，或者主体自己的颜色。",
+          "options": {
+            "rings": "年轮",
+            "flat": "纯色",
+            "photo": "主体色"
+          }
+        },
+        "torn.shift": {
+          "label": "错开",
+          "hint": "每一条往旁边错开多远。0 是对齐的一张。"
+        },
+        "torn.count": {
+          "label": "几条",
+          "hint": "撕成几条。"
+        },
+        "torn.size": {
+          "label": "主体大小",
+          "hint": "主体占画面多大，超过 1 就出血。"
+        },
+        "torn.zoom": {
+          "label": "大小不一",
+          "hint": "每条里的主体放大得不一样多。"
+        },
+        "torn.slope": {
+          "label": "撕的角度",
+          "hint": "撕口斜多少。"
+        },
+        "torn.edge": {
+          "label": "白边",
+          "hint": "撕口露出的白色纸芯有多宽。"
+        },
+        "discs.turn": {
+          "label": "转动",
+          "hint": "每一圈转开多少。0 是完整的画面。"
+        },
+        "discs.count": {
+          "label": "几圈",
+          "hint": "切成几圈。"
+        },
+        "discs.size": {
+          "label": "主体大小",
+          "hint": "主体占画面多大，超过 1 就出血。"
+        },
+        "discs.colours": {
+          "label": "底色数",
+          "hint": "圈与圈之间换几种底色。1 是同一种。"
+        },
+        "discs.lift": {
+          "label": "投影",
+          "hint": "每一圈浮起来多高。"
+        },
+        "palette.preset": {
+          "hint": "底色和标注颜色。"
         }
       },
       "presets": {
@@ -621,19 +780,32 @@ export const zhTools: ToolTexts = {
         "pendant-rings": "吊灯 · 同心环",
         "lantern-photo": "灯笼 · 整张照片",
         "lamp-grid": "台灯 · 网格互换",
-        "lantern-grid": "灯笼 · 整张照片网格"
+        "lantern-grid": "灯笼 · 整张照片网格",
+        "slabs-pepper": "切开 · 红椒",
+        "torn-boombox": "撕开 · 收录机",
+        "discs-pineapple": "转盘 · 菠萝",
+        "slabs-robot": "切开 · 机器人",
+        "torn-dancer": "撕开 · 舞者",
+        "discs-tulip": "转盘 · 郁金香"
       }
     },
     "contour": {
       "name": "等高线",
-      "description": "把照片里的主体（或几个字）堆成一座山，画成带海拔的等高线，也可以把一个字刻进山里当湖。",
+      "description": "把照片里的主体（或几个字）堆成一座山：画成带海拔的等高线，变成往外扩散的色带，叠成卡纸模型，或者一排排山脊。",
       "inputs": {
         "subject": "主体图片",
         "peaks": "山字"
       },
       "params": {
-        "palette.preset": {
-          "hint": "整套配色，含底色、线色和强调色。"
+        "contour.form": {
+          "label": "画成",
+          "hint": "线条围着主体变成什么：地形图、一圈圈色带、叠起来的卡纸模型，或一排排山脊。",
+          "options": {
+            "map": "地形图",
+            "echo": "回声",
+            "stack": "叠板",
+            "ridges": "山脊"
+          }
         },
         "contour.source": {
           "label": "山从哪来",
@@ -665,6 +837,78 @@ export const zhTools: ToolTexts = {
             "bands": "分层设色",
             "paper": "纸雕"
           }
+        },
+        "echo.flow": {
+          "label": "往外流",
+          "hint": "色带从主体往外推，走完一轮正好接上。"
+        },
+        "echo.size": {
+          "label": "主体大小",
+          "hint": "主体占画面多大。"
+        },
+        "echo.width": {
+          "label": "带宽",
+          "hint": "贴着主体的第一条色带有多宽。"
+        },
+        "echo.grow": {
+          "label": "越外越宽",
+          "hint": "色带往外走时变宽多少。0 是一样宽。"
+        },
+        "echo.drift": {
+          "label": "往下沉",
+          "hint": "外面的色带往一边挪，像往里看一条隧道。"
+        },
+        "echo.colours": {
+          "label": "色带颜色",
+          "hint": "颜色取自照片里的主体、配色，或者两边都要。",
+          "options": {
+            "photo": "照片色",
+            "palette": "配色",
+            "both": "都要"
+          }
+        },
+        "stack.rise": {
+          "label": "高度",
+          "hint": "每一层有多厚。0 是平的一张。"
+        },
+        "stack.layers": {
+          "label": "层数",
+          "hint": "从地面到山顶一共几层。"
+        },
+        "stack.tilt": {
+          "label": "躺下",
+          "hint": "模型往后躺多少，躺得越多越像从旁边看。"
+        },
+        "stack.spread": {
+          "label": "山脚",
+          "hint": "主体外面的山坡铺多远。"
+        },
+        "stack.relief": {
+          "label": "起伏",
+          "hint": "山坡有多不规则。"
+        },
+        "ridges.rise": {
+          "label": "高度",
+          "hint": "主体隆起多高。0 是一排平线。"
+        },
+        "ridges.count": {
+          "label": "几排",
+          "hint": "从上到下几排。"
+        },
+        "ridges.weight": {
+          "label": "粗细",
+          "hint": "线占一排的多少。"
+        },
+        "ridges.size": {
+          "label": "主体大小",
+          "hint": "主体占画面多大。"
+        },
+        "ridges.relief": {
+          "label": "起伏",
+          "hint": "照片的明暗和地面的不平，各占多少起伏。"
+        },
+        "palette.preset": {
+          "hint": "整套配色，含底色、线色和强调色。"
         }
       },
       "presets": {
@@ -674,7 +918,13 @@ export const zhTools: ToolTexts = {
         "glyph-range": "山字 · 夜",
         "pendant-ripple": "吊灯 · 波纹",
         "lantern-ripple-paper": "灯笼 · 波纹纸雕",
-        "layout-contour-song": "版式 · 等高宋体"
+        "layout-contour-song": "版式 · 等高宋体",
+        "echo-monstera": "回声 · 龟背竹",
+        "stack-lamp": "叠板 · 台灯",
+        "ridges-pepper": "山脊 · 红椒",
+        "echo-camera": "回声 · 相机",
+        "stack-pepper": "叠板 · 红椒",
+        "ridges-robot": "山脊 · 机器人"
       }
     },
     "sign-wall": {

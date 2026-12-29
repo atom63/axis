@@ -5,8 +5,12 @@ import { loadSampleImages, SAMPLE_IMAGES } from '../image/store'
 import { placeSubject, type Placement } from '../image-stretch/engine'
 import { resolveSubject } from '../mask'
 import { PALETTE_PARAMETER } from '../request'
-import type { ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
+import type { ToolDefinition, ToolLoop, ToolOutput, ToolRunRequest } from '../types'
+import * as discs from './discs'
 import { computeGrid, computeSlices, type GridLayout, type Slice, type SliceCut } from './engine'
+import { FORM } from './form'
+import * as slabs from './slabs'
+import * as torn from './torn'
 
 const CUTS: SliceCut[] = ['rows', 'cols', 'rings', 'grid']
 const GROUNDS = ['cutout', 'echo', 'photo'] as const
@@ -226,22 +230,41 @@ ${post.overlay}
   }
 }
 
+const LOOP: ToolLoop = { parameterId: 'slice.shift', to: 0 }
+const FORMS = { slabs, torn, discs }
+
+function run(request: ToolRunRequest): ToolOutput {
+  const subject = resolveSubject(request.inputs, 'subject')
+  const form = FORMS[request.parameters[FORM] as keyof typeof FORMS]
+  return form && subject ? form.draw(request, subject) : render(request)
+}
+
 export const photoSliceTool: ToolDefinition = {
   id: 'photo-slice',
   name: '切片位移 Slice Shift',
-  description: '把照片切成条、环或方格，主体中心保持不动，越往外切片滑得越远，方格成对互换位置。',
-  engineVersion: 'photo-slice@1',
+  description: '把照片里的主体切开：切成条、环或方格错位，切成厚片一层层拉开，撕成彩色纸条，或者切成一圈圈转盘。',
+  engineVersion: 'photo-slice@2',
   canvas: { width: 1600, height: 2000, marginRatio: 0.07 },
-  captionFor: (request) => captionShown(request.inputs),
+  captionFor: ({ inputs, parameters }) => captionShown(inputs) && !(String(parameters[FORM]) in FORMS),
   // 16:9 stays closed: the photo ground covers the frame, and a landscape cover cuts the subject off.
   ratios: ['4:5', '3:4', '1:1', '9:16'],
   async prepare(loadAsset) {
     await loadSampleImages(loadAsset)
   },
-  inputs: [{ id: 'subject', kind: 'image', label: '主体图片 Subject', defaultValue: SAMPLE_IMAGES[0].key }, CAPTION_INPUT],
+  inputs: [{ id: 'subject', kind: 'image', label: '主体图片 Subject', defaultValue: SAMPLE_IMAGES[0].key }, { ...CAPTION_INPUT, form: 'strips' }],
   parameters: [
     {
+      id: FORM,
+      hint: '主体怎么被切：平移的切片、拉开的厚片、撕开的纸，或转开的圆盘。',
+      kind: 'select',
+      label: '切成 Form',
+      options: ['strips', ...Object.keys(FORMS)],
+      optionLabels: { strips: '切片 Strips', slabs: '切开 Slabs', torn: '撕开 Torn', discs: '转盘 Wheels' },
+      defaultValue: 'strips',
+    },
+    {
       id: 'slice.cut',
+      form: 'strips',
       hint: '切成横条、竖条、围着主体的同心环，或方格网格（成对互换位置）。',
       kind: 'select',
       label: '切法 Cut',
@@ -249,11 +272,12 @@ export const photoSliceTool: ToolDefinition = {
       optionLabels: { rows: '横条 Rows', cols: '竖条 Columns', rings: '同心环 Rings', grid: '网格 Grid' },
       defaultValue: 'rows',
     },
-    { id: 'slice.count', hint: '切片数量（网格是每行几格）；这是唯一会重新洗牌切法的参数。', kind: 'range', label: '切片数 Slices', min: 4, max: 48, step: 1, defaultValue: 18 },
-    { id: 'slice.shift', hint: '每片错开多远；网格是换多少对、换多远。0 是原图，1 是最大位移。', kind: 'range', label: '位移 Shift', min: 0, max: 1, step: 0.05, defaultValue: 0.6 },
-    { id: 'slice.protect', hint: '主体中心保持不动的比例，让主体还认得出来。', kind: 'range', label: '中心保护 Protect', min: 0, max: 0.9, step: 0.05, defaultValue: 0.35 },
+    { id: 'slice.count', form: 'strips', hint: '切片数量（网格是每行几格）；这是唯一会重新洗牌切法的参数。', kind: 'range', label: '切片数 Slices', min: 4, max: 48, step: 1, defaultValue: 18 },
+    { id: 'slice.shift', form: 'strips', hint: '每片错开多远；网格是换多少对、换多远。0 是原图，1 是最大位移。', kind: 'range', label: '位移 Shift', min: 0, max: 1, step: 0.05, defaultValue: 0.6 },
+    { id: 'slice.protect', form: 'strips', hint: '主体中心保持不动的比例，让主体还认得出来。', kind: 'range', label: '中心保护 Protect', min: 0, max: 0.9, step: 0.05, defaultValue: 0.35 },
     {
       id: 'slice.ground',
+      form: 'strips',
       hint: '切片背后放什么：纯底抠图、色块回声，或整张照片。',
       kind: 'select',
       label: '画面 Ground',
@@ -261,6 +285,9 @@ export const photoSliceTool: ToolDefinition = {
       optionLabels: { cutout: '抠图 Cut-out', echo: '色块回声 Echo', photo: '整张照片 Full photo' },
       defaultValue: 'cutout',
     },
+    ...slabs.PARAMETERS,
+    ...torn.PARAMETERS,
+    ...discs.PARAMETERS,
     {
       id: PALETTE_PARAMETER,
       hint: '底色和标注颜色。',
@@ -309,9 +336,11 @@ export const photoSliceTool: ToolDefinition = {
       inputs: { subject: 'sample:lantern' },
       parameters: { 'slice.cut': 'grid', 'slice.count': 14, 'slice.shift': 0.6, 'slice.protect': 0.4, 'slice.ground': 'photo', 'palette.preset': 'night-brass' },
     },
+    ...[0, 1].flatMap((i) => Object.values(FORMS).map(({ PRESETS }) => PRESETS[i])),
   ],
-  loopDefault: { parameterId: 'slice.shift', to: 0 },
-  run: render,
+  loopDefault: LOOP,
+  forms: { parameter: FORM, loops: { strips: LOOP, slabs: slabs.LOOP, torn: torn.LOOP, discs: discs.LOOP } },
+  run,
   summarize: (stats) => [
     { label: 'moved', value: `${stats.moved ?? 0} / ${stats.slices ?? 0}` },
     { label: 'max shift', value: String(Math.round(stats.maxOffset ?? 0)) },

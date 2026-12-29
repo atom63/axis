@@ -35,8 +35,8 @@ export function piece(from: Rect, to: Rect) {
   return `<svg x="${fmt(to.x)}" y="${fmt(to.y)}" width="${fmt(to.w)}" height="${fmt(to.h)}" viewBox="${fmt(from.x)} ${fmt(from.y)} ${fmt(from.w)} ${fmt(from.h)}" preserveAspectRatio="none"><use href="#is-cut" /></svg>`
 }
 
-export function page({ canvas, palette }: ToolRunRequest, defs: string, body: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="0 0 ${canvas.width} ${canvas.height}" role="img" aria-label="Image stretch">
+export function page({ canvas, palette }: ToolRunRequest, defs: string, body: string, label = 'Image stretch') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="0 0 ${canvas.width} ${canvas.height}" role="img" aria-label="${label}">
 <defs>
 ${defs}
 </defs>

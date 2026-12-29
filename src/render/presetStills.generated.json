@@ -29,7 +29,13 @@
     "lamp-tone": "c92a889171",
     "chair-sentence": "8ff922fa19",
     "pendant-ground": "9f8f765e2c",
-    "lantern-tone": "dfae6f7b03"
+    "lantern-tone": "dfae6f7b03",
+    "shape-pepper": "715d681ce6",
+    "wrap-soda": "ee529ccf8e",
+    "mosaic-banana": "acbaa267a3",
+    "shape-soda": "c40cca917f",
+    "wrap-dancer": "93e5141d92",
+    "mosaic-robot": "c328368dfb"
   },
   "photo-slice": {
     "lamp-rows": "46e65f3bc0",
@@ -37,7 +43,13 @@
     "pendant-rings": "6fdbe65de7",
     "lantern-photo": "63ef92e9bf",
     "lamp-grid": "2b3303320f",
-    "lantern-grid": "72e4069284"
+    "lantern-grid": "72e4069284",
+    "slabs-pepper": "e52874f6ff",
+    "torn-boombox": "c8184ccf55",
+    "discs-pineapple": "3c12116d36",
+    "slabs-robot": "525386c592",
+    "torn-dancer": "573a79904a",
+    "discs-tulip": "1afe0754de"
   },
   "contour": {
     "lamp-carve": "b9c3403893",
@@ -45,7 +57,13 @@
     "side-table-paper": "12309c6795",
     "glyph-range": "7571c4f0dc",
     "pendant-ripple": "391b9bdf06",
-    "lantern-ripple-paper": "7f1c838842"
+    "lantern-ripple-paper": "7f1c838842",
+    "echo-monstera": "6f6c6fb3d6",
+    "stack-lamp": "a296eec203",
+    "ridges-pepper": "e3b86187ee",
+    "echo-camera": "11c3f31c8b",
+    "stack-pepper": "b39e006384",
+    "ridges-robot": "48d6ee215b"
   },
   "sign-wall": {
     "lamp-split": "68c9b586f0",

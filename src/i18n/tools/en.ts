@@ -521,14 +521,21 @@ export const enTools: ToolTexts = {
     },
     "photo-glyph": {
       "name": "Photo Glyph",
-      "description": "Cut the subject out of a photo, then fill its silhouette (or the ground around it) with characters or a sentence, optionally in the photo’s own colours.",
+      "description": "Cut the subject out of a photo and draw it in type: small characters filling its silhouette or the ground, a few big ones stretched to its shape, bands of words wound round it, or a mosaic of characters in every size.",
       "inputs": {
         "fill": "Fill",
         "subject": "Subject"
       },
       "params": {
-        "palette.preset": {
-          "hint": "The whole colour set. Atom63 presets also switch to the DS typeface."
+        "photo.form": {
+          "label": "Form",
+          "hint": "How the type becomes the photo: small characters fill the silhouette, a few big ones stretch to it, bands wind round it, or squares of every size.",
+          "options": {
+            "grid": "Fill",
+            "shape": "Stretch",
+            "wrap": "Wrap",
+            "mosaic": "Mosaic"
+          }
         },
         "photo.detail": {
           "label": "Detail",
@@ -563,6 +570,73 @@ export const enTools: ToolTexts = {
             "palette": "Palette",
             "photo": "Photo"
           }
+        },
+        "shape.rows": {
+          "label": "Rows",
+          "hint": "How many rows of type the subject is divided into."
+        },
+        "shape.uneven": {
+          "label": "Uneven",
+          "hint": "0 makes every row the same height, 1 makes some tall and some flat."
+        },
+        "shape.wave": {
+          "label": "Wave",
+          "hint": "The heights flow from top to bottom. One full round joins up with the start."
+        },
+        "shape.gap": {
+          "label": "Gap",
+          "hint": "How much is left between rows and between characters."
+        },
+        "shape.colour": {
+          "label": "Inside",
+          "hint": "The type shows the photo, or takes the palette.",
+          "options": {
+            "photo": "Photo",
+            "palette": "Palette"
+          }
+        },
+        "wrap.turn": {
+          "label": "Turn",
+          "hint": "Turns the bands round the subject. One full round joins up with the start."
+        },
+        "wrap.bands": {
+          "label": "Bands",
+          "hint": "How many bands from top to bottom."
+        },
+        "wrap.height": {
+          "label": "Height",
+          "hint": "How much of its space a band takes."
+        },
+        "wrap.lean": {
+          "label": "Lean",
+          "hint": "How far the bands lean to one side."
+        },
+        "wrap.solid": {
+          "label": "Band",
+          "hint": "Type printed on a band of colour, or type alone.",
+          "options": {
+            "band": "Band",
+            "type": "Type only"
+          }
+        },
+        "mosaic.detail": {
+          "label": "Detail",
+          "hint": "How much the photo must change before a character splits into smaller ones. More looks more like the photo, less keeps bigger characters."
+        },
+        "mosaic.least": {
+          "label": "Splits",
+          "hint": "How many times a big character may split into four."
+        },
+        "mosaic.size": {
+          "label": "Size",
+          "hint": "How much of the page the subject takes. Past 1 it runs off the page."
+        },
+        "mosaic.contrast": {
+          "label": "Contrast",
+          "hint": "How far a character’s colour is from its square."
+        },
+        "palette.preset": {
+          "hint": "The whole colour set. Atom63 presets also switch to the DS typeface."
         }
       },
       "presets": {
@@ -570,18 +644,31 @@ export const enTools: ToolTexts = {
         "chair-sentence": "Chair · A sentence",
         "pendant-ground": "Pendant · Negative space",
         "lantern-tone": "Lantern · Photo colour",
-        "layout-lamp-wrap": "Layout · Table lamp"
+        "layout-lamp-wrap": "Layout · Table lamp",
+        "shape-pepper": "Stretch · Hot",
+        "wrap-soda": "Wrap · Soda",
+        "mosaic-banana": "Mosaic · Banana",
+        "shape-soda": "Stretch · Soda",
+        "wrap-dancer": "Wrap · Dancer",
+        "mosaic-robot": "Mosaic · Robot"
       }
     },
     "photo-slice": {
       "name": "Slice Shift",
-      "description": "Slice the photo into strips, rings or squares. The subject’s centre stays put, slices slide further the further out they are, and squares swap places in pairs.",
+      "description": "Cut up the subject of a photo: strips, rings or squares that slide, thick slabs pulled apart, torn sheets of colour, or wheels turned against each other.",
       "inputs": {
         "subject": "Subject"
       },
       "params": {
-        "palette.preset": {
-          "hint": "Ground and label colours."
+        "slice.form": {
+          "label": "Form",
+          "hint": "How the subject is cut: slices that slide, slabs pulled apart, torn paper, or turned wheels.",
+          "options": {
+            "strips": "Strips",
+            "slabs": "Slabs",
+            "torn": "Torn",
+            "discs": "Wheels"
+          }
         },
         "slice.cut": {
           "label": "Cut",
@@ -613,6 +700,78 @@ export const enTools: ToolTexts = {
             "echo": "Echo",
             "photo": "Full photo"
           }
+        },
+        "slabs.open": {
+          "label": "Open",
+          "hint": "0 is the whole subject, 1 is pulled apart slab by slab."
+        },
+        "slabs.count": {
+          "label": "Slabs",
+          "hint": "How many slabs the subject is cut into."
+        },
+        "slabs.tilt": {
+          "label": "Tilt",
+          "hint": "How high you look from. Higher shows more of the cut faces."
+        },
+        "slabs.slide": {
+          "label": "Slide",
+          "hint": "How far each slab slides to the side."
+        },
+        "slabs.core": {
+          "label": "Inside",
+          "hint": "The cut faces show rings, one flat colour, or the subject’s own colours.",
+          "options": {
+            "rings": "Rings",
+            "flat": "Flat",
+            "photo": "Own colours"
+          }
+        },
+        "torn.shift": {
+          "label": "Shift",
+          "hint": "How far each strip slides to the side. 0 is one straight picture."
+        },
+        "torn.count": {
+          "label": "Strips",
+          "hint": "How many strips the picture is torn into."
+        },
+        "torn.size": {
+          "label": "Size",
+          "hint": "How much of the page the subject takes. Past 1 it runs off the page."
+        },
+        "torn.zoom": {
+          "label": "Zoom",
+          "hint": "How differently the subject is enlarged from strip to strip."
+        },
+        "torn.slope": {
+          "label": "Slope",
+          "hint": "How far the tears slant."
+        },
+        "torn.edge": {
+          "label": "Edge",
+          "hint": "How wide the white core of the paper shows at a tear."
+        },
+        "discs.turn": {
+          "label": "Turn",
+          "hint": "How far each wheel is turned. 0 is the whole picture."
+        },
+        "discs.count": {
+          "label": "Wheels",
+          "hint": "How many wheels it is cut into."
+        },
+        "discs.size": {
+          "label": "Size",
+          "hint": "How much of the page the subject takes. Past 1 it runs off the page."
+        },
+        "discs.colours": {
+          "label": "Colours",
+          "hint": "How many ground colours the wheels take turns with. 1 keeps them all the same."
+        },
+        "discs.lift": {
+          "label": "Shadow",
+          "hint": "How high each wheel floats."
+        },
+        "palette.preset": {
+          "hint": "Ground and label colours."
         }
       },
       "presets": {
@@ -621,19 +780,32 @@ export const enTools: ToolTexts = {
         "pendant-rings": "Pendant · Rings",
         "lantern-photo": "Lantern · Full photo",
         "lamp-grid": "Table lamp · Grid swap",
-        "lantern-grid": "Lantern · Photo grid"
+        "lantern-grid": "Lantern · Photo grid",
+        "slabs-pepper": "Slabs · Red pepper",
+        "torn-boombox": "Torn · Boombox",
+        "discs-pineapple": "Wheels · Pineapple",
+        "slabs-robot": "Slabs · Robot",
+        "torn-dancer": "Torn · Dancer",
+        "discs-tulip": "Wheels · Tulip"
       }
     },
     "contour": {
       "name": "Contour",
-      "description": "Pile the subject of a photo (or a few characters) into a mountain and draw it as contour lines with elevations; a character can be carved in as a lake.",
+      "description": "Pile the subject of a photo (or a few characters) into a mountain: contour lines with elevations, bands of colour that spread out, a model cut from board, or rows of ridges.",
       "inputs": {
         "subject": "Subject",
         "peaks": "Peaks"
       },
       "params": {
-        "palette.preset": {
-          "hint": "The whole colour set: ground, line and accent."
+        "contour.form": {
+          "label": "Form",
+          "hint": "What the lines round the subject become: a map, bands of colour, a stacked board model, or rows of ridges.",
+          "options": {
+            "map": "Map",
+            "echo": "Echo",
+            "stack": "Board model",
+            "ridges": "Ridges"
+          }
         },
         "contour.source": {
           "label": "Source",
@@ -665,6 +837,78 @@ export const enTools: ToolTexts = {
             "bands": "Bands",
             "paper": "Paper layers"
           }
+        },
+        "echo.flow": {
+          "label": "Flow",
+          "hint": "Pushes the bands out from the subject. One full round joins up with the start."
+        },
+        "echo.size": {
+          "label": "Size",
+          "hint": "How much of the page the subject takes."
+        },
+        "echo.width": {
+          "label": "Width",
+          "hint": "How wide the first band round the subject is."
+        },
+        "echo.grow": {
+          "label": "Grow",
+          "hint": "How much wider the bands get on their way out. 0 keeps them equal."
+        },
+        "echo.drift": {
+          "label": "Drift",
+          "hint": "Moves the outer bands down or up, like looking into a tunnel."
+        },
+        "echo.colours": {
+          "label": "Bands",
+          "hint": "Take the colours from the subject in the photo, the palette, or both.",
+          "options": {
+            "photo": "Photo",
+            "palette": "Palette",
+            "both": "Both"
+          }
+        },
+        "stack.rise": {
+          "label": "Height",
+          "hint": "How thick each layer is. 0 is one flat sheet."
+        },
+        "stack.layers": {
+          "label": "Layers",
+          "hint": "How many layers from the ground to the summit."
+        },
+        "stack.tilt": {
+          "label": "Tilt",
+          "hint": "How far the model lies back. More looks more from the side."
+        },
+        "stack.spread": {
+          "label": "Spread",
+          "hint": "How far the slopes run out round the subject."
+        },
+        "stack.relief": {
+          "label": "Relief",
+          "hint": "How uneven the slopes are."
+        },
+        "ridges.rise": {
+          "label": "Height",
+          "hint": "How high the subject rises. 0 is a row of flat lines."
+        },
+        "ridges.count": {
+          "label": "Ridges",
+          "hint": "How many rows from top to bottom."
+        },
+        "ridges.weight": {
+          "label": "Weight",
+          "hint": "How much of a row its line takes."
+        },
+        "ridges.size": {
+          "label": "Size",
+          "hint": "How much of the page the subject takes."
+        },
+        "ridges.relief": {
+          "label": "Relief",
+          "hint": "How much the photo’s light and the uneven ground add to the ridges."
+        },
+        "palette.preset": {
+          "hint": "The whole colour set: ground, line and accent."
         }
       },
       "presets": {
@@ -674,7 +918,13 @@ export const enTools: ToolTexts = {
         "glyph-range": "Peaks · Night",
         "pendant-ripple": "Pendant · Ripple",
         "lantern-ripple-paper": "Lantern · Ripple paper",
-        "layout-contour-song": "Layout · Contour in Song"
+        "layout-contour-song": "Layout · Contour in Song",
+        "echo-monstera": "Echo · Monstera",
+        "stack-lamp": "Board · Table lamp",
+        "ridges-pepper": "Ridges · Red pepper",
+        "echo-camera": "Echo · Camera",
+        "stack-pepper": "Board · Red pepper",
+        "ridges-robot": "Ridges · Robot"
       }
     },
     "sign-wall": {
