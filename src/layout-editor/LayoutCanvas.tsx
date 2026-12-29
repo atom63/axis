@@ -11,6 +11,7 @@ import { frameRect, type PageGrid, type Rect } from '../page/grid'
 import { FRAME_RANGES, TEXT_RANGES } from '../page/resolve'
 import { Letters, pageWithin } from '../page/letters'
 import { elementOf, foldAmountAt, lettersTarget, moveLayers, scrambles, type Move, type Shift } from '../page/motion'
+import { sheetColour } from '../page/plates'
 import { backdropSvg, constructSvg, flatShape, layerTransform, splitClips, textTurns, turnColors, type Layer } from '../page/render'
 import type { AxisPage, Frame, ResolvedPage } from '../page/types'
 import { boxLength, CORNERS, FLAT, type Corners } from '../shape/warp'
@@ -732,11 +733,13 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       {size.w > 0 ? (
         <CanvasWait
           waits={waits}
+          hurried={playing || editor.dragging}
           opening={opening}
+          blank={opening && !picture}
           left={redrawn.size}
-          boxes={late.map(({ id, rect, rotate, shift, zoom }) => ({ rect: { x: rect.x + shift.x + (rect.w * (1 - zoom)) / 2, y: rect.y + shift.y + (rect.h * (1 - zoom)) / 2, w: rect.w * zoom, h: rect.h * zoom }, rotate, drawn: !!(frames[id] ?? pictures[id]) }))}
+          boxes={late.map(({ id, rect, rotate, shift, zoom }) => ({ id, rect: { x: rect.x + shift.x + (rect.w * (1 - zoom)) / 2, y: rect.y + shift.y + (rect.h * (1 - zoom)) / 2, w: rect.w * zoom, h: rect.h * zoom }, rotate, drawn: !!(frames[id] ?? pictures[id]) }))}
           size={size}
-          ground={resolved.palette.roles.background}
+          ground={sheetColour(resolved)}
           ink={resolved.palette.roles.ink}
           page={canvas}
           view={view}

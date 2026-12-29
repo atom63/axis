@@ -407,11 +407,6 @@
   inset-block-start: 0;
   inset-inline-start: 0;
   translate: var(--at-x) var(--at-y);
-  transition: opacity var(--motion-ui-panel) var(--motion-ui-ease);
-}
-
-.canvas-wait:not([data-loading]) .canvas-wait__label {
-  opacity: 0;
 }
 
 /* On the picture itself it needs a ground of its own. */

@@ -66,8 +66,9 @@ void main() {
   float soft = max(fwidth(edge), 1e-5);
   float solid = clamp(.5 - edge / soft, 0., 1.) * poster[3].x;
   if (solid < .004) discard;
-  vec3 c = mix(blank, texture(picture, vec2(on.x + .5, .5 - on.y)).rgb, poster[3].z);
-  if (poster[3].z < 1.) c = mix(c, ink, .3 * dots(on * size, poster[3].z));
+  vec3 c = mix(blank, texture(picture, vec2(on.x + .5, .5 - on.y)).rgb, max(poster[3].z, 0.));
+  // Below zero its picture did not come: a plain sheet.
+  if (poster[3].z >= 0. && poster[3].z < 1.) c = mix(c, ink, .3 * dots(on * size, poster[3].z));
   // A hairline, so a poster in the ground's colour has an edge.
   c = mix(c, ink, .12 * clamp(1.5 + edge / soft, 0., 1.));
   c *= mix(poster[3].w, 1., smoothstep(.1, .85, light));
@@ -127,6 +128,7 @@ export class PosterCanvas {
   private readonly order: Sheet[]
   private shape: CanvasShape
   private changedAt = 0
+  private readonly madeAt = performance.now() / 1000
   private readonly view: View
   private readonly aim: View
   private readonly before: View
@@ -494,7 +496,7 @@ export class PosterCanvas {
     gl.uniform3fv(uniforms.ground, colors.ground)
     gl.uniform3fv(uniforms.blank, colors.blank)
     gl.uniform3fv(uniforms.ink, colors.ink)
-    gl.uniform1f(uniforms.time, this.still ? 0 : now - this.changedAt)
+    gl.uniform1f(uniforms.time, this.still ? 0 : now - this.madeAt)
     const depth = (sheet: Sheet) => (sheet.front > 0 ? 1e6 : 0) - Math.hypot(sheet.now.x, sheet.now.y, sheet.now.z)
     order.sort((a, b) => depth(a) - depth(b))
     const quiet = 0.6 * thereAndBack(this.quiet, !!this.front)
@@ -509,7 +511,7 @@ export class PosterCanvas {
       if (fog > 0.985) continue
       const picture = this.pictures.see(sheet.place.poster, ((size.height * this.height) / (2 * EYE * away)) * this.scale, now)
       POSTER.set([pose.x, pose.y, pose.z, 1, pose.qx, pose.qy, pose.qz, pose.qw, size.width, size.height, pose.bendX, pose.bendY])
-      POSTER.set([pose.alpha, fog, picture.texture ? Math.min(1, (now - picture.since) / MOTION.canvas.lift) : 0, 0.72], 12)
+      POSTER.set([pose.alpha, fog, picture.texture ? Math.min(1, (now - picture.since) / MOTION.canvas.lift) : picture.retryAt ? -1 : 0, 0.72], 12)
       gl.uniform4fv(uniforms.poster, POSTER)
       gl.bindTexture(gl.TEXTURE_2D, picture.texture ?? null)
       gl.drawElements(gl.TRIANGLES, ACROSS * ALONG * 6, gl.UNSIGNED_SHORT, 0)
