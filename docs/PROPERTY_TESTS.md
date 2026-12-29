@@ -74,6 +74,7 @@ property fails with the fix reverted before committing.
 | While areas without words were written: a dense poster cropped the framed subject off the page | `layout-generate.ts`: no word stands in an area, and one framed on a photo stays on the page wherever the photo goes | fails |
 | While "paste all the copy" was written: 周末市集 was read as a weekday, and a phone number could be set as the date | `layout-generate.ts`: every pasted word is in a field, and no fact is the title | fails |
 | While `woven` was written: a white subject on a white page was read as holes, 关 without its top read as 天, a letter lost its whole top | `layout-generate.ts`: a character behind the picture keeps its sides and dots and looks like no other one; pale, grey and dark subjects are covered alike | fails |
+| Found by the nightly run: only a mark (「) stood behind the picture and went to the front with its character, so the whole title was in front | `layout-generate.ts`: some of a woven title stands behind the picture | fails |
 | New arrangements, type over type (no earlier bug) | `type-layered.ts`: every word set once, the title one size, all inside the margins, nothing tracked, what lies behind first and marked | new rule, nothing before |
 | cut-out halo | `mask.ts`: no shown pixel of a synthetic cut-out carries more than 75% backdrop, photos 120–1300 px | fails (pure backdrop) |
 | backdrop pockets | `mask.ts`: windows of backdrop under the old 0.4% floor inside a lattice are cut out, the bars kept | fails |

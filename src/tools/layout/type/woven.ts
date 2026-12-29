@@ -405,7 +405,7 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
     const lines = title.runs.map((run) => ({ ...run, x: run.x + at.x, y: run.y + at.y }))
     const inks = reader(ink, mask, art)
     const lifts = [...front]
-    let [k, crossings, behind] = [0, 0, 0]
+    let [k, crossings, behind, hides] = [0, 0, 0, false]
     const runs: TypeRun[] = []
     for (const run of lines) {
       const chars = Array.from(run.text)
@@ -413,6 +413,7 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
         const one = part(run, i, i + 1)
         if (!inkOf(one).n) return undefined
         const lift = lifts[k]
+        const { xs, ys } = title.chars[k]
         k += 1
         // A mark is drawn to the characters of its own text, so it goes with them.
         if (isSymbol(chars[i]) && chars.length > 1) return undefined
@@ -422,6 +423,7 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
         if (!reads) return null
         behind += 1
         if (crossed) crossings += 1
+        hides ||= xs.reduce((hit, x, j) => hit + (inks(at.x + x, at.y + ys[j]) >= 0 ? 1 : 0), 0) >= GRAZE * xs.length
         return false
       })
       if (over.includes(null)) return undefined
@@ -435,6 +437,8 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
         from = i
       }
     }
+    // Where only a mark stood behind the picture, it went to the front with its characters: nothing passes through.
+    if (!hides) return undefined
     const boxes = runs.map(abs)
     const type = union(boxes)
     // The small text shares the edge of a wide title, and stands across the page from a narrow column.

@@ -333,7 +333,7 @@ export const properties: Property[] = [
   },
   {
     name: 'layout generate: woven, the picture hides a small part of the title and nothing that makes it another character, the characters in front come after it, and all else is as in any arrangement',
-    fix: 'while it was written: a white subject on a white page was read as holes, so the title was hidden behind it; 关 without its top read as 天; a letter lost its whole top; glass took the characters behind the picture to the front; AI时代 ran off the page, GO ON stood as four letters, a page was called by the order its pieces are drawn in, and a changed piece changed the first one like it',
+    fix: 'while it was written: a white subject on a white page was read as holes, so the title was hidden behind it; 关 without its top read as 天; a letter lost its whole top; glass took the characters behind the picture to the front; AI时代 ran off the page, GO ON stood as four letters, a page was called by the order its pieces are drawn in, and a changed piece changed the first one like it; found by the nightly run: a mark stood behind the picture alone and went to the front with its character, so the whole title was in front',
     async check() {
       const woven = { format: 'axis/2', elements: [], layout: { style: 'woven' } } as unknown as AxisPage
       await Promise.all([loadFaces(generateFaces(woven), readToolAsset, `${TITLES.join('')}关天大太`), loadPhrases(readToolAsset)])
@@ -387,6 +387,7 @@ export const properties: Property[] = [
         const titles = layers.filter(({ id }) => page.layout!.made![id] === 'title')
         const letters = (text: string) => [...text.replace(/\s/g, '')].sort().join('')
         assert(letters(titles.map(({ id }) => page.elements.flatMap((element) => (element.id === id && element.kind === 'text' ? [element.text.text] : [])).join('')).join('')) === letters(title), 'the title lost a character')
+        assert(titles.some(({ id }) => layers.findIndex((layer) => layer.id === id) < art), 'the whole title stands in front of the picture')
         // What a page is called and what it says read in the title's own order, whatever stands in front.
         assert(letters(ownName(got.page, () => undefined) ?? '') === letters(title) && (ownName(got.page, () => undefined) ?? '').replace(/\s/g, '') === title.replace(/\s/g, ''), `the page is called ${ownName(got.page, () => undefined)}`)
         if (title === 'GO ON') assert(titles.length < 4, 'two words stand as four letters')
@@ -419,7 +420,7 @@ export const properties: Property[] = [
         // Back to a plain page, no character is left in front of the picture for nothing.
         const plain = run({ ...got.page, layout: { ...got.page.layout, style: 'plain', pick: undefined } }, 1)
         assert(!('page' in plain) || plain.page.elements.filter(({ id }) => plain.page.layout!.made![id] === 'title').length > 0, 'the title is gone')
-      }, { examples: [20, 150, 250].map((grey) => ({ title: '门没关', subtitle: 'Lights of the City', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0, 1] as [number, number, number, number], grey, pick: 1 })).concat([['AI时代', 6], ['GO ON', 8], ['天天向上', 1], ['天天向上', 3], ['「夜」·读', 1]].map(([title, pick]) => ({ title: String(title), subtitle: '', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0.2, 0.6] as [number, number, number, number], grey: 150, pick: Number(pick) }))) })
+      }, { examples: [20, 150, 250].map((grey) => ({ title: '门没关', subtitle: 'Lights of the City', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0, 1] as [number, number, number, number], grey, pick: 1 })).concat([['AI时代', 6], ['GO ON', 8], ['天天向上', 1], ['天天向上', 3], ['「夜」·读', 1]].map(([title, pick]) => ({ title: String(title), subtitle: '', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0.2, 0.6] as [number, number, number, number], grey: 150, pick: Number(pick) })), { title: '「夜」·读', subtitle: '', meta: '', canvas: '9:16' as const, margin: 64, ink: [0, 0, 0, 0] as [number, number, number, number], grey: 20, pick: 3 }) })
       assert(made > 2 && HIDDEN_MOST < 0.25, `only ${made} woven pages`)
       assert(lifted > 0, 'no character ever stood in front')
     },
