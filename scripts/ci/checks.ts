@@ -40,7 +40,7 @@ export const CHECKS: Check[] = [
   // The workspace server serves what was built.
   { scripts: ['build', 'verify:workspace-server'], reads: [...APP, 'cli', 'scripts', 'tsconfig.cli.json'], seconds: 70 },
   { scripts: ['verify:determinism'], reads: PICTURES, seconds: 75 },
-  { scripts: ['verify:tools'], shards: 4, core: { shards: 2, seconds: 125 }, reads: PICTURES, seconds: 120 },
+  { scripts: ['verify:tools'], shards: 6, core: { shards: 2, seconds: 125 }, reads: PICTURES, seconds: 290 },
 
   // It holds the solver to a time.
   { scripts: ['verify:layout-solver'], reads: [...PICTURES, 'scripts/fixtures'], slots: 4, seconds: 16 },
@@ -55,24 +55,24 @@ export const CHECKS: Check[] = [
   { scripts: ['verify:corner-posters'], night: true, reads: PICTURES, seconds: 5 },
   { scripts: ['verify:surround-posters'], night: true, reads: PICTURES, seconds: 14 },
   { scripts: ['verify:layered-posters'], night: true, reads: PICTURES, seconds: 8 },
-  { scripts: ['verify:properties'], shards: 3, core: { shards: 2, seconds: 110 }, reads: ['public', 'scripts/properties'], seconds: 90 },
+  { scripts: ['verify:properties'], shards: 5, core: { shards: 2, seconds: 110 }, reads: ['public', 'scripts/properties'], seconds: 215 },
 
   { scripts: ['verify:config'], reads: PICTURES, seconds: 2 },
   // Its shaders are drawn on every core there is.
-  { scripts: ['verify:page'], shards: 5, core: { shards: 5, seconds: 80 }, reads: ['public'], slots: 2, seconds: 110 },
+  { scripts: ['verify:page'], shards: 6, core: { shards: 5, seconds: 80 }, reads: ['public'], slots: 2, seconds: 220 },
   { scripts: ['verify:library'], reads: ['public', 'src/library'], seconds: 2 },
   { scripts: ['verify:previews'], shards: 2, reads: ['public'], seconds: 95 },
   { scripts: ['verify:glyph-stores'], reads: ['public'], seconds: 40 },
   { scripts: ['verify:tool-definitions'], reads: ['public'], seconds: 5 },
   { scripts: ['verify:invariants'], reads: ['public', 'src'], seconds: 17 },
   { scripts: ['verify:separation'], reads: PICTURES, seconds: 9 },
-  { scripts: ['verify:cli'], shards: 3, core: { shards: 3, seconds: 75 }, reads: ['public'], seconds: 130 },
+  { scripts: ['verify:cli'], shards: 3, core: { shards: 3, seconds: 75 }, reads: ['public'], seconds: 150 },
   { scripts: ['verify:agent'], reads: [...APP, 'cli', 'bin', 'docs/AGENT.md', '.claude/skills'], seconds: 80 },
   { scripts: ['verify:demo-camera'], reads: ['demo.config.ts', 'src', 'scripts/demo'], seconds: 1 },
 
   { scripts: ['verify:ds-tokens'], reads: APP, seconds: 5 },
   { scripts: ['verify:library-canvas'], reads: APP, slots: 2, seconds: 130 },
-  { scripts: ['verify:layout-ui'], shards: 6, core: { shards: 5, seconds: 115 }, reads: [...APP, 'cli'], slots: 2, seconds: 135 },
+  { scripts: ['verify:layout-ui'], shards: 8, core: { shards: 5, seconds: 115 }, reads: [...APP, 'cli'], slots: 2, seconds: 240 },
   { scripts: ['verify:flow-ui'], reads: APP, slots: 2, seconds: 75 },
   { scripts: ['verify:stale-chunk'], reads: [...APP, 'scripts'], slots: 2, seconds: 45 },
   { scripts: ['verify:open-again'], reads: [...APP, 'scripts'], slots: 2, seconds: 40 },
@@ -80,7 +80,7 @@ export const CHECKS: Check[] = [
   // The tools' own pages, which only the local studio has.
   { scripts: ['verify:tool-ui'], night: true, shards: 3, reads: [...APP, 'cli'], slots: 4, seconds: 90 },
   // It holds the page to a number of frames a second.
-  { scripts: ['verify:render-worker'], core: { seconds: 65 }, reads: APP, slots: 4, seconds: 135 },
+  { scripts: ['verify:render-worker'], core: { seconds: 65 }, reads: APP, slots: 4, seconds: 200 },
   { scripts: ['verify:phone-ui'], reads: APP, slots: 2, seconds: 70 },
   { scripts: ['verify:workspace'], reads: [...APP, 'cli', 'bin'], slots: 2, seconds: 165 },
   { scripts: ['verify:agent-ui'], reads: [...APP, 'cli', 'bin', 'docs/AGENT.md', '.claude/skills'], slots: 2, seconds: 165 },
