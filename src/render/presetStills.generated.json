@@ -96,26 +96,26 @@
     "one-line": "34ea2a8806"
   },
   "tape": {
-    "masking": "6995626600",
-    "kraft": "9a56201759",
-    "duct": "122f57cad2",
-    "clear": "68594484aa",
-    "matte": "2b478ad220",
-    "black": "20d4a92a16",
-    "white": "f2502e7f91",
-    "clip": "e2317bccfa"
+    "masking": "0054dacbb7",
+    "kraft": "355186e746",
+    "duct": "95703daaf2",
+    "clear": "11d6178bd8",
+    "matte": "f5464aac29",
+    "black": "0ac232c185",
+    "white": "1cb601ffd6",
+    "clip": "e0839349fd"
   },
   "sticker": {
-    "free": "bd9e74c905",
-    "burst": "1cce94fa50",
-    "fragile": "02fd7171a5",
-    "holo": "bdfd18f0bc",
-    "camera": "2b78fc6fcf"
+    "free": "f4ce3a25dc",
+    "burst": "247ef39fe3",
+    "fragile": "50c4bc13af",
+    "holo": "c16494e3c7",
+    "camera": "3ebfb0c415"
   },
   "overlay-sheet": {
-    "follow": "695bec506f",
-    "timetable": "08c8904d79",
-    "inventory": "b1398f964c"
+    "follow": "f403c1fcd9",
+    "timetable": "9b49d6d415",
+    "inventory": "3de377fd26"
   },
   "object": {
     "paper-clip": "50262fea6b",
@@ -142,12 +142,12 @@
     "spin": "a4d5d2b487"
   },
   "cut-card": {
-    "free": "0b0dae6533",
-    "stairs": "89f768f68e",
-    "step": "f084a90d33",
-    "flag": "a0da9d57c6",
-    "comb": "d0cb70ed60",
-    "bite": "d1861ad829"
+    "free": "1d186377b2",
+    "stairs": "8a74fbcde4",
+    "step": "1d4b7ceeec",
+    "flag": "e358c372b0",
+    "comb": "8b9e8c83d3",
+    "bite": "f3fb02daf0"
   },
   "data-chart": {
     "table": "812d754d79",
@@ -158,12 +158,12 @@
     "day": "c12464f8a1"
   },
   "ribbed-glass": {
-    "reeds": "fe61ffce61",
-    "fine": "621633f25d",
-    "fade": "e7ff017810",
-    "steps": "e5d9876dcb",
-    "waves": "aef3986cc8",
-    "blocks": "71e53f453f"
+    "reeds": "025a0dc0a8",
+    "fine": "a934364df4",
+    "fade": "961c2ed8ed",
+    "steps": "d93a618e69",
+    "waves": "e7a4a2f049",
+    "blocks": "3e716bd8c7"
   },
   "photo-tiles": {
     "runner": "500d015935",
@@ -244,11 +244,11 @@
     "night": "bd332521ed"
   },
   "tracing-paper": {
-    "grey": "2d82940803",
-    "top": "ca7d633970",
-    "deep": "edf81adee7",
-    "aged": "54b9451d2b",
-    "white": "50bd79091b"
+    "grey": "5e56ab58c5",
+    "top": "d6e5a3ea9d",
+    "deep": "cdab6d387b",
+    "aged": "1c0185bfcf",
+    "white": "a58f4d9ee1"
   },
   "gradient": {
     "arc": "55f404fda4",
@@ -265,17 +265,17 @@
     "metal-wisteria": "e497737a8a"
   },
   "texture": {
-    "horse": "3d753a6c6b",
-    "pepper": "660fd2bb09",
-    "helmet": "a3c8cc7950",
-    "plant": "52fb7f00c3",
-    "tube": "32c0a9f0ce",
-    "tulip": "01080eff61",
-    "sneaker": "a72c25dc87",
-    "wave": "9ba9f0319c",
-    "silk": "46b5b32b3e",
-    "robot": "aff933fce0",
-    "croissant": "2d2a7aaf13",
-    "pineapple": "f9a2aa1a26"
+    "horse": "e989d7d917",
+    "pepper": "4db43a0072",
+    "helmet": "9eef8d8136",
+    "plant": "08664ea07f",
+    "tube": "ba2026ee29",
+    "tulip": "3c98406fa0",
+    "sneaker": "5cb6787c02",
+    "wave": "32c28aacda",
+    "silk": "dea598a023",
+    "robot": "5ecbb03531",
+    "croissant": "8e32e18c5f",
+    "pineapple": "3e6440046c"
   }
 }

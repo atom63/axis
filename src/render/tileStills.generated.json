@@ -40,15 +40,15 @@
     "ground": "rgb(233 229 213)"
   },
   "tape": {
-    "hash": "55b20a93a6",
+    "hash": "e9b4a71c3f",
     "ground": "rgb(237 232 215)"
   },
   "sticker": {
-    "hash": "600ecd768c",
+    "hash": "1bed3fa9b9",
     "ground": "rgb(237 232 215)"
   },
   "overlay-sheet": {
-    "hash": "695bec506f",
+    "hash": "f403c1fcd9",
     "ground": "rgb(250 83 198)"
   },
   "object": {
@@ -60,7 +60,7 @@
     "ground": "rgb(228 5 22)"
   },
   "cut-card": {
-    "hash": "0b0dae6533",
+    "hash": "1d186377b2",
     "ground": "rgb(247 246 242)"
   },
   "data-chart": {
@@ -68,7 +68,7 @@
     "ground": "rgb(237 232 215)"
   },
   "ribbed-glass": {
-    "hash": "fe61ffce61",
+    "hash": "025a0dc0a8",
     "ground": "rgb(221 211 202)"
   },
   "photo-tiles": {
@@ -100,7 +100,7 @@
     "ground": "rgb(253 253 253)"
   },
   "tracing-paper": {
-    "hash": "2d82940803",
+    "hash": "5e56ab58c5",
     "ground": "rgb(221 211 202)"
   },
   "gradient": {
@@ -108,7 +108,7 @@
     "ground": "rgb(67 138 132)"
   },
   "texture": {
-    "hash": "3d753a6c6b",
+    "hash": "e989d7d917",
     "ground": "rgb(250 83 198)"
   }
 }
