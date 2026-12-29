@@ -784,7 +784,11 @@
   margin: 0;
 }
 
-.layout-canvas__hint > button {
+.layout-canvas__starts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--a63-spacing-item);
   pointer-events: auto;
 }
 

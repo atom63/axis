@@ -87,7 +87,7 @@ function withSheet(page: AxisPage, name: string, sheet: SheetPage): AxisPage {
   }, next)
 }
 
-function freeSheet(page: AxisPage): string {
+export function freeSheet(page: AxisPage): string {
   let n = 1
   while (page.sheets?.[`sheet-${n}`]) n += 1
   return `sheet-${n}`

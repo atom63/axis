@@ -3,6 +3,7 @@ import { resolvePage } from '../page/resolve'
 import type { AxisPage } from '../page/types'
 import { RATIO_SIZES } from '../tools/ratios'
 import { tools } from '../tools'
+import { atOpening } from './phoneMotion'
 import { drawPagePictures } from './sheetPictures'
 import { pageCanvas } from './usePagePicture'
 
@@ -27,7 +28,7 @@ function drawing(page: AxisPage, side: number) {
     const draw = async () => {
       const resolved = resolvePage(page, tools)
       if (!('elements' in resolved)) throw new Error('not a page')
-      const canvas = await pageCanvas(resolved, await drawPagePictures(resolved, stop.signal), side)
+      const canvas = await pageCanvas(atOpening(resolved), await drawPagePictures(resolved, stop.signal), side)
       return canvas.toDataURL('image/jpeg', 0.85)
     }
     entry = { src: draw(), wanted: 0, stop }

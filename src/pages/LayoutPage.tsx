@@ -20,6 +20,7 @@ import { isPagePart } from '../layout-editor/libraryTabs'
 import { ElementBar } from '../layout-editor/ElementBar'
 import { stageOf, versionName } from '../layout-editor/flow'
 import { FloatingPanel } from '../layout-editor/FloatingPanel'
+import { copyElement, pasteElement, setBeside } from '../layout-editor/clipboard'
 import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
 import { frameAt, moveFrame, onGrid, ownFrame, roomFor, shiftBy, type Point } from '../layout-editor/frames'
 import { Inspector } from '../layout-editor/Inspector'
@@ -28,7 +29,7 @@ import { Library, LibraryRail, type LibraryProps } from '../layout-editor/Librar
 import { carriedItem, carriesItem, type LibraryItem } from '../layout-editor/libraryItem'
 import { INNER_TABS, LIBRARY_TABS, type LibraryTab } from '../layout-editor/libraryTabs'
 import { isMoving, poseAt, setMove } from '../layout-editor/moves'
-import { endFrame, setEnd } from '../layout-editor/phoneMotion'
+import { endFrame, openingFrame, setEnd } from '../layout-editor/phoneMotion'
 import { OVERLAY_TOOLS } from '../layout-editor/phoneSteps'
 import type { Posing } from '../layout-editor/usePhoneLoop'
 import { Notices } from '../layout-editor/Notices'
@@ -235,7 +236,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   const [opened, setOpened] = useState(editor.root)
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null)
   const picker = useRef<HTMLInputElement>(null)
-  const [playhead] = useState(createPlayhead)
+  const [playhead] = useState(() => createPlayhead(whole && openingFrame(whole)))
   const [playingAsked, setPlaying] = useState(false)
   const moves = resolved?.timeline.tracks ?? []
   const playing = playingAsked && !!resolved && (moves.length > 0 || pageMoves(resolved))
@@ -367,9 +368,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   }
 
   function duplicate() {
-    if (!chosen) return
-    setSelected(freeId(page, chosen.id))
-    edit((now) => duplicateElement(now, chosen.id))
+    if (!chosen || !resolved) return
+    const copy = freeId(page, chosen.id)
+    setSelected(copy)
+    edit((now) => setBeside(duplicateElement(now, chosen.id), resolved.grid, copy, shown && ownFrame(shown)))
   }
 
   /** The loop position on the canvas. */
@@ -431,6 +433,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   }
 
   function onKey(event: KeyboardEvent) {
+    // Everything means everything in a field; elsewhere the browser would mark every word of the interface.
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a' && !(event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]'))) return event.preventDefault()
     if (event.defaultPrevented || (event.target instanceof Element && event.target.closest(OWNS_KEYS))) return
     // The page lies under the versions: a key must not change what is not seen.
     if (flowing && !((event.metaKey || event.ctrlKey) && ['z', 'y'].includes(event.key.toLowerCase()))) return undefined
@@ -460,16 +464,6 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     event.preventDefault()
     act()
   }
-  const keys = useRef(onKey)
-  useEffect(() => {
-    keys.current = onKey
-  })
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => keys.current(event)
-    window.addEventListener('keydown', listen)
-    return () => window.removeEventListener('keydown', listen)
-  }, [])
-
   async function openFile(file: File) {
     if (file.type.startsWith('image/')) {
       // A photo goes to the chosen picture, as on its tool's page, or on the page by itself.
@@ -487,6 +481,44 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       return true
     })
   }
+
+  /** The system's own copy, cut and paste, by whatever keys or menu it has for them. */
+  function onClipboard(event: ClipboardEvent) {
+    const transfer = event.clipboardData
+    if (!transfer || event.defaultPrevented || flowing || board || (event.target instanceof Element && event.target.closest(OWNS_KEYS))) return
+    if (event.type !== 'paste') {
+      // Words marked on the screen are what is meant.
+      if (!chosen || window.getSelection()?.toString() || !copyElement(transfer, page, chosen.id, shown && ownFrame(shown))) return
+      event.preventDefault()
+      if (event.type === 'cut') remove()
+      return
+    }
+    const pasted = resolved && pasteElement(transfer, page, resolved.grid, !inSheet)
+    const picture = [...transfer.files].find((file) => file.type.startsWith('image/'))
+    if (!pasted && !picture) return
+    event.preventDefault()
+    if (pasted) {
+      edit(() => pasted.page)
+      select(pasted.id)
+    } else if (picture) void openFile(picture)
+  }
+
+  const keys = useRef(onKey)
+  const clipboard = useRef(onClipboard)
+  useEffect(() => {
+    keys.current = onKey
+    clipboard.current = onClipboard
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => keys.current(event)
+    const onTransfer = (event: ClipboardEvent) => clipboard.current(event)
+    window.addEventListener('keydown', listen)
+    for (const type of ['copy', 'cut', 'paste'] as const) window.addEventListener(type, onTransfer)
+    return () => {
+      window.removeEventListener('keydown', listen)
+      for (const type of ['copy', 'cut', 'paste'] as const) window.removeEventListener(type, onTransfer)
+    }
+  }, [])
 
   /** What a file system takes of the page's name. */
   const fileName = name.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60)
@@ -798,13 +830,20 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       }}
       empty={
         elements.length > 0 || drawing ? null : !isFinished(inside) ? (
-          <p>{t(inside.side === 'back' ? 'page.side.empty' : 'page.empty')}</p>
+          <p>{t(inside.side === 'back' ? 'page.side.empty' : 'page.empty.inside')}</p>
         ) : page.elements.length === 0 ? (
           <>
-            <p>{t('page.empty')}</p>
-            <Button variant="secondary" size="sm" onClick={openSample}>
-              {t('page.sample')}
-            </Button>
+            <p>{t(compact ? 'page.empty.inside' : 'page.empty')}</p>
+            <div className="layout-canvas__starts">
+              {compact ? null : (
+                <Button variant="secondary" size="sm" onClick={() => openTab('arrange')}>
+                  {t('page.empty.arrange')}
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={openSample}>
+                {t('page.sample')}
+              </Button>
+            </div>
           </>
         ) : null
       }

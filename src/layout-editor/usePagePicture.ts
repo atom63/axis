@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { applyEffects, effectsSupported } from '../effects/browser'
 import { writePagePicture } from '../lib/keptPages'
 import { keepSharpPicture } from '../lib/openingPicture'
@@ -8,6 +8,7 @@ import { renderPage, sideOf, type Picture } from '../page/render'
 import type { ResolvedPage } from '../page/types'
 import { rasterise } from '../render/rasterise'
 import { separatedFrameSvg } from '../separation/browser'
+import { atOpening } from './phoneMotion'
 import { backCanvas } from './sheetPictures'
 import { framesAt } from './usePagePictures'
 import type { LayoutEditor } from './useLayoutEditor'
@@ -39,7 +40,7 @@ export async function pageCanvas(page: ResolvedPage, pictures: Record<string, Pi
 
 /** Draws the page's small picture once it rests, for the list of pages, when it is `listed`; not while the editor is in one of its sheets. */
 export function usePagePicture({ id, whole, inside, pictures, settled, dragging, previewing, keptAt }: LayoutEditor, listed: boolean) {
-  const resolved = listed && inside.element === undefined ? whole : undefined
+  const resolved = useMemo(() => (listed && inside.element === undefined && whole ? atOpening(whole) : undefined), [listed, inside.element, whole])
   /** Which version of the page the sharp picture kept last shows: looking at a choice and leaving it changes nothing. */
   const sharpOf = useRef<number>(undefined)
   useEffect(() => {

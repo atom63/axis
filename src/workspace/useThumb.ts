@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { svgDataUrl } from '../engine/render'
 import { drawPagePictures } from '../layout-editor/sheetPictures'
+import { atOpening } from '../layout-editor/phoneMotion'
 import { pageCanvas } from '../layout-editor/usePagePicture'
 import { resolvePage } from '../page/resolve'
 import { tools } from '../tools'
@@ -19,7 +20,7 @@ async function pageThumb(path: string, signal: AbortSignal): Promise<Thumb> {
   const { page, missing } = await readPageFile(path)
   const resolved = resolvePage(page, tools)
   if (!('elements' in resolved)) throw new Error('cannot be drawn')
-  const canvas = await pageCanvas(resolved, await drawPagePictures(resolved, signal), THUMB_WIDTH)
+  const canvas = await pageCanvas(atOpening(resolved), await drawPagePictures(resolved, signal), THUMB_WIDTH)
   return { src: canvas.toDataURL('image/jpeg', 0.8), missing: missing.length > 0 }
 }
 

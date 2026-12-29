@@ -133,6 +133,16 @@ export function moveFrame(grid: PageGrid, frame: Frame, by: Point): Frame {
   return { columns: move('x', frame.columns), rows: move('y', frame.rows) }
 }
 
+/** The frame a step on, down and to the end, or back where the page's grid stops: a copy there shows beside its original. */
+export function besideFrame(grid: PageGrid, frame: Frame): Frame {
+  if (!onGrid(frame)) return moveFrame(grid, frame, { x: grid.cell.w / 2, y: grid.cell.w / 2 })
+  const { w, h } = grid.cell
+  const step = (by: 1 | -1) => moveFrame(grid, frame, { x: by * (w + grid.gutter), y: by * (h + grid.gutter) })
+  const [on, back] = [step(1), step(-1)]
+  if (!onGrid(on) || !onGrid(back)) return frame
+  return { columns: on.columns[0] === frame.columns[0] ? back.columns : on.columns, rows: on.rows[0] === frame.rows[0] ? back.rows : on.rows }
+}
+
 /** A distance changed by a drag: by whole columns and rows, or by whole px when free. Unlike a frame it may leave the page, which is where things enter from. */
 export function shiftBy(grid: PageGrid, shift: Point, by: Point, free: boolean): Point {
   const along = (key: 'x' | 'y') => {

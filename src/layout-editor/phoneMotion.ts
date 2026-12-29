@@ -160,6 +160,16 @@ export function restFrame({ timeline, elements }: Pick<ResolvedPage, 'timeline' 
   return best.frame
 }
 
+/** The frame a page opens on, and its small picture shows: its first one, unless something has yet to come in. */
+export function openingFrame(page: Pick<ResolvedPage, 'timeline' | 'elements' | 't'>): number {
+  const { timeline, elements, t } = page
+  if (t) return Math.min(frameCount(timeline) - 1, Math.round(t * frameCount(timeline)))
+  return elements.some(({ id }) => isAway(timeline, id, 0)) ? restFrame(page) : 0
+}
+
+/** The page at the frame it opens on. */
+export const atOpening = (page: ResolvedPage): ResolvedPage => ({ ...page, t: openingFrame(page) / frameCount(page.timeline) })
+
 /** What a track is at t. */
 function valueAt(track: Track, t: number): ParameterValue {
   const at = segmentAt(track, t)!

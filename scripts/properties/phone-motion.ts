@@ -1,4 +1,4 @@
-import { addTravel, enterAll, partOf, restFrame, setEnd, setWay, stillPage, travelOf, turnWhole, wayOf } from '../../src/layout-editor/phoneMotion'
+import { addTravel, enterAll, openingFrame, partOf, restFrame, setEnd, setWay, stillPage, travelOf, turnWhole, wayOf } from '../../src/layout-editor/phoneMotion'
 import { moveTarget, movesAt, setTimeline } from '../../src/page/motion'
 import { describe, PRESET_IDS, readSegments } from '../../src/page/segments'
 import { frameCount, setTimelineEase, TIMELINE_SECONDS, timelineEase } from '../../src/tools/timeline'
@@ -43,6 +43,18 @@ const ONE_PLACE = {
 }
 
 export const properties: Property[] = [
+  {
+    name: 'page motion: a page opens on a frame where everything that comes in with one tap is in, and one where nothing is away opens on its first',
+    fix: 'a page with entrances opened, exported and showed in the lists blank: everything had yet to come in',
+    check: () =>
+      holds(fc.record({ raw: timelines, seconds: fc.constantFrom(...TIMELINE_SECONDS) }), 300, ({ raw, seconds }) => {
+        const page = read({ ...still, timeline: { ...raw, seconds } })
+        const entered = withTimeline(page, enterAll(page))
+        for (const of of IDS) assert(near(at(entered, of, openingFrame(entered)).opacity ?? 1, 1), `${of} is not there at frame ${openingFrame(entered)}`)
+        assert(openingFrame(read(still)) === 0, 'a still page does not open on its first frame')
+        assert(openingFrame({ ...entered, t: 0.5 }) === frameCount(entered.timeline) / 2, 'a page that says which frame it shows opens on another')
+      }),
+  },
   {
     name: 'phone motion: everything that comes in with one tap is in at the frame the page rests on',
     fix: 'no past bug: written with the phone motion step',

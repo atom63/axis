@@ -1,5 +1,6 @@
 import { Button } from '@atom63/ui-react'
 import { ChevronDown, ChevronUp, Eye, EyeOff, Image, Lock, LockOpen, StickyNote, Triangle, TriangleAlert, Type } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
 import { isSheet, isShape, isText, patchOverride, shiftElement } from './document'
@@ -19,10 +20,15 @@ export function LayersPanel({ editor, selected, onSelect }: LayersPanelProps) {
   const nameOf = useElementName()
   const { page, notices, errors, lost, edit } = editor
   const elements = elementsOn(page, editor.inside.side)
+  const list = useRef<HTMLOListElement>(null)
+  // What is chosen on the canvas is found in a long list.
+  useEffect(() => {
+    if (selected) list.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'nearest' })
+  }, [selected])
   if (elements.length === 0) return <p className="layout-layers__none">{t('page.noLayers')}</p>
   const last = elements.length - 1
   return (
-    <ol className="layout-layers" aria-label={t('page.layers')}>
+    <ol ref={list} className="layout-layers" aria-label={t('page.layers')}>
       {elements
         .map((element, index) => {
           const { id } = element
