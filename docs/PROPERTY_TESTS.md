@@ -178,7 +178,7 @@ one band more is one more to see. Type Void (`type-void.ts`): a whole orbit is t
 margin and none reaches into the empty shape. Every Version (`every-version.ts`): every version has all of its words inside the page and none
 over another, no two of a pile stand alike, a pile of fewer is the start of the larger one, and an opened pile stays on the page. Gradient (`gradient.ts`): the flow
 of every shape ends on the picture it began with, moves on the way and does not jump where it closes, and the tube never turns tighter than it is thick. Texture (`texture.ts`): each of the ten draws
-something at both ends of its weight and not the same thing, a heavier one stands out more on a light ground and on a dark one, the bands slide and end as they began, and a version for every texture gives one of each, once.
+something at both ends of its weight and not the same thing, a heavier one stands out more on a light ground and on a dark one, the bands slide and end as they began, a drawing is the same whatever was drawn before it, a packed picture unpacks to the same pixels, and a version for every texture gives one of each, once.
 
 Tracing Paper (`tracing-paper.ts`): at any size and setting the milk grows with the haze, an even sheet is even, another sheet is clouded
 otherwise, and scratches, fibres and dust grow with their setting and are none at 0. In a frame of any proportions the page's paper gives

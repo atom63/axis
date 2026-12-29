@@ -65,22 +65,43 @@ export function blur(from: Float32Array, width: number, height: number, sigma: n
   let a = from.slice()
   let b = new Float32Array(from.length)
   const share = 1 / (2 * radius + 1)
-  const run = (count: number, length: number, stride: number, step: number) => {
-    for (let line = 0; line < count; line += 1) {
-      const start = line * stride
-      const end = start + (length - 1) * step
+  const across = () => {
+    for (let start = 0; start < a.length; start += width) {
+      const end = start + width - 1
       let sum = a[start] * (radius + 1)
-      for (let i = 1; i <= radius; i += 1) sum += a[Math.min(end, start + i * step)]
-      for (let at = start; at <= end; at += step) {
+      for (let i = 1; i <= radius; i += 1) sum += a[Math.min(end, start + i)]
+      for (let at = start; at <= end; at += 1) {
         b[at] = sum * share
-        sum += a[Math.min(end, at + (radius + 1) * step)] - a[Math.max(start, at - radius * step)]
+        const next = at + radius + 1
+        const last = at - radius
+        sum += a[next < end ? next : end] - a[last > start ? last : start]
+      }
+    }
+    ;[a, b] = [b, a]
+  }
+  // All columns go down together, a row at a time: the sums are the same, and memory is read in its order.
+  const sums = new Float64Array(width)
+  const down = () => {
+    const foot = (height - 1) * width
+    for (let x = 0; x < width; x += 1) sums[x] = a[x] * (radius + 1)
+    for (let i = 1; i <= radius; i += 1) {
+      const row = Math.min(foot, i * width)
+      for (let x = 0; x < width; x += 1) sums[x] += a[row + x]
+    }
+    for (let y = 0; y < height; y += 1) {
+      const row = y * width
+      const next = Math.min(foot, row + (radius + 1) * width)
+      const last = Math.max(0, row - radius * width)
+      for (let x = 0; x < width; x += 1) {
+        b[row + x] = sums[x] * share
+        sums[x] += a[next + x] - a[last + x]
       }
     }
     ;[a, b] = [b, a]
   }
   for (let pass = 0; pass < 3; pass += 1) {
-    run(height, width, width, 1)
-    run(width, height, 1, width)
+    across()
+    down()
   }
   return a
 }

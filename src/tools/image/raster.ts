@@ -55,7 +55,9 @@ export function downscale(image: RasterImage, maxSide: number): RasterImage {
   return { width, height, data: out }
 }
 
-export function bytesToBase64(bytes: Uint8Array) {
+export function bytesToBase64(bytes: Uint8Array & { toBase64?: () => string }) {
+  // Newer browsers have this built in.
+  if (bytes.toBase64) return bytes.toBase64()
   let binary = ''
   const chunk = 0x8000
   for (let i = 0; i < bytes.length; i += chunk) {
