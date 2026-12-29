@@ -387,7 +387,7 @@
   pointer-events: none;
 }
 
-/* The canvas is still drawing: dots over what is on its way (CanvasWait.tsx), and a line under the page that says so. */
+/* The canvas is still drawing: the editor's own surface over what is on its way, and a caption (CanvasWait.tsx). */
 .canvas-wait {
   position: absolute;
   inset: 0;
@@ -395,30 +395,46 @@
   pointer-events: none;
 }
 
+/* The canvas reads its two colours here: the dots', and in the border it does not have the surface's. */
 .canvas-wait__dots {
   position: absolute;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
+  border: 0 solid var(--a63-surface-page);
+  color: var(--a63-text-secondary);
 }
 
 .canvas-wait__label {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  padding: var(--a63-spacing-item) var(--a63-spacing-group);
+  border-radius: --theme(--radius-md);
+  background: var(--a63-surface-overlay);
+  color: var(--a63-text-secondary);
   translate: var(--at-x) var(--at-y);
 }
 
-/* The engine is about to hold the page up: the words are there at once. */
-.canvas-wait[data-arranging] .studio-opening {
+.canvas-wait__label[data-middle] {
+  translate: calc(var(--at-x) - 50%) calc(var(--at-y) - 50%);
+}
+
+/* It comes in as one, a moment after the surface, so that it does not blink; at once where the engine is about to hold the page up. */
+.canvas-wait__label {
+  animation: studio-opening-in var(--motion-ui-fast) var(--motion-ui-ease) var(--motion-ui-fast) backwards;
+}
+
+.canvas-wait .studio-opening {
+  color: var(--a63-text-primary);
   animation: none;
 }
 
-/* On the picture itself it needs a ground of its own. */
-.canvas-wait__label[data-over] {
-  padding: var(--a63-spacing-tight) var(--a63-spacing-item);
-  border-radius: --theme(--radius-md);
-  background: var(--a63-surface-overlay);
+.canvas-wait[data-arranging] .canvas-wait__label {
+  animation: none;
 }
 
 .layout-canvas__effects[data-mono] {
