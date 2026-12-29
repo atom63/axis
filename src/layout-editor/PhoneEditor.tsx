@@ -51,6 +51,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { FitScroll } from '../components/FitScroll'
 import { FieldRows } from '../components/fieldRows'
 import { useI18n } from '../i18n/context'
 import { MINE_HREF } from '../lib/routes'
@@ -366,7 +367,7 @@ export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, ti
             {layering ? (
               <LayerTools editor={editor} selected={chosen?.id} onDuplicate={onDuplicate} onRemove={onRemove} />
             ) : (
-              <div key={`${open.tool} ${open.element}`} className="phone-sheet__scroll editor-column library">
+              <FitScroll key={`${open.tool} ${open.element}`} className="phone-sheet__scroll editor-column library">
                 <FieldRows value>
                   <KindLayerContext value={kinds}>
                     {open.tool === 'motion' && element ? (
@@ -389,7 +390,7 @@ export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, ti
                     )}
                   </KindLayerContext>
                 </FieldRows>
-              </div>
+              </FitScroll>
             )}
             <div className="phone-sheet__foot">
               <Button variant="ghost" tone="muted" size="icon" aria-label={t('phone.cancel')} onClick={giveUp}>

@@ -1,4 +1,4 @@
-import { Button } from '@atom63/ui-react'
+import { Button, ScrollArea } from '@atom63/ui-react'
 import { EyeOff, GripVertical, Image, Lock, Scroll, StickyNote, Triangle, Type } from 'lucide-react'
 import { useRef, type CSSProperties } from 'react'
 import { useI18n } from '../i18n/context'
@@ -22,7 +22,7 @@ interface PhoneLayersProps {
 export function PhoneLayers({ editor, selected, onSelect, onPaper }: PhoneLayersProps) {
   const { t } = useI18n()
   const nameOf = useElementName()
-  const list = useRef<HTMLOListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const { page, inside, setDraft, edit } = editor
   const elements = new Map(elementsOn(page, inside.side).map((element) => [element.id, element]))
   const farthest = [...elements.keys()]
@@ -39,50 +39,52 @@ export function PhoneLayers({ editor, selected, onSelect, onPaper }: PhoneLayers
     },
   })
   return (
-    <ol className="phone-layers" ref={list} aria-label={t('page.layers')} data-dragging={drag.held ? true : undefined}>
-      {drag.ids.map((id) => {
-        const element = elements.get(id)
-        if (!element) return null
-        const name = nameOf(element, page.sheets)
-        const { hidden, locked } = page.overrides?.[id] ?? {}
-        const grip = drag.grip(id)
-        return (
-          // eslint-disable-next-line atom63/no-inline-style -- where a drag has the row, as a custom property
-          <li key={id} className="phone-layer" data-row={id} data-selected={id === selected || undefined} data-held={id === drag.held || undefined} style={{ '--layer-by': `${drag.offset(id)}px` } as CSSProperties}>
-            <Button variant="ghost" tone={id === selected ? undefined : 'muted'} className="phone-layer__name" aria-pressed={id === selected} onClick={() => onSelect(id)}>
-              <LayerPicture editor={editor} element={element} />
-              <span className="phone-layer__label">{name}</span>
-              {hidden ? <EyeOff aria-label={t('page.hide')} /> : locked ? <Lock aria-label={t('page.lock')} /> : null}
-            </Button>
-            <Button
-              variant="ghost"
-              tone="muted"
-              size="icon-sm"
-              className="phone-layer__grip"
-              // Only a finger can use it: the row and the buttons under the list do the same.
-              aria-hidden
-              tabIndex={-1}
-              {...grip}
-              onPointerDown={(event) => {
-                base.current = page
-                onSelect(id)
-                grip.onPointerDown(event)
-              }}
-            >
-              <GripVertical />
-            </Button>
-          </li>
-        )
-      })}
-      <li className="phone-layer phone-layer--fixed">
-        <Button variant="ghost" tone="muted" className="phone-layer__name" onClick={onPaper}>
-          <span className="phone-layer__picture">
-            <Scroll aria-hidden />
-          </span>
-          <span className="phone-layer__label">{t('page.paper')}</span>
-        </Button>
-      </li>
-    </ol>
+    <ScrollArea orientation="vertical" className="phone-layers" viewportClassName="phone-layers__viewport" viewportRef={list}>
+      <ol className="phone-layers__list" aria-label={t('page.layers')} data-dragging={drag.held ? true : undefined}>
+        {drag.ids.map((id) => {
+          const element = elements.get(id)
+          if (!element) return null
+          const name = nameOf(element, page.sheets)
+          const { hidden, locked } = page.overrides?.[id] ?? {}
+          const grip = drag.grip(id)
+          return (
+            // eslint-disable-next-line atom63/no-inline-style -- where a drag has the row, as a custom property
+            <li key={id} className="phone-layer" data-row={id} data-selected={id === selected || undefined} data-held={id === drag.held || undefined} style={{ '--layer-by': `${drag.offset(id)}px` } as CSSProperties}>
+              <Button variant="ghost" tone={id === selected ? undefined : 'muted'} className="phone-layer__name" aria-pressed={id === selected} onClick={() => onSelect(id)}>
+                <LayerPicture editor={editor} element={element} />
+                <span className="phone-layer__label">{name}</span>
+                {hidden ? <EyeOff aria-label={t('page.hide')} /> : locked ? <Lock aria-label={t('page.lock')} /> : null}
+              </Button>
+              <Button
+                variant="ghost"
+                tone="muted"
+                size="icon-sm"
+                className="phone-layer__grip"
+                // Only a finger can use it: the row and the buttons under the list do the same.
+                aria-hidden
+                tabIndex={-1}
+                {...grip}
+                onPointerDown={(event) => {
+                  base.current = page
+                  onSelect(id)
+                  grip.onPointerDown(event)
+                }}
+              >
+                <GripVertical />
+              </Button>
+            </li>
+          )
+        })}
+        <li className="phone-layer phone-layer--fixed">
+          <Button variant="ghost" tone="muted" className="phone-layer__name" onClick={onPaper}>
+            <span className="phone-layer__picture">
+              <Scroll aria-hidden />
+            </span>
+            <span className="phone-layer__label">{t('page.paper')}</span>
+          </Button>
+        </li>
+      </ol>
+    </ScrollArea>
   )
 }
 
