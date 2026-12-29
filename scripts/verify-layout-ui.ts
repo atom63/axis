@@ -634,6 +634,28 @@ try {
     assert.equal((await kept()).elements.length, length)
     await ok('a preset replaces the chosen picture in its frame with its photo, or is added')
 
+    // The tools that are about a photo show the one in use, as long as a pick keeps it.
+    await library('Layers')
+    await layerNamed('Photo Glyph').first().click()
+    await library('Graphics')
+    const textures = shelf('Texture').locator('.preset-card')
+    await textures.locator('img[data-own]').nth(2).waitFor()
+    // Dragged onto the page, a card is another picture with the photo it shows.
+    const there = (await kept()).elements.map(({ id }) => id)
+    await textures.nth(1).dragTo(page.locator('.layout-canvas__svg'), { targetPosition: { x: 80, y: 80 } })
+    const copied = (await kept()).elements.find(({ id }) => !there.includes(id))
+    assert.ok(copied && 'tool' in copied && copied.tool === 'texture')
+    assert.deepEqual(copied.inputs, { subject: { sample: 'sneaker' } })
+    await page.keyboard.press('Control+z')
+    await library('Layers')
+    await layerNamed('Photo Glyph').first().click()
+    await library('Graphics')
+    await page.locator('.library-aim').getByRole('button', { name: 'Add' }).click()
+    await textures.locator('img[data-own]').first().waitFor({ state: 'detached' })
+    await page.locator('.library-aim').getByRole('button').click()
+    await page.keyboard.press('Escape')
+    await ok('the presets of a tool about a photo show the one in use while a pick keeps it')
+
     // Photos, text styles, palettes.
     await library('Photos')
     await page.getByRole('button', { name: 'Camera' }).click()
@@ -1048,6 +1070,23 @@ try {
     await until('an option pressed is not shown on the page', (shown) => !!shown && shown !== first)
     assert.ok((await parameters()).some((own) => own?.['drawing.kind'] === 'crow'), 'a press keeps the picture')
     await ok('every option of a list of looks has its picture, shows on the page while pointed at, and stays when pressed')
+
+    // A tool about a photo starts with its sample, which the pictures drawn ahead show, until it is given another.
+    await page.goto(`${url}#/layout?tool=texture&preset=pepper`)
+    const kind = page.locator('#param-texture-kind')
+    await kind.locator('img').waitFor()
+    assert.equal(await page.locator('img[data-own]').count(), 0, 'a sample is drawn again')
+    await details.locator('.layout-photo').click()
+    await page.getByRole('option', { name: 'Sneaker' }).click()
+    await page.keyboard.press('Escape')
+    await page.locator('.layout-photo__panel').waitFor({ state: 'hidden' })
+    await kind.click()
+    await page.waitForFunction(() => {
+      const options = [...document.querySelectorAll('.chooser__option img')]
+      return options.length > 5 && options.every((option) => option.hasAttribute('data-own'))
+    })
+    await page.keyboard.press('Escape')
+    await ok('the options of a tool about a photo show the one in use')
   })
 
   await part('a picture moves inside, and a page prints in inks', 40, async () => {
@@ -2356,7 +2395,8 @@ try {
     })
     const waits = () => page.evaluate(() => (window as unknown as { waits: { says: string; dots: number[]; tint: number }[] }).waits)
     await page.getByRole('region', { name: 'Photo Glyph', exact: true }).locator('.preset-card').first().click()
-    await page.locator('.canvas-wait[data-loading]').waitFor()
+    // From the record: a quick picture is there before a look at the page itself could catch the wait.
+    await page.waitForFunction(() => (window as unknown as { waits: unknown[] }).waits.length > 0)
     const { left, top, right, bottom } = edges((await element('photo-glyph'))!.frame as Frame)
     const [from, to] = [await onScreen(left, top), await onScreen(right, bottom)]
     await settled()

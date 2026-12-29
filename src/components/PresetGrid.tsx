@@ -1,9 +1,11 @@
-import { Skeleton } from '@atom63/ui-react'
 import { useState, type DragEvent } from 'react'
 import { useI18n } from '../i18n/context'
 import { picturePresets } from '../layout-editor/libraryTabs'
+import { showsOwnPhoto } from '../render/ownStills'
+import { presetRequest } from '../render/stillRequests'
 import { presetStill } from '../render/stills'
-import type { ToolDefinition, ToolPreset } from '../tools/types'
+import type { ToolDefinition, ToolInputValues, ToolPreset } from '../tools/types'
+import { StillPicture } from './StillPicture'
 
 export type PresetStatus = 'current' | 'edited' | undefined
 
@@ -40,6 +42,8 @@ interface PresetCardProps {
   tool: ToolDefinition
   preset: ToolPreset
   status: PresetStatus
+  /** The photo a pick keeps, which the picture then shows in place of the preset's own. */
+  photo?: ToolInputValues
   onPick: () => void
   onPoint?: () => void
   /** Makes the card draggable; called when a drag starts. */
@@ -47,22 +51,16 @@ interface PresetCardProps {
 }
 
 /** One preset as the picture it makes. */
-export function PresetCard({ tool, preset, status, onPick, onPoint, onDragStart, ...rest }: PresetCardProps) {
+export function PresetCard({ tool, preset, status, photo, onPick, onPoint, onDragStart, ...rest }: PresetCardProps) {
   const { t } = useI18n()
   return (
     // eslint-disable-next-line atom63/no-raw-control -- a pressable picture that says when it is edited; MediaTile's pressed state has no third value
     <button {...rest} type="button" className="preset-card" data-status={status} aria-pressed={status === 'current'} draggable={!!onDragStart} onDragStart={onDragStart} onPointerEnter={onPoint} onFocus={onPoint} onClick={onPick}>
       <span className="preset-card__picture">
-        <PresetPicture tool={tool} preset={preset} />
+        <StillPicture src={presetStill(tool.id, preset.id)} own={photo && showsOwnPhoto(tool.id) ? { tool: tool.id, request: presetRequest(tool, preset, photo) } : undefined} waiting="preset-card__waiting" />
         {status === 'edited' ? <span className="preset-card__edited">{t('presets.edited')}</span> : null}
       </span>
       <span className="visually-hidden">{preset.label}</span>
     </button>
   )
-}
-
-/** Drawn ahead (`npm run render:previews`), and fetched once it is near the screen. */
-function PresetPicture({ tool, preset }: { tool: ToolDefinition; preset: ToolPreset }) {
-  const href = presetStill(tool.id, preset.id)
-  return href ? <img src={href} alt="" loading="lazy" decoding="async" draggable={false} /> : <Skeleton className="preset-card__waiting" />
 }

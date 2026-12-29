@@ -1,5 +1,5 @@
-import { Skeleton } from '@atom63/ui-react'
 import type { SelectOption } from '../components/fields'
+import { StillPicture } from '../components/StillPicture'
 import { Chooser } from './Chooser'
 
 interface PictureChooserProps {
@@ -28,13 +28,13 @@ export function PictureChooser({ value, options, ...props }: PictureChooserProps
         label: option.label,
         look: (
           <span className="chooser__tile">
-            {option.picture ? <img className="chooser__picture" src={option.picture} alt="" loading="lazy" decoding="async" draggable={false} /> : <Skeleton className="chooser__picture" />}
+            <StillPicture className="chooser__picture" src={option.picture} own={option.own} />
             <span className="chooser__caption">{option.label}</span>
           </span>
         ),
       }))}
     >
-      {current?.picture ? <img className="chooser__thumb" src={current.picture} alt="" draggable={false} /> : null}
+      {current?.picture ? <StillPicture className="chooser__thumb" src={current.picture} own={current.own} /> : null}
       <span className="chooser__name">{current?.label ?? value}</span>
     </Chooser>
   )
