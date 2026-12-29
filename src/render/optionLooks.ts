@@ -34,6 +34,8 @@ const GROUNDS: Record<string, Ground> = {
   'texture/texture.source': { parameters: { 'texture.form': 'one', 'texture.kind': 'grain' } },
   // Its three colours are three.
   'sticker/sticker.color': { parameters: { 'palette.preset': 'paper-moss' } },
+  // Two rows, set as large as they go.
+  'data-chart/chart.face': { inputs: { rows: 'Rag\n*字 63' } },
   // A table runs across; only the others can run down.
   'data-chart/chart.run': { own: { down: { preset: 'lanes' } } },
 }

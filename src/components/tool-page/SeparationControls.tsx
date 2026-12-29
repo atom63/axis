@@ -26,10 +26,10 @@ export function SeparationControls({ session }: { session: ToolSession }) {
   if (!settings) return null
   const { palette } = session.request
   const set = (next: Partial<SeparationSettings>) => session.setSeparation({ ...settings, ...next })
-  const inkOptions = [{ value: 'palette', label: tr('separation.keep') }, ...RISO_INKS.map((ink) => ({ value: ink.id, label: tr(`riso.${ink.id}` as MessageKey) }))]
+  const inkOptions = RISO_INKS.map((ink) => ({ value: ink.id as string, label: tr(`riso.${ink.id}` as MessageKey), swatch: [ink.hex] }))
   const paperValue = settings.paper === 'palette' ? 'palette' : (PAPERS.find((paper) => paper.hex.toLowerCase() === settings.paper.toLowerCase())?.id ?? settings.paper)
   // A paper colour from the file that is neither the ground nor a listed paper is shown as its hex.
-  const customPaper = paperValue === settings.paper ? [{ value: settings.paper, label: settings.paper.toUpperCase() }] : []
+  const customPaper = paperValue === settings.paper ? [{ value: settings.paper, label: settings.paper.toUpperCase(), swatch: [settings.paper] }] : []
   const roles = PLATE_ROLES.filter((role) => palette[role] !== undefined)
   return (
     <div className="output-bar__separation">
@@ -39,7 +39,7 @@ export function SeparationControls({ session }: { session: ToolSession }) {
           id={`separation-ink-${role}`}
           label={tr(`separation.plate.${role}`)}
           value={settings.inks[role]}
-          options={inkOptions}
+          options={[{ value: 'palette', label: tr('separation.keep'), swatch: [palette[role]!] }, ...inkOptions]}
           alignItemWithTrigger={false}
           onChange={(value) => set({ inks: { ...settings.inks, [role]: value } })}
         />
@@ -49,7 +49,7 @@ export function SeparationControls({ session }: { session: ToolSession }) {
         label={tr('separation.paper')}
         value={paperValue}
         alignItemWithTrigger={false}
-        options={[{ value: 'palette', label: tr('separation.paper.palette') }, ...PAPERS.map((paper) => ({ value: paper.id, label: tr(`separation.paper.${paper.id}`) })), ...customPaper]}
+        options={[{ value: 'palette', label: tr('separation.paper.palette'), swatch: [palette.background] }, ...PAPERS.map((paper) => ({ value: paper.id, label: tr(`separation.paper.${paper.id}`), swatch: [paper.hex] })), ...customPaper]}
         onChange={(value) => set({ paper: value === 'palette' ? 'palette' : (PAPERS.find((paper) => paper.id === value)?.hex ?? value) })}
       />
       <SliderField
