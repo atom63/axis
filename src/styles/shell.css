@@ -316,22 +316,27 @@
 /* A wait, named once it is long enough to notice. */
 .studio-opening {
   display: flex;
-  align-items: center;
   gap: var(--a63-spacing-item);
   margin: 0;
-  border-radius: --theme(--radius-full);
-  padding: var(--a63-spacing-item) var(--a63-spacing-group);
-  background: var(--a63-surface-overlay);
-  color: var(--a63-text-primary);
-  @apply text-subhead-medium shadow-lg;
+  color: var(--a63-text-secondary);
+  @apply text-footnote;
   white-space: nowrap;
   pointer-events: none;
   animation: studio-opening-in var(--motion-ui-fast) var(--motion-ui-ease) var(--motion-ui-panel) backwards;
 }
 
 .studio-opening__note {
-  color: var(--a63-text-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+/* The light that passes over the agent's words while it works. */
+@media (prefers-reduced-motion: no-preference) {
+  .studio-opening__label {
+    background: linear-gradient(90deg, var(--a63-text-secondary) 35%, var(--a63-text-primary) 50%, var(--a63-text-secondary) 65%) 0 0 / 300% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: agent-sweep var(--motion-agent-sweep) linear infinite;
+  }
 }
 
 .app-shell--opening {

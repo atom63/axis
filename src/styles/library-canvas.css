@@ -46,7 +46,7 @@
   pointer-events: none;
 }
 
-/* The sheets are blank until their pictures are there. */
+/* The sheets carry only dots until their pictures are there. */
 .library-canvas__wait {
   position: absolute;
   inset: 0;
@@ -57,6 +57,9 @@
 }
 
 .library-canvas__wait > .studio-opening {
+  padding: var(--a63-spacing-tight) var(--a63-spacing-item);
+  border-radius: --theme(--radius-md);
+  background: var(--a63-surface-overlay);
   /* The region around it holds it back already. */
   animation: none;
 }

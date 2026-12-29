@@ -54,8 +54,12 @@ export const MOTION = {
    * first the last one leaves; `lift` is one poster coming forward or going back.
    */
   canvas: { ease: EASE_OUT, shape: 1.1, spread: 0.45, lift: 0.4 },
-  /** A light that passes over what the canvas is still drawing, again and again. */
-  wait: { ease: EASE_IN_OUT, sweep: 1.6 },
+  /**
+   * The dots over what the canvas is still drawing. `after` is how long a wait lasts before it shows, `come` and `gone`
+   * how long the dots take to cover the picture and to leave the new one, and `back` how fast they return to a wait
+   * that starts again as they leave.
+   */
+  wait: { ease: EASE_IN_OUT, after: 0.28, come: 0.9, gone: 0.8, back: 0.25 },
   /**
    * The agent at work. `sweep` is the one thing that repeats, the light over the line that says what it does,
    * at the conversation and in the list of posters;
@@ -72,8 +76,6 @@ export function motionCssVariables(): Record<string, string> {
     '--motion-ui-ease': MOTION.ui.ease.css,
     '--motion-ui-fast': `${MOTION.ui.fast * 1000}ms`,
     '--motion-ui-panel': `${MOTION.ui.panel * 1000}ms`,
-    '--motion-wait-ease': MOTION.wait.ease.css,
-    '--motion-wait-sweep': `${MOTION.wait.sweep * 1000}ms`,
     '--motion-agent-sweep': `${MOTION.agent.sweep * 1000}ms`,
     '--motion-agent-board': `${MOTION.agent.board * 1000}ms`,
     '--motion-agent-light': `${MOTION.agent.light * 1000}ms`,

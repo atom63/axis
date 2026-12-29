@@ -1,4 +1,3 @@
-import { Spinner } from '@atom63/ui-react'
 import { useI18n } from '../i18n/context'
 
 interface OpeningProps {
@@ -13,8 +12,7 @@ export function Opening({ label, note }: OpeningProps) {
   const { t } = useI18n()
   return (
     <p className="studio-opening" role="status">
-      <Spinner aria-hidden />
-      {label ?? t('page.opening')}
+      <span className="studio-opening__label">{label ?? t('page.opening')}</span>
       {note ? <span className="studio-opening__note">{note}</span> : null}
     </p>
   )
