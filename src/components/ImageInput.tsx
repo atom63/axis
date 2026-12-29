@@ -1,5 +1,5 @@
 import { aspectStyle, rectStyle } from '../lib/cropStyle'
-import { Button, Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger } from '@atom63/ui-react'
+import { Button, Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger, Spinner } from '@atom63/ui-react'
 import { Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { preprocessLine } from '../tools/image/preprocess'
@@ -236,7 +236,7 @@ export function ImageInput({
           if (file) onUpload(file)
         }}
       >
-        <Upload size={16} aria-hidden />
+        {busy ? <Spinner aria-hidden /> : <Upload size={16} aria-hidden />}
         <span className="drop-zone__title" id={`${fieldId}-prompt`}>{busy ? t('upload.reading') : over ? t('upload.release') : t('upload.prompt')}</span>
         <span className="drop-zone__formats" id={`${fieldId}-formats`}>{t('upload.formats')}</span>
         {/* eslint-disable-next-line atom63/no-raw-control -- file picker: the DS has no file input; this transparent input covers the drop zone */}

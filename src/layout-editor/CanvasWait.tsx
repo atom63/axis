@@ -21,6 +21,8 @@ interface CanvasWaitProps {
   hurried: boolean
   /** The page is opening, not changing. */
   opening: boolean
+  /** The layout engine is at work on the page. */
+  arranging: boolean
   /** Nothing stands on the page yet, not even a picture of it. */
   blank: boolean
   /** Pictures that are still to come. */
@@ -100,7 +102,7 @@ function drawDots(pen: CanvasRenderingContext2D, sheet: HTMLCanvasElement, w: nu
  * Says that the canvas is still drawing, and over what: the picture breaks up into the dots of a print, and the new
  * one comes up between them. A short wait is never shown, so that a slider being dragged does not make it flicker.
  */
-export function CanvasWait({ waits, hurried, page, view, size, ground, ink, opening, blank, left, boxes }: CanvasWaitProps) {
+export function CanvasWait({ waits, hurried, page, view, size, ground, ink, opening, arranging, blank, left, boxes }: CanvasWaitProps) {
   const { t } = useI18n()
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -215,18 +217,19 @@ export function CanvasWait({ waits, hurried, page, view, size, ground, ink, open
     return () => cancelAnimationFrame(frame)
   }, [shown])
 
-  if (!shown) return null
+  // The engine holds the page up, timers too: that it is at work has to be said before it begins.
+  if (!shown && !(waits && arranging)) return null
   // Under the page's corner, or on the page where there is no room below it.
   const foot = (page.height - view.y) * view.zoom + GAP
   const over = foot + LINE + GAP / 2 > size.h
   const at = { '--at-x': `${Math.max(GAP, -view.x * view.zoom)}px`, '--at-y': `${over ? size.h - LINE - GAP * 2 : foot}px` }
   return (
-    <div className="canvas-wait" data-loading={waits || undefined}>
+    <div className="canvas-wait" data-loading={waits || undefined} data-arranging={arranging || undefined}>
       <canvas ref={canvas} className="canvas-wait__dots" aria-hidden />
       {waits ? (
         // eslint-disable-next-line atom63/no-inline-style -- where the page's corner is on screen, as custom properties
         <div className="canvas-wait__label" data-over={over || undefined} style={at as CSSProperties}>
-          <Opening label={opening ? undefined : t('page.rendering')} note={left > 1 ? t('page.waiting.left', { count: left }) : undefined} />
+          <Opening label={opening ? undefined : t(arranging ? 'page.generate.busy' : 'page.rendering')} note={left > 1 ? t('page.waiting.left', { count: left }) : undefined} />
         </div>
       ) : null}
     </div>

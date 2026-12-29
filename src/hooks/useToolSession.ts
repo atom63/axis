@@ -34,6 +34,7 @@ import {
 } from '../tools/timeline'
 import { LAYOUT_PREFIX, laysType } from '../tools/layout/plain'
 import type { ToolDefinition, ToolPreset } from '../tools/types'
+import { nextPaint } from '../lib/nextPaint'
 import type { ExportScale } from '../lib/exportScales'
 import { keepUpload, restoreUploads } from '../lib/keptUploads'
 import type { Version } from '../lib/versions'
@@ -511,6 +512,7 @@ export function useToolSession({ initialToolId, initialSeed, initialPreset, onTo
     if (!output) return
     setIsExporting(true)
     try {
+      await nextPaint()
       // The picture for exactly these settings, even if the stage still shows the previous one.
       const output = await renderOutput(tool.id, request, { lane: 0 })
       if (configPath) {

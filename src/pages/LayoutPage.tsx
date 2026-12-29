@@ -52,6 +52,8 @@ import { framesAt } from '../layout-editor/usePagePictures'
 import { usePages } from '../layout-editor/usePages'
 import { useCreditMark } from '../hooks/useCreditMark'
 import type { ExportScale } from '../lib/exportScales'
+import { nextPaint } from '../lib/nextPaint'
+import { slowToast } from '../lib/slowToast'
 import { draggingFiles } from '../lib/imageUpload'
 import { countExport } from '../lib/stats'
 import { KEPT_UPLOADS, keepUpload, restoreUploads } from '../lib/keptUploads'
@@ -215,7 +217,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   const [pulled, setPulled] = useState<string>()
   const [scale, setScale] = useState<ExportScale>(2)
   const [mark, setMark] = useCreditMark()
-  const [exporting, setExporting] = useState(false)
+  const [exporting, setExporting] = useState<'still' | 'versions'>()
+  const [versionsProgress, setVersionsProgress] = useState<{ done: number; total: number }>()
   const [over, setOver] = useState(false)
   const [searching, setSearching] = useState(false)
   const [wanted, setWanted] = useState<string>()
@@ -470,7 +473,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   async function openFile(file: File) {
     if (file.type.startsWith('image/')) {
       // A photo goes to the chosen picture, as on its tool's page, or on the page by itself.
-      const key = await uploads.add(file)
+      const ended = slowToast(t('upload.reading'))
+      const key = await uploads.add(file).finally(ended)
       if (key) setPhoto(key)
       return
     }
@@ -501,8 +505,9 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
 
   async function handleExport() {
     if (!whole) return
-    setExporting(true)
+    setExporting('still')
     try {
+      await nextPaint()
       // The still is the frame on the canvas, and the file says which.
       const at = playheadTime()
       const pictures = await exportPictures(whole, editor.pictures, scale)
@@ -517,18 +522,20 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     } catch (caught) {
       toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
     } finally {
-      setExporting(false)
+      setExporting(undefined)
     }
   }
 
   /** The front of every version as a PNG, all in one zip. */
   async function exportVersions() {
-    setExporting(true)
+    setExporting('versions')
     try {
+      await nextPaint()
       const { zipSync } = await import('fflate')
       const { list } = allVersions(page)
       const files: Record<string, Uint8Array> = {}
       for (const [index, version] of list.entries()) {
+        setVersionsProgress({ done: index, total: list.length })
         const read = resolvePage(version, tools)
         if (!('elements' in read)) continue
         // Each at the frame on the canvas, or its own last one.
@@ -544,7 +551,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     } catch (caught) {
       toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
     } finally {
-      setExporting(false)
+      setExporting(undefined)
+      setVersionsProgress(undefined)
     }
   }
 
@@ -734,7 +742,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       exporting={exporting}
       disabled={!editor.settled || page.elements.length === 0}
       iconOnly={compact}
-      loopProgress={video.progress}
+      loopProgress={video.progress ?? versionsProgress}
       loop={
         whole && page.elements.length > 0 ? (
           <LoopExport timeline={whole.timeline} moves={pageMoves(whole)} progress={video.progress} message={video.message} supported={videoExportSupported() && editor.settled} onExport={() => void exportVideo()} onCancel={() => videoAbort.current?.abort()} />
