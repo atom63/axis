@@ -275,6 +275,7 @@ export const zhTools: ToolTexts = {
       "sample:wave": "浪"
     },
     "stats": {
+      "frames": "画面数",
       "ribs": "棱数",
       "tiles": "格子",
       "changed": "换掉",
@@ -1911,6 +1912,83 @@ export const zhTools: ToolTexts = {
         "fold-pencil": "折光 · 红蓝铅笔",
         "metal": "液态金属 · 铜",
         "metal-wisteria": "液态金属 · 紫藤"
+      }
+    },
+    "barrier-grid": {
+      "name": "光栅动画",
+      "description": "几个画面切成细条，交错印在一起，上面盖一张印着条纹的透明卡片。卡片滑一格，画面就换一个：可以换字、做动作，也可以让你自己的照片动起来。",
+      "inputs": {
+        "words": "轮流出现的字，用空格隔开",
+        "subject": "照片"
+      },
+      "params": {
+        "grid.form": {
+          "label": "玩法",
+          "options": {
+            "words": "换字",
+            "figure": "动作",
+            "photo": "照片动起来"
+          }
+        },
+        "grid.figure": {
+          "label": "动作",
+          "options": {
+            "birds": "飞鸟",
+            "eye": "眨眼",
+            "walker": "走路"
+          }
+        },
+        "grid.motion": {
+          "label": "怎么动",
+          "options": {
+            "swing": "摇",
+            "turn": "转",
+            "jump": "跳",
+            "near": "远近"
+          }
+        },
+        "grid.slide": {
+          "label": "滑动",
+          "hint": "卡片滑过去再滑回来，一趟是 1。1 和 0 是同一张，能无缝循环。"
+        },
+        "grid.amount": {
+          "label": "幅度",
+          "hint": "头尾两个画面差多远。小了看不出在动。"
+        },
+        "grid.frames": {
+          "label": "画面数",
+          "hint": "画面越多动得越顺，也越淡。两三个最清楚。"
+        },
+        "grid.count": {
+          "label": "条数",
+          "hint": "整张画面上有多少条缝。越多越细。"
+        },
+        "grid.cover": {
+          "label": "卡片大小",
+          "hint": "1 盖住整个画面。小一点，左边会露出没盖住的底图。"
+        },
+        "grid.face": {
+          "label": "字体",
+          "options": {
+            "heavy": "粗黑",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "black": "特粗",
+            "hanWide": "中文宽体"
+          }
+        }
+      },
+      "presets": {
+        "open": "开 关",
+        "birds": "飞鸟",
+        "robot": "跳 · 铁皮机器人",
+        "yes": "YES NO",
+        "eye": "眨眼",
+        "soda": "转 · 汽水罐",
+        "countdown": "3 2 1",
+        "walker": "走路",
+        "tote": "摇 · 帆布袋",
+        "pepper": "远近 · 红椒"
       }
     },
     "texture": {

@@ -295,5 +295,17 @@
     "robot": "5ecbb03531",
     "croissant": "8e32e18c5f",
     "pineapple": "3e6440046c"
+  },
+  "barrier-grid": {
+    "open": "ba6a58bc06",
+    "birds": "be7a76221f",
+    "robot": "0d71af933d",
+    "yes": "23312d8b4a",
+    "eye": "4ca2bdfac4",
+    "soda": "7731f98ce4",
+    "countdown": "ecaec8ab3b",
+    "walker": "061aacc5ab",
+    "tote": "bb11656159",
+    "pepper": "b899aa7ada"
   }
 }

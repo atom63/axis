@@ -10,6 +10,7 @@ import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, PageLayout } from '../../src/page/types'
 import { sameText } from '../../src/page/versions'
 import { tools } from '../../src/tools'
+import { formOf } from '../../src/tools/forms'
 import { loadFaces } from '../../src/tools/layout/face'
 import { loadPhrases } from '../../src/tools/layout/phrases'
 import { readToolAsset } from '../toolAssets'
@@ -48,6 +49,20 @@ export const properties: Property[] = [
         assert(sameText(next.elements[1]) === sameText(page.elements[1]), 'the words')
         const read = resolvePage(next, tools)
         assert('elements' in read && !read.issues.length, 'a page that does not read')
+      }),
+  },
+  {
+    name: 'a drawn picture shows the photo of the page, in a form that draws it',
+    fix: 'a card could draw a grid of words, and the photo was gone',
+    check: () =>
+      holds(fc.integer({ min: 0, max: 100000 }), 3000, (seed) => {
+        // A draw reads a few numbers, spread by a small generator so that every preset comes up.
+        let state = seed * 2654435761 % 4294967296
+        const chance = () => (state = (state * 1664525 + 1013904223) % 4294967296) / 4294967296
+        const drawn = mainGraphic(dress(PAGE, ['picture'], chance, []))!
+        const tool = tools.find(({ id }) => id === drawn.tool)!
+        const { form } = tool.inputs.find(({ id }) => id === photoInput(tool.id))!
+        assert(!form || form === formOf(tool, { ...tool.presets.find(({ id }) => id === drawn.preset)?.parameters, ...drawn.parameters }), `${drawn.preset} of ${tool.name} draws no photo`)
       }),
   },
   {

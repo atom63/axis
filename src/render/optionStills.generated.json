@@ -331,5 +331,14 @@
       "fold": "b37480e764",
       "metal": "75b2057afc"
     }
+  },
+  "barrier-grid": {
+    "grid.face": {
+      "heavy": "a1aa06b372",
+      "narrow": "0faa82d630",
+      "wide": "a451f01e2d",
+      "black": "7fd2a02563",
+      "hanWide": "90a65a123b"
+    }
   }
 }

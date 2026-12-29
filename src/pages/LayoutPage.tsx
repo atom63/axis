@@ -37,7 +37,7 @@ import { Notices } from '../layout-editor/Notices'
 import { AgentPanel, FlowView, PageTimeline, PhoneEditor, VersionsBoard } from '../layout-editor/parts'
 import { Player } from '../layout-editor/Playing'
 import { PHOTO_TOOL } from '../layout-editor/PhotoCut'
-import { photoHolder, photoInput, photoRef } from '../layout-editor/photo'
+import { photoHolder, photoInput, photoPatch, photoRef } from '../layout-editor/photo'
 import type { Uploads } from '../layout-editor/PhotoPicker'
 import { carryPhotos } from '../layout-editor/photoFiles'
 import { createPlayhead } from '../layout-editor/playhead'
@@ -353,7 +353,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   /** A photo for the chosen picture, or the one under the chosen glass, or on the page by itself. */
   function setPhoto(key: string) {
     const holder = photoHolder(page, selected)
-    if (holder) edit((now) => patchElement(now, holder.id, { inputs: { ...holder.inputs, [photoInput(holder.tool)!]: photoRef(key) } }))
+    if (holder) edit((now) => patchElement(now, holder.id, photoPatch(holder, key)))
     else place({ kind: 'graphic', ...PHOTO, inputs: { [photoInput(PHOTO.tool)!]: photoRef(key) } })
   }
 

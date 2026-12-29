@@ -4,7 +4,7 @@ import { LAYOUT_TEXTS } from '../page/types'
 import { allVersions, sameText } from '../page/versions'
 import { tools } from '../tools'
 import { isGraphic, isText, patchElement, swapGraphic, without } from './document'
-import { photoInput, photoRef } from './photo'
+import { drawsPhoto, photoInput, photoPatch, photoRef } from './photo'
 
 /*
  * A page and its versions read as steps: the photo, the words, the picture a tool makes of the photo, the
@@ -46,11 +46,11 @@ export function mainGraphic({ elements, layout, overrides }: PageVersion): Graph
   return pictures.find(({ id }) => id === layout?.picture) ?? pictures.find(({ tool }) => photoInput(tool)) ?? pictures[0]
 }
 
-/** The photo a picture is made of, its own or its preset's, with its crop and mask; undefined for a tool that takes none. */
+/** The photo a picture is made of, its own or its preset's, with its crop and mask; undefined for a tool that takes none, or draws none in the form it has. */
 export function photoOf(element: GraphicElement): { photo: ImageRef; cut: Record<string, unknown> } | undefined {
   const input = photoInput(element.tool)
-  if (!input) return undefined
-  const tool = toolOf(element)!
+  const tool = toolOf(element)
+  if (!input || !tool || !drawsPhoto(tool, element.preset, element.parameters)) return undefined
   const preset = tool.presets.find(({ id }) => id === element.preset)?.inputs[input] ?? tool.inputs.find(({ id }) => id === input)?.defaultValue
   const own = element.inputs?.[input]
   const photo = typeof own === 'object' ? own : (own ?? preset) ? photoRef(String(own ?? preset)) : undefined
@@ -140,8 +140,7 @@ export function stageOf(version: PageVersion, id: string | undefined): Stage {
 /** Another photo in the main picture. */
 export function withPhoto(version: PageVersion, photo: string): PageVersion {
   const main = mainGraphic(version)
-  const input = main && photoInput(main.tool)
-  return input ? patchElement(version, main.id, { inputs: { ...main.inputs, [input]: photoRef(photo) } }) : version
+  return main && photoInput(main.tool) ? patchElement(version, main.id, photoPatch(main, photo)) : version
 }
 
 /** Another tool or preset for the main picture, of the same photo. */

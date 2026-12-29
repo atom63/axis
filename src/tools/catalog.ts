@@ -47,6 +47,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'tracing-paper', number: 29, preview: { parameterId: 'trace.soft', to: 18 }, under: true },
   { toolId: 'gradient', number: 30, preview: { parameterId: 'gradient.flow', to: 1 } },
   { toolId: 'texture', number: 31, preview: { parameterId: 'texture.slide', to: 1 } },
+  { toolId: 'barrier-grid', number: 32, preview: { parameterId: 'grid.slide', to: 1 } },
 ]
 
 /** Home's lists, the newest first. */

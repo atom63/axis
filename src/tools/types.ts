@@ -40,6 +40,8 @@ export interface ToolImageInputDefinition {
   kind: 'image'
   label: string
   defaultValue: string
+  /** The one form of the tool that has it; absent = every form. */
+  form?: string
 }
 
 export type ToolInputDefinition = ToolTextInputDefinition | ToolImageInputDefinition

@@ -2549,7 +2549,7 @@ try {
     const toolTiles = page.locator('.home__tools .home-tile').filter({ has: page.locator('.tool-preview') })
     await toolTiles.first().waitFor({ timeout: 15_000 })
     const shown = await toolTiles.count()
-    if (shown !== 19) throw new Error(`there should be 19 tools, got ${shown}`)
+    if (shown !== 20) throw new Error(`there should be 20 tools, got ${shown}`)
     const more = page.getByRole('button', { name: /^More tools/ })
     await more.click()
     // The one tool on neither list is the paper with words, a switch on the other paper.

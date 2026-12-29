@@ -316,6 +316,9 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - `gradient` is a ground for the whole page: give it the first place in `elements` and set type over it. `gradient.shape` picks arc, bands, silk,
   tube, fold or metal; another `seed` is another composition. A dark ground makes silk and folded light glow, a light one prints them like ink. Its
   own palettes start with `grad-`. Key `<id>.parameters.gradient.flow` from 0 to 1, linear, for a loop.
+- `barrier-grid` is a picture that moves when a striped card slides over it. `grid.form` is `words` (`words` with spaces between, two to four), `figure`
+  (`grid.figure`: `birds`, `eye`, `walker`) or `photo` (`grid.motion`: `swing`, `turn`, `jump`, `near`). Two or three pictures read best, and a dark ink on a
+  strong ground. Keep `grid.amount` at 1 or more: a small movement does not show. Key `<id>.parameters.grid.slide` from 0 to 1, linear, for a loop.
 - `every-version` lays one copy out `version.count` times and prints them all on one page; the last is on top, left open in the ink. In `facts` a
   line is a block, `/` breaks it and `#` is the number of the version. Another `seed` is another pile, and a lower count shows an earlier version of
   the same pile. Key `<id>.parameters.version.open` from 0 to 1 to take the print apart, or `version.count` from 1 up to watch it being printed.

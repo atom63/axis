@@ -110,5 +110,9 @@
   "texture": {
     "hash": "e989d7d917",
     "ground": "rgb(250 83 198)"
+  },
+  "barrier-grid": {
+    "hash": "ba6a58bc06",
+    "ground": "rgb(229 88 48)"
   }
 }

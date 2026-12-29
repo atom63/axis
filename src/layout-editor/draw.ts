@@ -7,10 +7,10 @@ import { tools } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
 import { contrastRatio } from '../tools/layout/layer'
 import { without } from './document'
-import { mainGraphic, withGraphic, withPaper } from './flow'
+import { mainGraphic, photoOf, withGraphic, withPaper } from './flow'
 import type { Generated } from './generate'
 import { picturePresets } from './libraryTabs'
-import { photoInput } from './photo'
+import { drawsPhoto } from './photo'
 
 /*
  * One card drawn from all a poster can be: the words, the photo and whatever is locked stay, and chance picks the
@@ -51,10 +51,12 @@ export function dress(page: AxisPage, parts: readonly DrawnPart[], chance: Chanc
     next = { ...next, ...withPaper(next, { kind, seed: 1 + Math.floor(chance() * 9999) }) }
   }
   const main = mainGraphic(page)
-  if (parts.includes('picture') && main && photoInput(main.tool) && !page.overrides?.[main.id]?.locked) {
-    const others = TOOL_CATALOG.flatMap(({ toolId }) => tools.find(({ id }) => id === toolId && id !== main.tool) ?? []).filter((tool) => !tool.piece && !!photoInput(tool.id) && picturePresets(tool).length > 0)
+  if (parts.includes('picture') && main && photoOf(main) && !page.overrides?.[main.id]?.locked) {
+    // Only what draws the photo: a card may not take it off the page.
+    const presets = (tool: (typeof tools)[number]) => picturePresets(tool).filter(({ id }) => drawsPhoto(tool, id))
+    const others = TOOL_CATALOG.flatMap(({ toolId }) => tools.find(({ id }) => id === toolId && id !== main.tool) ?? []).filter((tool) => !tool.piece && presets(tool).length > 0)
     const tool = oneOf(others, chance)
-    next = { ...next, ...withGraphic(next, tool.id, oneOf(picturePresets(tool), chance).id) }
+    next = { ...next, ...withGraphic(next, tool.id, oneOf(presets(tool), chance).id) }
   }
   return next
 }
