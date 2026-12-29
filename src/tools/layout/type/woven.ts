@@ -1,11 +1,12 @@
 import { gapsMet } from '../../outlines'
 import { titlePieces } from '../poster'
-import { isCjk } from '../typeset'
+import { byScript, isCjk, tokenize } from '../typeset'
 import { abs, STEP, union, type Box } from './common'
 import { pairMeasures, smallText, nearestInk, type ArtMask, type Placed } from './cut'
 import { INTERLOCK_FACES, type InterlockFaces } from './interlock'
 import type { ArtInk } from './picture'
 import { advance, inkOf, maskOf, symbolContext, type InkMask, type TypeRun } from './setter'
+import { isSymbol } from './symbols'
 import type { TypeText } from './text'
 import type { FaceName } from '../face'
 
@@ -63,16 +64,15 @@ const LATIN = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'abcdefghijklmnopqrstuvwxyz',
 
 /** One character of a title: its ink in cells of the page while the title's line stands at the top left. */
 interface Character {
-  char: string
-  line: number
   /** The centres of its inked cells, from the title's origin. */
   xs: Float32Array
   ys: Float32Array
 }
 
 interface Title {
-  /** A run a line, the title's ink box at 0, 0. */
-  lines: TypeRun[]
+  /** The title's lines with its ink box at 0, 0: a run a line, or one for each script in it, as a text on the page sets them. */
+  runs: TypeRun[]
+  lines: number
   chars: Character[]
   w: number
   h: number
@@ -93,9 +93,9 @@ function part(run: TypeRun, from: number, to: number): TypeRun {
   return { ...run, symbols, text: chars.slice(from, to).join(''), x: run.x + advance({ ...run, symbols, text: chars.slice(0, from).join('') }) }
 }
 
-function charactersOf(lines: TypeRun[]): Character[] {
-  return lines.flatMap((run, line) =>
-    Array.from(run.text).flatMap((char, k) => {
+function charactersOf(runs: TypeRun[]): Character[] {
+  return runs.flatMap((run) =>
+    Array.from(run.text).flatMap((_, k) => {
       const inked = local(part(run, k, k + 1), CELL)
       if (!inked) return []
       const [xs, ys]: [number[], number[]] = [[], []]
@@ -105,9 +105,19 @@ function charactersOf(lines: TypeRun[]): Character[] {
         xs.push(x + ((i % mask.cols) + 0.5) * CELL)
         ys.push(y + (Math.floor(i / mask.cols) + 0.5) * CELL)
       }
-      return xs.length ? [{ char, line, xs: Float32Array.from(xs), ys: Float32Array.from(ys) }] : []
+      return xs.length ? [{ xs: Float32Array.from(xs), ys: Float32Array.from(ys) }] : []
     }),
   )
+}
+
+/** A line of a title, a run for each script in it, one after the other from 0. */
+function lineOf(text: string, face: FaceName, size: number): TypeRun[] {
+  let x = 0
+  return byScript(tokenize(text)).map((piece) => {
+    const run: TypeRun = { role: 'title', text: piece, face, size, x, y: 0 }
+    x += advance(run)
+    return run
+  })
 }
 
 /** The title in one to three lines as wide as the type area, and one character to a line, in one size each. */
@@ -116,13 +126,14 @@ function titlesOf(text: string, faces: FaceName[], room: { width: number; height
   const out: Title[] = []
   const seen = new Set<string>()
   for (const face of faces) {
-    for (const n of [1, 2, LINES_MOST, count]) {
+    // One character to a line, but not where it would run two words together.
+    for (const n of /\s/.test(text.trim()) ? [1, 2, LINES_MOST] : [1, 2, LINES_MOST, count]) {
       if (n > 4) continue
-      const pieces = n === count ? [...text.replace(/\s/g, '')] : titlePieces(text, n)
+      const pieces = n === count && !/\s/.test(text.trim()) ? [...text.replace(/\s/g, '')] : titlePieces(text, n)
       const key = `${face}|${pieces.join('|')}`
       if (pieces.length !== n || seen.has(key)) continue
       seen.add(key)
-      const probe = pieces.map((piece) => inkOf({ role: 'title', text: piece, face, size: 100, x: 0, y: 0 }))
+      const probe = pieces.map((piece) => union(lineOf(piece, face, 100).map(abs)))
       const heights = probe.map((ink) => ink.b - ink.t)
       // A flat character on a line of its own (一) looks like a rule.
       if (Math.min(...heights) < 0.5 * Math.max(...heights)) continue
@@ -131,17 +142,17 @@ function titlesOf(text: string, faces: FaceName[], room: { width: number; height
       const size = Math.floor(Math.min((100 * room.width) / widest, (100 * (0.72 * room.height - (n - 1) * STEP.item)) / high))
       if ((Math.max(...heights) * size) / 100 < LEAST) continue
       let top = 0
-      const lines = pieces.map((piece): TypeRun => {
-        const run: TypeRun = { role: 'title', text: piece, face, size, x: 0, y: 0 }
-        const ink = inkOf(run)
+      const runs = pieces.flatMap((piece) => {
+        const line = lineOf(piece, face, size)
+        const ink = union(line.map(abs))
         // One character to a line stands on one axis, whole lines on one edge.
-        run.x = n === count && n > 1 ? (widest * size) / 200 - (ink.l + ink.r) / 2 : -ink.l
-        run.y = top - ink.t
+        const x = n === count && n > 1 && !/\s/.test(text.trim()) ? (widest * size) / 200 - (ink.l + ink.r) / 2 : -ink.l
+        const y = top - ink.t
         top += ink.b - ink.t + STEP.item
-        return run
+        return line.map((run) => ({ ...run, x: run.x + x, y }))
       })
-      const chars = charactersOf(lines)
-      out.push({ lines, chars, w: (widest * size) / 100, h: top - STEP.item, cells: chars.reduce((sum, { xs }) => sum + xs.length, 0) })
+      const chars = charactersOf(runs)
+      out.push({ runs, lines: n, chars, w: (widest * size) / 100, h: top - STEP.item, cells: chars.reduce((sum, { xs }) => sum + xs.length, 0) })
     }
   }
   return out
@@ -351,8 +362,8 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
   }
   options.sort((a, b) => b.score - a.score)
   /** What tells two posters apart at a glance; the face and the side come second. */
-  const settingOf = ({ title, at, way }: Option) => `${way}|${title.lines.length}|${Math.round((at.y / H) * 3)}`
-  const kindOf = ({ title, at, art, way }: Option) => `${settingOf({ title, at, art, way } as Option)}|${title.lines[0].face}|${Math.round((2 * (art.x + (aw * art.q) / 2)) / W)}`
+  const settingOf = ({ title, at, way }: Option) => `${way}|${title.lines}|${Math.round((at.y / H) * 3)}`
+  const kindOf = ({ title, at, art, way }: Option) => `${settingOf({ title, at, art, way } as Option)}|${title.runs[0].face}|${Math.round((2 * (art.x + (aw * art.q) / 2)) / W)}`
   // A few of each kind, so one that covers the page a hundred ways does not take every place.
   const each = new Map<string, number>()
   const close = options.filter((option) => {
@@ -391,7 +402,7 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
 
   /** The option with its small text, where every character reads and the page is balanced. */
   function settle({ title, at, art, front, way, score }: Option): WovenPoster | undefined {
-    const lines = title.lines.map((run) => ({ ...run, x: run.x + at.x, y: run.y + at.y }))
+    const lines = title.runs.map((run) => ({ ...run, x: run.x + at.x, y: run.y + at.y }))
     const inks = reader(ink, mask, art)
     const lifts = [...front]
     let [k, crossings, behind] = [0, 0, 0]
@@ -400,10 +411,11 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
       const chars = Array.from(run.text)
       const over = chars.map((_, i) => {
         const one = part(run, i, i + 1)
-        const own = inkOf(one)
-        if (!own.n) return undefined
+        if (!inkOf(one).n) return undefined
         const lift = lifts[k]
         k += 1
+        // A mark is drawn to the characters of its own text, so it goes with them.
+        if (isSymbol(chars[i]) && chars.length > 1) return undefined
         const box = abs(one)
         if (lift || !overlaps(box, art)) return lift
         const { reads, crossed } = readsBehind(one, (x, y) => inks(x, y) >= 0)
@@ -416,9 +428,10 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
       // Neighbours on one side of the picture stay one text; a space goes with what stands before it.
       let from = 0
       for (let i = 1; i <= chars.length; i += 1) {
-        if (i < chars.length && (over[i] === undefined || over[i] === over[from])) continue
+        const side = over.slice(from, i).find((one) => one !== undefined)
+        if (i < chars.length && (over[i] === undefined || side === undefined || over[i] === side)) continue
         const piece = part(run, from, i)
-        runs.push({ ...piece, text: piece.text.trimEnd(), over: over[from] || undefined })
+        runs.push({ ...piece, text: piece.text.trimEnd(), over: side || undefined })
         from = i
       }
     }

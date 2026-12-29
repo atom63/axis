@@ -30,6 +30,18 @@ export interface Token {
   cjk: boolean
 }
 
+/** A line as pieces of one run each: a new piece starts where the script changes without a space. */
+export function byScript(tokens: Token[]): string[] {
+  const out: string[] = []
+  tokens.forEach((token, i) => {
+    const previous = tokens[i - 1]
+    const text = token.chars.join('')
+    if (previous && (previous.space || token.space || previous.cjk === token.cjk)) out[out.length - 1] += text
+    else out.push(text)
+  })
+  return out
+}
+
 export function tokenize(text: string): Token[] {
   const tokens: Token[] = []
   let word: string[] = []

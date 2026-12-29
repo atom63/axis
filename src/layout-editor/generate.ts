@@ -406,7 +406,7 @@ function frameRun(run: TypeRun, align: Align, c: number, colours: RunColours): O
   let length = Math.ceil(along) + 1
   let at = set(length)
   const lines = () => new Set(at.runs.map((piece) => (run.vertical ? piece.x : piece.y))).size
-  while ((lines() > 1 || at.over[run.vertical ? 'h' : 'w'] > 0) && length < along + 4 * size) at = set((length += Math.ceil(size / 8)))
+  while ((lines() > 1 || at.cut.length || at.over[run.vertical ? 'h' : 'w'] > 0) && length < along + 4 * size) at = set((length += Math.ceil(size / 8)))
   // One line's own depth: what it runs past a frame of one px.
   const depth = Math.ceil(at.over[run.vertical ? 'w' : 'h'] + 1)
   if (run.vertical) at = setText(text, { x: 0, y: 0, w: depth, h: length }, align, 'start')

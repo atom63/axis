@@ -1,5 +1,6 @@
 import { kindsOf, titleLines } from '../../src/layout-editor/denseWords'
-import { removeElement } from '../../src/layout-editor/document'
+import { ownName } from '../../src/layout-editor/pageStore'
+import { patchElement, removeElement } from '../../src/layout-editor/document'
 import { BODY_GAP, GENERATE_FACES, generateFaces, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
 import { generateSeries } from '../../src/layout-editor/series'
 import { composePage, inkBounds, type Layer, type Picture } from '../../src/page/render'
@@ -327,7 +328,7 @@ export const properties: Property[] = [
   },
   {
     name: 'layout generate: woven, the picture hides a small part of the title and nothing that makes it another character, the characters in front come after it, and all else is as in any arrangement',
-    fix: 'while it was written: a white subject on a white page was read as holes, so the title was hidden behind it; 关 without its top read as 天; a letter lost its whole top',
+    fix: 'while it was written: a white subject on a white page was read as holes, so the title was hidden behind it; 关 without its top read as 天; a letter lost its whole top; glass took the characters behind the picture to the front; AI时代 ran off the page, GO ON stood as four letters, a page was called by the order its pieces are drawn in, and a changed piece changed the first one like it',
     async check() {
       const woven = { format: 'axis/2', elements: [], layout: { style: 'woven' } } as unknown as AxisPage
       await Promise.all([loadFaces(generateFaces(woven), readToolAsset, `${TITLES.join('')}关天大太`), loadPhrases(readToolAsset)])
@@ -339,7 +340,7 @@ export const properties: Property[] = [
       assert(!readsBehind(one('O'), (x, y) => x > 180 && y > -230 && y < -60).reads, 'an O open at its side reads')
       let [made, lifted] = [0, 0]
       const wovenInput = fc.record({
-        title: fc.constantFrom('夜读', '门没关', 'Echo', 'HOLD ON', '睡不着的城市'),
+        title: fc.constantFrom('夜读', '门没关', 'Echo', 'HOLD ON', 'GO ON', 'AI时代', '天天向上', '「夜」·读', '睡不着的城市'),
         subtitle: fc.constantFrom('', 'Lights of the City'),
         meta: fc.constantFrom('', '灯具展 · 周六 6:30 · 南岸旧仓库'),
         canvas: fc.constantFrom('4:5' as const, '3:4' as const, '1:1' as const, '9:16' as const, '16:9' as const),
@@ -381,10 +382,24 @@ export const properties: Property[] = [
         const titles = layers.filter(({ id }) => page.layout!.made![id] === 'title')
         const letters = (text: string) => [...text.replace(/\s/g, '')].sort().join('')
         assert(letters(titles.map(({ id }) => page.elements.flatMap((element) => (element.id === id && element.kind === 'text' ? [element.text.text] : [])).join('')).join('')) === letters(title), 'the title lost a character')
+        // What a page is called and what it says read in the title's own order, whatever stands in front.
+        assert(letters(ownName(got.page, () => undefined) ?? '') === letters(title) && (ownName(got.page, () => undefined) ?? '').replace(/\s/g, '') === title.replace(/\s/g, ''), `the page is called ${ownName(got.page, () => undefined)}`)
+        if (title === 'GO ON') assert(titles.length < 4, 'two words stand as four letters')
+        // A piece changed by hand changes its own words, also where the title says them twice.
+        const pieces = Object.entries(got.page.layout!.made!).flatMap(([id, part]) => (part === 'title' ? [got.page.elements.find((element) => element.id === id)!] : []))
+        const last = pieces.at(-1)!
+        assert('text' in last, 'a piece of the title is no text')
+        const changed = patchElement(got.page, last.id, { text: 'Q' }).layout!.title!
+        assert(changed.replace(/\s/g, '') === `${title.replace(/\s/g, '').slice(0, -last.text.replace(/\s/g, '').length)}Q`, `the last piece ${last.text} of ${title} changed it to ${changed}`)
+        const glazed = run({ ...got.page, layout: { ...got.page.layout, look: 'glass' } }, pick)
+        if ('page' in glazed) {
+          const [picture, pane] = [glazed.page.elements.findIndex(({ id }) => id === 'art'), glazed.page.elements.findIndex(({ id }) => glazed.page.layout!.made![id] === 'look')]
+          assert(pane > picture && glazed.page.elements.findIndex(({ id }) => glazed.page.layout!.made![id] === 'title') < picture, 'the glass took the title from behind the picture')
+        }
         let met = 0
         for (const [at, { id, box }] of layers.entries()) {
           if (at === art) continue
-          assert(box.x >= area.x - 6 && box.x + box.w <= area.x + area.w + 6 && box.y >= area.y - 6 && box.y + box.h <= area.y + area.h + 40, `${id} leaves the margins`)
+          assert(box.x >= area.x - 6 && box.x + box.w <= area.x + area.w + 6 && box.y >= area.y - 6 && box.y + box.h <= area.y + area.h + 40, `${id} leaves the margins: ${JSON.stringify([said, box, area])}`)
           const edges = [box.x - still.x, box.y - still.y, box.x + box.w - still.x, box.y + box.h - still.y].map((value) => value / still.scale) as [number, number, number, number]
           const under = fine!(...edges)
           if (page.layout!.made![id] !== 'title') assert(!under, `${id} stands on the picture`)
@@ -399,7 +414,7 @@ export const properties: Property[] = [
         // Back to a plain page, no character is left in front of the picture for nothing.
         const plain = run({ ...got.page, layout: { ...got.page.layout, style: 'plain', pick: undefined } }, 1)
         assert(!('page' in plain) || plain.page.elements.filter(({ id }) => plain.page.layout!.made![id] === 'title').length > 0, 'the title is gone')
-      }, { examples: [20, 150, 250].map((grey) => ({ title: '门没关', subtitle: 'Lights of the City', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0, 1] as [number, number, number, number], grey, pick: 1 })) })
+      }, { examples: [20, 150, 250].map((grey) => ({ title: '门没关', subtitle: 'Lights of the City', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0, 1] as [number, number, number, number], grey, pick: 1 })).concat([['AI时代', 6], ['GO ON', 8], ['天天向上', 1], ['天天向上', 3], ['「夜」·读', 1]].map(([title, pick]) => ({ title: String(title), subtitle: '', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0.2, 0.6] as [number, number, number, number], grey: 150, pick: Number(pick) }))) })
       assert(made > 2 && HIDDEN_MOST < 0.25, `only ${made} woven pages`)
       assert(lifted > 0, 'no character ever stood in front')
     },

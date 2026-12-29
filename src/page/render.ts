@@ -1,3 +1,4 @@
+import { inReadingOrder } from './reading'
 import { uncaptioned } from '../tools/annotation'
 import { loadFaces, type FaceName } from '../tools/layout/face'
 import { loadOutlines } from '../tools/outlines'
@@ -92,7 +93,7 @@ export const bareSvg = (picture: Pick<Picture, 'svg' | 'width' | 'height' | 'bac
 
 /** What the page says, the largest type first. */
 const pageTexts = (page: ResolvedPage) =>
-  visible(page)
+  inReadingOrder(visible(page), page.layout?.made)
     .flatMap((element) => (element.kind === 'text' ? [element.text] : []))
     .sort((a, b) => b.size - a.size)
     .map(({ text, size }) => ({ text, size }))

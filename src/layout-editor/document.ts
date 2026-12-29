@@ -1,3 +1,4 @@
+import { inReadingOrder } from '../page/reading'
 import type { AxisConfig } from '../config/types'
 import type { PageGrid } from '../page/grid'
 import { copyTracks, dropInnerTracks, dropLostTracks } from '../page/motion'
@@ -108,9 +109,17 @@ function rewordLayout(page: AxisPage, id: string, text: string): AxisPage['layou
   if (!layout || !part || part === 'shape' || part === 'rows' || part === 'look' || !element || !isText(element)) return layout
   const old = element.text.trim().split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   const words = new RegExp(old.join('\\s+'), 'i')
+  const all = new RegExp(words, 'gi')
+  // A title in several pieces may say the same twice: the pieces before this one say so many of them.
+  const made = layout.made!
+  const before = inReadingOrder(page.elements.filter((item) => isText(item) && made[item.id] === part), made)
+  const nth = before.slice(0, before.findIndex((item) => item.id === id)).reduce((sum, item) => sum + (isText(item) ? (item.text.match(all)?.length ?? 0) : 0), 0)
   // Some of the small text comes from another field.
   const from = [part, ...LAYOUT_TEXTS].find((key) => words.test(layout[key] ?? ''))
-  return from ? { ...layout, [from]: layout[from]!.replace(words, () => text.trim()) } : layout
+  if (!from) return layout
+  const count = layout[from]!.match(all)!.length
+  let at = 0
+  return { ...layout, [from]: layout[from]!.replace(all, (word) => (at++ === (nth < count ? nth : 0) ? text.trim() : word)) }
 }
 
 export function patchElement(page: AxisPage, id: string, patch: ElementPatch): AxisPage {

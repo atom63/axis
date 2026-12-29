@@ -1,6 +1,6 @@
 import { getFace, type TextFace } from '../tools/layout/face'
 import { inkOf, type TypeRun } from '../tools/layout/type/setter'
-import { isCjk, setLines, tokenize, tokenWidth, type SetLine } from '../tools/layout/typeset'
+import { byScript, isCjk, setLines, tokenize, tokenWidth } from '../tools/layout/typeset'
 import type { Rect } from './grid'
 import type { Align, ResolvedText } from './types'
 
@@ -17,18 +17,6 @@ export interface SetText {
 /** The space an engine line has between Chinese and Latin where the text has none, em (typeset.ts). */
 const SCRIPT_GAP = 0.25
 const SHARE: Record<Align, number> = { start: 0, center: 0.5, end: 1 }
-
-/** A line as pieces of one run each: a new piece starts where the script changes without a space. */
-function pieces(line: SetLine): string[] {
-  const out: string[] = []
-  line.tokens.forEach((token, i) => {
-    const previous = line.tokens[i - 1]
-    const text = token.chars.join('')
-    if (previous && (previous.space || token.space || previous.cjk === token.cjk)) out[out.length - 1] += text
-    else out.push(text)
-  })
-  return out
-}
 
 /**
  * Sets text in a frame. Along the line every line stands by its own ink; across the lines the block stands by
@@ -71,7 +59,7 @@ function setWith(font: TextFace, text: ResolvedText, frame: Rect, align: Align, 
 
   const runs = lines.flatMap((line, index) => {
     let cursor = 0
-    const row = (vertical ? [plain[index]] : pieces(line)).filter((value) => value.trim()).map((value) => {
+    const row = (vertical ? [plain[index]] : byScript(line.tokens)).filter((value) => value.trim()).map((value) => {
       const piece = { ...run(value), x: cursor }
       const tokens = tokenize(value)
       cursor += (tokens.reduce((sum, token) => sum + tokenWidth(font, token, tracking), 0) + SCRIPT_GAP) * size

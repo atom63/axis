@@ -1,3 +1,4 @@
+import { inReadingOrder } from '../page/reading'
 import { changed, keptPage, newPageId, writePage, type KeptPage } from '../lib/keptPages'
 import type { AxisPage } from '../page/types'
 import { catalogEntry } from '../tools/catalog'
@@ -48,7 +49,7 @@ export function addPage(page: AxisPage, name?: string): string | undefined {
 
 /** The page's name from what is on it: its largest words, else its first picture's tool, by the tool's id. Undefined for an empty page. */
 export function ownName(page: AxisPage, toolName: (toolId: string) => string | undefined): string | undefined {
-  const texts = page.elements.filter(isText)
+  const texts = inReadingOrder(page.elements.filter(isText), page.layout?.made)
   const largest = texts.reduce<(typeof texts)[number] | undefined>((most, text) => (most && (most.size ?? 0) >= (text.size ?? 0) ? most : text), undefined)
   // An arranged title may stand on the page in several pieces.
   const made = page.layout?.made ?? {}
