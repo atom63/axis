@@ -29,7 +29,7 @@ import type { Box, LayoutProblem } from './solver/types'
  */
 
 /** Tools whose art fills their canvas edge to edge, margins included (the wall of signs, contour lines). */
-const FULL_BLEED = new Set(['sign-wall', 'contour', 'micrographics/spec', 'micrographics/parts', 'micrographics/labels'])
+const FULL_BLEED = new Set(['sign-wall', 'contour', 'micrographics/spec', 'micrographics/parts', 'micrographics/labels', 'photo-slice/torn', 'photo-slice/discs', 'photo-glyph/mosaic'])
 const fullBleed = (tool: ToolDefinition, parameters: ToolParameterValues) => FULL_BLEED.has(tool.id) || FULL_BLEED.has(`${tool.id}/${formOf(tool, parameters)}`)
 export const TYPE_LAYOUT_VERSION = 2
 

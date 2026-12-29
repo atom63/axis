@@ -34,7 +34,7 @@ export function mix(a: string, b: string, t: number) {
 }
 
 /** Pushes a colour's saturation up around its own grey, like a sign painted from the photo. */
-function enrich([r, g, b]: Rgb, amount: number): Rgb {
+export function enrich([r, g, b]: Rgb, amount: number): Rgb {
   const grey = (r + g + b) / 3
   return [grey + (r - grey) * amount, grey + (g - grey) * amount, grey + (b - grey) * amount]
 }

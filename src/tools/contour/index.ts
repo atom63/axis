@@ -12,8 +12,12 @@ import type { SubjectMask } from '../mask/extract'
 import { createOccupancy, stampRect } from '../occupancy'
 import { PALETTE_PARAMETER } from '../request'
 import { toolRng } from '../seed'
-import type { PageMark, ToolCanvas, ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
+import type { PageMark, ToolCanvas, ToolDefinition, ToolLoop, ToolOutput, ToolRunRequest } from '../types'
+import * as echo from './echo'
 import { distanceTo, landform, rippleField, soften, terrainNoise } from './field'
+import { FORM, smoothLoop } from './form'
+import * as ridges from './ridges'
+import * as stack from './stack'
 
 const SOURCES = ['subject', 'glyph', 'carve', 'ripple'] as const
 const STYLES = ['lines', 'bands', 'paper'] as const
@@ -79,21 +83,6 @@ function glyphCoverage(font: GlyphFont, chars: string[], boxes: { x: number; y: 
     return flattenPath(outline.commands.map((c) => ({ ...c, x: tx(c.x), y: ty(c.y), x1: tx(c.x1), y1: ty(c.y1), x2: tx(c.x2), y2: ty(c.y2) })))
   })
   return sampleCoverage(edges, { cols, rows, cell: CELL, originX: 0, originY: 0 }, 3).coverage
-}
-
-/** Closed loop as a smooth path: quadratic curves through the midpoints of the simplified polygon. */
-function smoothLoop(loop: Point[]) {
-  const n = loop.length
-  const p = (i: number) => loop[((i % n) + n) % n]
-  const mid = (i: number) => [(p(i)[0] + p(i + 1)[0]) / 2, (p(i)[1] + p(i + 1)[1]) / 2]
-  const m0 = mid(0)
-  let d = `M${fmt(m0[0] * CELL)} ${fmt(m0[1] * CELL)}`
-  for (let i = 1; i <= n; i += 1) {
-    const c = p(i)
-    const m = mid(i)
-    d += `Q${fmt(c[0] * CELL)} ${fmt(c[1] * CELL)} ${fmt(m[0] * CELL)} ${fmt(m[1] * CELL)}`
-  }
-  return `${d}Z`
 }
 
 function loopLength(loop: Point[]) {
@@ -295,7 +284,7 @@ function render(request: ToolRunRequest): ToolOutput {
     const t = (k + 1) / levels
     const top = k >= levels - 1
     const index = (k + 1) % 5 === 0
-    const d = loops.map(smoothLoop).join('')
+    const d = loops.map((loop) => smoothLoop(loop, CELL, fmt)).join('')
     if (style === 'lines') {
       const colour = top ? palette.accent : palette.ink
       const width = index ? strokeBase * 2.4 : strokeBase
@@ -393,26 +382,45 @@ ${post.overlay}
   }
 }
 
+const LOOP: ToolLoop = { parameterId: 'contour.relief', to: 0.9 }
+const FORMS = { echo, stack, ridges }
+
+function run(request: ToolRunRequest): ToolOutput {
+  const form = FORMS[request.parameters[FORM] as keyof typeof FORMS]
+  const subject = form && resolveSubject(request.inputs, 'subject')
+  return form && subject ? form.draw(request, subject) : render(request)
+}
+
 export const contourTool: ToolDefinition = {
   id: 'contour',
   name: '等高线 Contour',
-  description: '把照片里的主体（或几个字）堆成一座山，画成带海拔的等高线，也可以把一个字刻进山里当湖。',
-  engineVersion: 'contour@1',
+  description: '把照片里的主体（或几个字）堆成一座山：画成带海拔的等高线，变成往外扩散的色带，叠成卡纸模型，或者一排排山脊。',
+  engineVersion: 'contour@2',
   canvas: { width: 1600, height: 2000, marginRatio: 0.07 },
-  captionFor: (request) => captionShown(request.inputs),
-  marksFor: (request) => captionShown(request.inputs),
+  captionFor: ({ inputs, parameters }) => captionShown(inputs) && !(String(parameters[FORM]) in FORMS),
+  marksFor: ({ inputs, parameters }) => captionShown(inputs) && !(String(parameters[FORM]) in FORMS),
   ratios: ['4:5', '3:4', '1:1', '16:9', '9:16'],
   async prepare(loadAsset) {
     await Promise.all([loadGlyphFont(loadAsset), loadSampleImages(loadAsset)])
   },
   inputs: [
     { id: 'subject', kind: 'image', label: '主体图片 Subject', defaultValue: SAMPLE_IMAGES[0].key },
-    { id: 'peaks', kind: 'text', label: '山字 Peaks', defaultValue: '光', minLength: 0, maxLength: 4 },
-    CAPTION_INPUT,
+    { id: 'peaks', form: 'map', kind: 'text', label: '山字 Peaks', defaultValue: '光', minLength: 0, maxLength: 4 },
+    { ...CAPTION_INPUT, form: 'map' },
   ],
   parameters: [
     {
+      id: FORM,
+      hint: '线条围着主体变成什么：地形图、一圈圈色带、叠起来的卡纸模型，或一排排山脊。',
+      kind: 'select',
+      label: '画成 Form',
+      options: ['map', ...Object.keys(FORMS)],
+      optionLabels: { map: '地形图 Map', echo: '回声 Echo', stack: '叠板 Board model', ridges: '山脊 Ridges' },
+      defaultValue: 'map',
+    },
+    {
       id: 'contour.source',
+      form: 'map',
       hint: '山的来源：照片主体隆起成山，或用山字，或主体上再刻字；波纹是从主体边缘一圈圈等距向外扩散的水波。',
       kind: 'select',
       label: '山从哪来 Source',
@@ -420,11 +428,12 @@ export const contourTool: ToolDefinition = {
       optionLabels: { subject: '照片主体 Subject', glyph: '文字 Glyphs', carve: '主体 + 刻字 Carve', ripple: '波纹 Ripple' },
       defaultValue: 'subject',
     },
-    { id: 'contour.levels', hint: '等高线条数。少 = 概括的大块，多 = 密的地形线。', kind: 'range', label: '层数 Levels', min: 6, max: 48, step: 1, defaultValue: 22 },
-    { id: 'contour.relief', hint: '地形噪声的强度。0 是平滑山丘，拉高出现褶皱和小山峰。', kind: 'range', label: '起伏 Relief', min: 0, max: 1, step: 0.05, defaultValue: 0.4 },
-    { id: 'contour.spread', hint: '山脚向外铺多远。小 = 贴着轮廓，大 = 漫成一片原野。', kind: 'range', label: '山脚 Spread', min: 0.05, max: 1, step: 0.05, defaultValue: 0.5 },
+    { id: 'contour.levels', form: 'map', hint: '等高线条数。少 = 概括的大块，多 = 密的地形线。', kind: 'range', label: '层数 Levels', min: 6, max: 48, step: 1, defaultValue: 22 },
+    { id: 'contour.relief', form: 'map', hint: '地形噪声的强度。0 是平滑山丘，拉高出现褶皱和小山峰。', kind: 'range', label: '起伏 Relief', min: 0, max: 1, step: 0.05, defaultValue: 0.4 },
+    { id: 'contour.spread', form: 'map', hint: '山脚向外铺多远。小 = 贴着轮廓，大 = 漫成一片原野。', kind: 'range', label: '山脚 Spread', min: 0.05, max: 1, step: 0.05, defaultValue: 0.5 },
     {
       id: 'contour.style',
+      form: 'map',
       hint: '同一张地形的画法：线稿、分层设色，或纸雕叠层。',
       kind: 'select',
       label: '画法 Style',
@@ -432,6 +441,9 @@ export const contourTool: ToolDefinition = {
       optionLabels: { lines: '线 Lines', bands: '分层设色 Bands', paper: '纸雕 Paper layers' },
       defaultValue: 'lines',
     },
+    ...echo.PARAMETERS,
+    ...stack.PARAMETERS,
+    ...ridges.PARAMETERS,
     {
       id: PALETTE_PARAMETER,
       hint: '整套配色，含底色、线色和强调色。',
@@ -480,9 +492,11 @@ export const contourTool: ToolDefinition = {
       inputs: { subject: 'sample:lantern', peaks: '灯' },
       parameters: { 'contour.source': 'ripple', 'contour.levels': 12, 'contour.relief': 0.5, 'contour.spread': 0.7, 'contour.style': 'paper', 'palette.preset': 'night-brass' },
     },
+    ...[0, 1].flatMap((i) => Object.values(FORMS).map(({ PRESETS }) => PRESETS[i])),
   ],
-  loopDefault: { parameterId: 'contour.relief', to: 0.9 },
-  run: render,
+  loopDefault: LOOP,
+  forms: { parameter: FORM, loops: { map: LOOP, echo: echo.LOOP, stack: stack.LOOP, ridges: ridges.LOOP } },
+  run,
   summarize: (stats) => [
     { label: 'levels', value: String(stats.levels ?? 0) },
     { label: 'lines', value: String(stats.loops ?? 0) },

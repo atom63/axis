@@ -11,7 +11,7 @@ import type { ToolCanvas, ToolDefinition, ToolInputDefinition, ToolInputValues }
  * The tag is driven by one text input: empty = automatic, "-" = hidden, anything else
  * replaces the subject name with the user's own title.
  */
-export const CAPTION_INPUT: ToolInputDefinition = {
+export const CAPTION_INPUT: Extract<ToolInputDefinition, { kind: 'text' }> = {
   id: 'caption',
   kind: 'text',
   label: '标注 Caption（空 = 自动，- = 关）',

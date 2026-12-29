@@ -7,8 +7,12 @@ import { placeSubject } from '../image-stretch/engine'
 import { resolveSubject } from '../mask'
 import { createOccupancy, stampGlyphs } from '../occupancy'
 import { PALETTE_PARAMETER } from '../request'
-import type { ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
+import type { ToolDefinition, ToolLoop, ToolOutput, ToolRunRequest } from '../types'
+import { FORM } from './bend'
 import { computePhotoGlyph, type PhotoGlyphMode, type PhotoGlyphRegion } from './engine'
+import * as mosaic from './mosaic'
+import * as shape from './shape'
+import * as wrap from './wrap'
 
 const MODES: PhotoGlyphMode[] = ['uniform', 'coverage', 'edge', 'tone']
 const REGIONS: PhotoGlyphRegion[] = ['subject', 'ground']
@@ -96,11 +100,23 @@ ${post.overlay}
   }
 }
 
+const LOOP: ToolLoop = { parameterId: 'photo.fillScale', to: 1.35 }
+const FORMS = { shape, wrap, mosaic }
+
+function run(request: ToolRunRequest): ToolOutput {
+  const font = getGlyphFont(faceFor(request.parameters), true)
+  const subject = resolveSubject(request.inputs, 'subject')
+  const form = FORMS[request.parameters[FORM] as keyof typeof FORMS]
+  if (!form || !subject || !font) return render(request)
+  const drawable = Array.from(request.inputs.fill ?? '').filter((char) => char === ' ' || font.outline(char)).join('')
+  return form.draw({ ...request, inputs: { ...request.inputs, fill: drawable.trim() ? drawable : FALLBACK_FILL } }, subject, font)
+}
+
 export const photoGlyphTool: ToolDefinition = {
   id: 'photo-glyph',
   name: '照片字形 Photo Glyph',
-  description: '先从照片里抠出主体，再用汉字或一句话把剪影（或剪影外的底）填满，可以直接取照片的颜色。',
-  engineVersion: 'photo-glyph@1',
+  description: '先从照片里抠出主体，再用字把它画出来：小字填满剪影或外面的底，几个大字撑成主体的形状，字带绕着它转，或者拆成大小不一的方块字。',
+  engineVersion: 'photo-glyph@2',
   canvas: { width: 1600, height: 2000, marginRatio: 0.07 },
   ratios: ['4:5', '3:4', '1:1', '16:9', '9:16'],
   async prepare(loadAsset) {
@@ -112,10 +128,20 @@ export const photoGlyphTool: ToolDefinition = {
     { id: 'fill', kind: 'text', label: '填充字 / 句子 Fill', defaultValue: '梨', minLength: 1, maxLength: 24 },
   ],
   parameters: [
-    { id: 'photo.detail', hint: '网格细分。数值越高，字越小越多，剪影越清楚。', kind: 'range', label: '细节 Detail', min: 12, max: 110, step: 1, defaultValue: 44 },
-    { id: 'photo.fillScale', hint: '每个字相对格子的大小。>1 会互相叠压。', kind: 'range', label: '缩放 Scale', min: 0.3, max: 1.6, step: 0.01, defaultValue: 0.95 },
+    {
+      id: FORM,
+      hint: '字怎么变成照片：小字填满剪影，几个大字撑成主体，字带绕着主体转，或大小不一的方块字。',
+      kind: 'select',
+      label: '排法 Form',
+      options: ['grid', ...Object.keys(FORMS)],
+      optionLabels: { grid: '填满 Fill', shape: '撑满 Stretch', wrap: '缠绕 Wrap', mosaic: '大小字 Mosaic' },
+      defaultValue: 'grid',
+    },
+    { id: 'photo.detail', form: 'grid', hint: '网格细分。数值越高，字越小越多，剪影越清楚。', kind: 'range', label: '细节 Detail', min: 12, max: 110, step: 1, defaultValue: 44 },
+    { id: 'photo.fillScale', form: 'grid', hint: '每个字相对格子的大小。>1 会互相叠压。', kind: 'range', label: '缩放 Scale', min: 0.3, max: 1.6, step: 0.01, defaultValue: 0.95 },
     {
       id: 'photo.mode',
+      form: 'grid',
       hint: '字号怎么变；明暗模式按照片亮度定字号，能看出体积。',
       kind: 'select',
       label: '模式 Mode',
@@ -125,6 +151,7 @@ export const photoGlyphTool: ToolDefinition = {
     },
     {
       id: 'photo.region',
+      form: 'grid',
       hint: '字填在主体里，还是填在主体外的负形里。',
       kind: 'select',
       label: '填哪里 Region',
@@ -134,6 +161,7 @@ export const photoGlyphTool: ToolDefinition = {
     },
     {
       id: 'photo.colour',
+      form: 'grid',
       hint: '字用配色，还是取照片在那个位置的颜色。',
       kind: 'select',
       label: '颜色 Colour',
@@ -141,6 +169,9 @@ export const photoGlyphTool: ToolDefinition = {
       optionLabels: { palette: '配色 Palette', photo: '照片色 Photo' },
       defaultValue: 'palette',
     },
+    ...shape.PARAMETERS,
+    ...wrap.PARAMETERS,
+    ...mosaic.PARAMETERS,
     {
       id: PALETTE_PARAMETER,
       hint: '整套配色；Atom63 预设会同时换成 DS 字体。',
@@ -178,9 +209,11 @@ export const photoGlyphTool: ToolDefinition = {
       inputs: { subject: 'sample:lantern', fill: '灯' },
       parameters: { 'photo.detail': 30, 'photo.fillScale': 1, 'photo.mode': 'uniform', 'photo.region': 'subject', 'photo.colour': 'photo', 'palette.preset': 'paper-moss' },
     },
+    ...[0, 1].flatMap((i) => Object.values(FORMS).map(({ PRESETS }) => PRESETS[i])),
   ],
-  loopDefault: { parameterId: 'photo.fillScale', to: 1.35 },
-  run: render,
+  loopDefault: LOOP,
+  forms: { parameter: FORM, loops: { grid: LOOP, shape: shape.LOOP, wrap: wrap.LOOP, mosaic: mosaic.LOOP } },
+  run,
   summarize: (stats) => [
     { label: 'glyphs', value: String(stats.glyphCount ?? 0) },
     { label: 'grid', value: `${stats.cols ?? 0} x ${stats.rows ?? 0}` },
