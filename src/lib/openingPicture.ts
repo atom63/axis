@@ -22,7 +22,7 @@ const PATIENCE = 120
 type Place = readonly [number, number, number, number]
 
 /** How the editor lies before it has ever been open here. */
-const FIRST: Record<string, Place> = { phone: [60, 0, 170, 0], open: [57, 9, 61, 401], closed: [57, 9, 61, 81] }
+const FIRST: Record<string, Place> = { phone: [56, 0, 166, 0], open: [57, 9, 61, 401], closed: [57, 9, 61, 81] }
 
 const layout = () => (window.matchMedia('(max-width: 767px)').matches ? 'phone' : readLibraryClosed() ? 'closed' : 'open')
 
