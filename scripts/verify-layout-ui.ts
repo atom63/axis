@@ -2042,18 +2042,34 @@ try {
   await part('the canvas says that it is still drawing', 12, async () => {
     await echoPage()
     await page.keyboard.press('Escape')
-    /** What the wait says, and where its dots stand once they cover their place. */
+    /** What the wait says, where its cover lies, and how far from grey its most coloured spot is: the page here is coloured, the editor is not. */
     await page.evaluate(() => {
-      const seen: { says: string; dots: number[] }[] = []
-      Object.assign(window, { waits: seen })
+      const seen: { says: string; dots: number[]; tint: number }[] = []
+      const strewn: number[] = []
+      Object.assign(window, { waits: seen, strewn })
       setInterval(() => {
+        // As it leaves, it is one even veil: how much its spots differ, in opacity.
+        const leaving = document.querySelector<HTMLCanvasElement>('.canvas-wait:not([data-loading]) canvas')
+        if (leaving?.width) {
+          const { data } = leaving.getContext('2d')!.getImageData(0, 0, leaving.width, leaving.height)
+          const row = (Math.floor(leaving.height / 2) * leaving.width + Math.floor(leaving.width / 2)) * 4 + 3
+          let [least, most] = [255, 0]
+          for (let y = -20; y < 20; y++) for (let x = -20; x < 20; x++) {
+            const alpha = data[row + (y * leaving.width + x) * 4]
+            least = Math.min(least, alpha)
+            most = Math.max(most, alpha)
+          }
+          strewn.push(most - least)
+        }
         const wait = document.querySelector('.canvas-wait[data-loading]')
         const canvas = wait?.querySelector('canvas')
         if (wait && canvas?.width) {
           const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
           const box = [Infinity, Infinity, -Infinity, -Infinity]
+          let tint = 0
           for (let at = 3; at < data.length; at += 4) {
             if (data[at] < 40) continue
+            if (data[at] > 200) tint = Math.max(tint, Math.max(data[at - 3], data[at - 2], data[at - 1]) - Math.min(data[at - 3], data[at - 2], data[at - 1]))
             const [x, y] = [((at - 3) / 4) % canvas.width, Math.floor((at - 3) / 4 / canvas.width)]
             box[0] = Math.min(box[0], x)
             box[1] = Math.min(box[1], y)
@@ -2062,11 +2078,11 @@ try {
           }
           const { left, top, width } = canvas.getBoundingClientRect()
           const scale = width / canvas.width
-          seen.push({ says: wait.querySelector('[role="status"]')!.textContent!, dots: [left + box[0] * scale, top + box[1] * scale, left + box[2] * scale, top + box[3] * scale] })
+          seen.push({ says: wait.querySelector('.studio-opening')!.textContent!, tint, dots: [left + box[0] * scale, top + box[1] * scale, left + box[2] * scale, top + box[3] * scale] })
         }
       }, 50)
     })
-    const waits = () => page.evaluate(() => (window as unknown as { waits: { says: string; dots: number[] }[] }).waits)
+    const waits = () => page.evaluate(() => (window as unknown as { waits: { says: string; dots: number[]; tint: number }[] }).waits)
     await page.getByRole('region', { name: 'Photo Glyph', exact: true }).locator('.preset-card').first().click()
     await page.locator('.canvas-wait[data-loading]').waitFor()
     const { left, top, right, bottom } = edges((await element('photo-glyph'))!.frame as Frame)
@@ -2074,12 +2090,15 @@ try {
     await settled()
     await page.locator('.canvas-wait').waitFor({ state: 'detached' })
     const all = (await waits()).filter(({ dots }) => Number.isFinite(dots[0]))
-    assert.ok(all.length, 'no dot was drawn')
+    assert.ok(all.length, 'nothing was drawn over the picture')
+    assert.ok(all.every(({ tint }) => tint < 24), `the wait takes the page's colours: ${Math.max(...all.map(({ tint }) => tint))}`)
+    const strewn = await page.evaluate(() => (window as unknown as { strewn: number[] }).strewn)
+    assert.ok(strewn.every((by) => by < 4), `dots stand on the new picture: ${strewn}`)
     assert.match(all[0].says, /Rendering…/)
     const reach = [0, 1, 2, 3].map((side) => (side < 2 ? Math.min : Math.max)(...all.map(({ dots }) => dots[side])))
     const past = Math.max(from.x - reach[0], from.y - reach[1], reach[2] - to.x, reach[3] - to.y)
-    assert.ok(past < 1.5, `the dots stand on the new picture alone (${past.toFixed(2)} px past it)`)
-    await ok('a picture that is being drawn breaks up into dots at its place alone, until it is there')
+    assert.ok(past < 1.5, `the cover lies beside the new picture (${past.toFixed(2)} px past it)`)
+    await ok('a picture that is being drawn lies under the surface of the editor, at its place alone, until it is there')
   })
 
   await part('missing characters, tapes, looks and the tools', 50, async () => {
