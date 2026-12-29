@@ -86,6 +86,9 @@ property fails with the fix reverted before committing.
 | A 一 stretched to a shape was a solid block; a row of type ran across a step in the outline; the echo of a blank photo went on for ever, and its loop jumped by one colour | `photo-forms.ts`: every form draws a blank photo, no character fills more than three quarters of the box it is stretched to, rows end at the steps, `wrap`, `shape` and `echo` close exactly | fails (`一`, `-`) |
 | photos printed as negatives on papers that turn the ink (the ten papers) | `photo-print.ts`: a receipt and a carbon copy take ink where the photo is dark, a black card and a blueprint where it is light, any palette | fails (`thermal` on a dark ground) |
 | photos a page file carries (no past bug) | `page-photos.ts`: a page packed and unpacked elsewhere names the same bytes and writes over nothing; a carried photo's name never leaves the folder or makes anything but a photo file | the name rule fails without it (`.bashrc`) |
+| words typed over others keep their size and frame | `fit-words.ts`: whatever is typed runs no further off the page, out of its frame or over a neighbour, stays on its card, and gives the old words their size back | fails (words run off the page) |
+| a copy lies exactly on its original | `fit-words.ts`: a copy stands elsewhere, on the grid and in its size | fails |
+| a page with entrances opens, exports and lists blank | `phone-motion.ts`: it opens on a frame where all of it is in | fails (frame 0) |
 | `axis diff` (no past bug) | `page-diff.ts`: the same page has no change; one element moved, resized in type, added, taken off or reordered is named once and alone, moved by the studio or in the file; one key deep in a timeline is named by its track and time | new code |
 
 ### Written with the code

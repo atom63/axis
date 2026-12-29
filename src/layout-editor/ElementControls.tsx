@@ -1,5 +1,6 @@
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@atom63/ui-react'
 import { Dices, Grid3x3, Magnet, VectorSquare } from 'lucide-react'
+import { useMemo, useRef } from 'react'
 import { SelectField } from '../components/fields'
 import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
@@ -91,17 +92,35 @@ export function SnapToggle({ snapping, onSnapping }: { snapping: boolean; onSnap
 
 function TextControls({ editor, element: { id, text }, wording, onWording }: Pick<ElementControlsProps, 'editor' | 'wording' | 'onWording'> & { element: Text }) {
   const { t } = useI18n()
-  const { edit, preview, resolved } = editor
+  const { edit, preview, resolved, layers } = editor
   const patch = (fields: ElementPatch, touched?: string) => edit((now) => patchElement(now, id, fields), touched && `${id}:${touched}`)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const box = layers.find((layer) => layer.id === id)?.box
+  const [top, foot] = box ? [box.y, box.y + box.h] : [0, 0]
+  /** The bar and the text on the page as one: the field opens clear of both, and follows as the text grows. */
+  const clear = useMemo(
+    () => ({
+      getBoundingClientRect() {
+        const bar = trigger.current!.closest('.element-bar')!.getBoundingClientRect()
+        const drawn = document.querySelector(`.layout-canvas__svg [data-element="${CSS.escape(id)}"]`)?.getBoundingClientRect()
+        if (!drawn?.width) return bar
+        const [y, end] = [Math.min(bar.top, drawn.top), Math.max(bar.bottom, drawn.bottom)]
+        return new DOMRect(bar.x, y, bar.width, end - y)
+      },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `top` and `foot` say that the text stands elsewhere
+    [id, top, foot],
+  )
   return (
     <>
       <Popover open={wording} onOpenChange={onWording}>
-        <PopoverTrigger render={<Button variant="outline" size="sm" className="element-bar__words" aria-label={`${t('page.words')}: ${text.text}`} />}>
+        <PopoverTrigger render={<Button ref={trigger} variant="outline" size="sm" className="element-bar__words" aria-label={`${t('page.words')}: ${text.text}`} />}>
           <span className="layout-photo__name">{text.text.replace(/\s+/g, ' ')}</span>
         </PopoverTrigger>
         <PopoverContent
           side="bottom"
           align="start"
+          anchor={clear}
           className="element-bar__typing"
           // What is typed first takes the place of the words that are there.
           onFocus={({ target }) => {

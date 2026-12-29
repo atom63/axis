@@ -14,8 +14,8 @@ export interface Playhead {
   keepTo: (range: LoopRange | undefined) => void
 }
 
-export function createPlayhead(): Playhead {
-  let frame = 0
+export function createPlayhead(first = 0): Playhead {
+  let frame = first
   let kept: LoopRange | undefined
   const listeners = new Set<() => void>()
   return {

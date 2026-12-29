@@ -1970,6 +1970,78 @@ try {
     await ok('a long timeline keeps its playhead, its chosen row and that row\'s keys in sight')
   })
 
+  await part('words are typed over, elements copied, and a page with entrances opened again', 20, async () => {
+    await echoPage()
+    const words = async (id: string) => (await element(id)) as { text: string; size: number; frame: Frame }
+    // Longer words get smaller where they would leave the page, in one step back; the field lies over none of them.
+    await layerNamed('Echo').count().then((shown) => (shown ? undefined : library('Layers')))
+    await layerNamed('Echo').click()
+    const before = await words('text')
+    await bar.getByRole('button', { name: /^Words/ }).click()
+    const field = page.getByLabel('Words', { exact: true })
+    await field.fill('Echoes over the harbour, all through the longest night of the year, until the first boat comes in and the lamps go out')
+    const after = await words('text')
+    assert.ok(after.size < before.size, 'long words keep a size that has no room')
+    await settled()
+    assert.equal(await page.locator('.layout-notices').count(), 0, 'the words run out of their frame')
+    const [typing, drawn] = [(await page.locator('.element-bar__typing').boundingBox())!, (await page.locator('.layout-canvas__svg [data-element="text"]').boundingBox())!]
+    const covered = Math.min(typing.y + typing.height, drawn.y + drawn.height) - Math.max(typing.y, drawn.y)
+    // A text as tall as the page leaves the field no place beside it.
+    if (drawn.height + typing.height < 600) assert.ok(covered <= 1, `the field covers ${covered} px of the words typed in it`)
+    await field.fill('Echo')
+    assert.deepEqual(await words('text'), before, 'the words that were there do not get their size back')
+    await field.fill('Echo, echo')
+    await page.keyboard.press('Escape')
+    await page.locator('.element-bar__typing').waitFor({ state: 'hidden' })
+    await page.locator('.layout-canvas__svg').focus()
+
+    // A copy is seen beside its original, and so is what is pasted; the shortcut for all marks nothing of the interface.
+    const frames = async () => (await kept()).elements.map(({ frame }) => JSON.stringify(frame))
+    await page.keyboard.press('ControlOrMeta+d')
+    await page.keyboard.press('ControlOrMeta+c')
+    await page.keyboard.press('ControlOrMeta+v')
+    await page.waitForFunction(() => document.querySelectorAll('.layout-canvas__svg [data-element]').length === 3)
+    assert.equal(new Set(await frames()).size, 3, 'a copy lies on what it is a copy of')
+    await page.keyboard.press('ControlOrMeta+x')
+    await page.waitForFunction(() => document.querySelectorAll('.layout-canvas__svg [data-element]').length === 2)
+    await page.keyboard.press('ControlOrMeta+a')
+    assert.equal(await page.evaluate(() => getSelection()!.toString()), '', 'the words of the interface are marked')
+    // A picture on the clipboard is put on the page.
+    await page.evaluate(async () => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 80, height: 100 })
+      canvas.getContext('2d')!.fillRect(20, 20, 40, 60)
+      const blob = await new Promise<Blob>((made) => canvas.toBlob((drawn) => made(drawn!)))
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([blob], 'pasted.png', { type: 'image/png' }))
+      document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }))
+    })
+    await page.locator('.layout-canvas__svg [data-element="subject-mask"] image').waitFor()
+    await settled()
+    await ok('words typed over others fit, and elements and pictures are copied and pasted')
+
+    // Everything comes in, so the first frame is empty: the page opens later, and its small picture shows it.
+    await openTimeline()
+    await timeline.getByRole('button', { name: 'Everything enters in turn' }).click()
+    // What is cut out takes its movement with it, and brings it back.
+    const moved = async () => (await kept()).timeline!.tracks.filter(({ target }) => target.startsWith('text.')).length
+    const own = await moved()
+    await layerNamed('Echo, echo').last().click()
+    await page.locator('.layout-canvas__svg').focus()
+    await page.keyboard.press('ControlOrMeta+x')
+    await page.waitForFunction(() => document.querySelectorAll('.layout-canvas__svg [data-element]').length === 2)
+    assert.equal(await moved(), 0)
+    await page.keyboard.press('ControlOrMeta+v')
+    await page.waitForFunction(() => document.querySelectorAll('.layout-canvas__svg [data-element]').length === 3)
+    assert.ok(own > 0 && (await moved()) === own, 'an element that was cut out comes back without its movement')
+    await page.goto(`${url}empty`)
+    await page.goto(`${url}#/layout`)
+    await page.locator('.layout-canvas__svg [data-element="text"]').waitFor()
+    await settled()
+    const shown = await page.locator('.layout-canvas__svg [data-element]').evaluateAll((nodes) => nodes.map((node) => Number(node.getAttribute('opacity') ?? 1)))
+    assert.ok(shown.length === 3 && shown.every((opacity) => opacity > 0.99), `a page with entrances opens without what enters: ${shown}`)
+    await ok('a page with entrances opens on a frame where all of it is there')
+  })
+
   await part('photos stay with their pages', 13, async () => {
     await echoPage()
     // An older page keeps its photo when newer photos push it out of the picker.
