@@ -114,8 +114,8 @@ With `of`, the id of a picture element, the four numbers are shares of that pict
 the picture, and the crop of a photo shown whole keeps it on the page. Without it they are canvas px. Frame the subject closely: a
 large area leaves few arrangements, or none, which `axis generate` then says. Look at the photo before you write one.
 
-The plain arrangements hold at most four of one kind, and two of the stepped rows, whose words are all of one size; with many
-facts in `layout.meta` those rows are left out.
+The plain arrangements of words alone hold at most four of one kind, and two of the stepped rows, whose words are all of one
+size; with more than one fact beside the date in `layout.meta` those rows are left out.
 
 On the studio's first page a reviewer marks each version yes or no, and a no can say what it is about: `structure`, `picture`,
 `cutout`, `copy` or `paper`. `axis verdicts [folder | file ...]` prints them. Several can be a yes: go on with every one

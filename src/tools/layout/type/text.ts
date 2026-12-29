@@ -17,7 +17,7 @@ export interface TypeText {
 const DATE = /\d{4}|\d{1,2}[./:]\d{1,2}/
 
 /** A phone number has a year's four figures, and is no date. */
-const PHONE = /(?<!\d)0\d{2,3}[-\s]\d{3,4}[-\s]?\d{4}(?!\d)|(?<!\d)1[3-9]\d{9}(?!\d)/
+export const PHONE = /(?<!\d)(?:\+\d{1,3}[-\s]?)?(?:\(?0?\d{2,4}\)?[-\s])\d{3,4}[-\s]?\d{4}(?!\d)|(?<!\d)1[3-9]\d{9}(?!\d)/u
 
 /** Splits the meta field at its separators (· | ｜ /): the part with a date becomes the date line. */
 export function typeText(fields: { title: string; subtitle: string; body: string; meta: string }): TypeText {

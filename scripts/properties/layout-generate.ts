@@ -2,6 +2,7 @@ import { kindsOf, titleLines } from '../../src/layout-editor/denseWords'
 import { ownName } from '../../src/layout-editor/pageStore'
 import { areaAt, clearAreas } from '../../src/layout-editor/clear'
 import { DENSE_FACES } from '../../src/layout-editor/dense'
+import { regrid } from '../../src/layout-editor/regrid'
 import { splitCopy } from '../../src/tools/layout/splitCopy'
 import { typeText } from '../../src/tools/layout/type/text'
 import { patchElement, removeElement } from '../../src/layout-editor/document'
@@ -546,7 +547,7 @@ export const properties: Property[] = [
     async check() {
       await Promise.all([loadFaces(GENERATE_FACES, readToolAsset, TITLES.join('')), loadPhrases(readToolAsset)])
       const facts = ['每日 11:00–19:00', '上海 北岸剧场三号厅', '主办 北岸剧场', '协办 南岸书店', '免费入场，请提前预约', '咨询 021-0000-0000']
-      holds(fc.record({ title: fc.constantFrom('夜航船', '夜读', '一盏灯的重量'), subtitle: fc.constantFrom('NIGHT FERRY', 'Echo'), some: fc.constantFrom(1, 6), canvas: fc.constantFrom('3:4' as const, '4:5' as const) }), 6, ({ title, subtitle, some, canvas }) => {
+      holds(fc.record({ title: fc.constantFrom('夜航船', '夜读', '一盏灯的重量'), subtitle: fc.constantFrom('NIGHT FERRY', 'Echo'), some: fc.constantFrom(1, 2, 6), canvas: fc.constantFrom('3:4' as const, '4:5' as const) }), 6, ({ title, subtitle, some, canvas }) => {
         const source: AxisPage = { format: 'axis/2', canvas, elements: [], layout: { title, subtitle, meta: ['2027.03.06 — 04.18', ...facts.slice(0, some)].join(' · ') } }
         const run = (pick: number) => {
           const got = generateLayout(source, read(source), [], pick)
@@ -585,6 +586,9 @@ export const properties: Property[] = [
         const { layers } = composePage(page, pictures)
         const [{ x, y, w, h }] = clearAreas(page, layers)
         for (const { id, box, kind } of layers) if (kind === 'text') assert(apart(box, { x, y, w, h }, 0), `${id} stands in the area: ${JSON.stringify({ box, area: { x, y, w, h } })}`)
+        // A picture that is left where it was may have hung over the edge before.
+        const [before] = clearAreas(read(source), composePage(read(source), pictures).layers)
+        if (on !== 'page' && (before.x !== x || before.y !== y || before.w !== w)) assert(x >= -0.06 * w && y >= -0.06 * h && x + w <= 1600 + 0.06 * w && y + h <= 2000 + 0.06 * h, `what is framed is off the page: ${JSON.stringify({ x, y, w, h })}`)
         if (dense && on === 'ground') {
           const { frame } = layers.find(({ id }) => id === 'art')!
           assert(x >= frame.x - 0.06 * w && y >= frame.y - 0.06 * h && x + w <= frame.x + frame.w + 0.06 * w && y + h <= frame.y + frame.h + 0.06 * h, 'the framed part is cropped away')
@@ -596,6 +600,11 @@ export const properties: Property[] = [
       const full: AxisPage = { format: 'axis/2', canvas: '4:5', elements: [], layout: { title: '夜读', clear: [{ x: 0, y: 0, w: 1600, h: 1950 }] } }
       const none = generateLayout(full, read(full), [], 1)
       assert('refused' in none && none.refused === 'clear', `a page that is all kept clear gives ${JSON.stringify(none)}`)
+      // A page area keeps its place on another canvas, and one of a picture goes when the picture does.
+      const both: AxisPage = { format: 'axis/2', canvas: '4:5', elements: [{ id: 'art', tool: 'contour' }], layout: { title: '夜读', clear: [{ x: 800, y: 1700, w: 400, h: 200 }, { x: 0, y: 0, w: 0.5, h: 0.5, of: 'art' }] } }
+      const [low, own] = regrid('1:1', undefined)(both).layout!.clear!
+      assert(low.y === 1360 && low.h === 160 && own.w === 0.5, `on a square page the areas are ${JSON.stringify([low, own])}`)
+      assert(removeElement(both, 'art').layout?.clear?.length === 1, 'an area outlives its picture')
       // What is drawn on a turned picture is read back where it was drawn.
       const turned = read({ format: 'axis/2', canvas: '4:5', elements: [{ id: 'art', tool: 'contour', frame: { x: 200, y: 300, w: 900, h: 1100 } }], overrides: { art: { rotate: 90 } } })
       const { layers } = composePage(turned, { art: scenic.picture })
@@ -624,7 +633,10 @@ export const properties: Property[] = [
       assert(both.title === '末班船' && both.subtitle === 'Last Boat Out' && both.meta === '5月14日 · 七号码头' && !both.body, JSON.stringify(both))
       const marked = splitCopy('# 慢慢发开\n\n一只可颂要花一整夜\n\n时间：1月17日\n\n要带什么\n一条围裙，和一个可以明天再回的消息。')
       assert(marked.subtitle === '一只可颂要花一整夜' && marked.meta === '1月17日' && marked.body.startsWith('要带什么\n'), JSON.stringify(marked))
-      assert(typeText({ title: '夜读', subtitle: '', body: '', meta: '预约 021-5555-0148 · 12.24' }).date === '12.24', 'a phone number is set as the date')
+      const under = splitCopy('夜航船\n\n正文：\n我们在夜里出发。\n天亮前回来。')
+      assert(!under.subtitle && !under.meta && under.body === '我们在夜里出发。\n天亮前回来。', JSON.stringify(under))
+      for (const phone of ['021-5555-0148', '138-1234-5678', '13812345678', '400-820-8820', '+1 212-555-0148']) assert(typeText({ title: '夜读', subtitle: '', body: '', meta: `预约 ${phone} · 12.24` }).date === '12.24', `${phone} is set as the date`)
+      for (const date of ['2027.03.06—04.18', '2026-2027', '2027-03-06', '10.05 19:30']) assert(typeText({ title: '夜读', subtitle: '', body: '', meta: date }).date === date, `${date} is no date`)
       assert(Object.values(splitCopy(' \n ')).every((part) => part === ''), 'nothing pasted gives words')
     },
   },

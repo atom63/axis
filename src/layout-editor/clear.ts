@@ -52,6 +52,16 @@ export function clearAreas(page: ResolvedPage, layers: Layer[], moved?: Readonly
   })
 }
 
+/** How much of an area on a picture may be cut off at the edge of the page. */
+const LOST = 0.05
+
+/** Whether what was framed on a picture is on the page: a crop that takes it away has nothing left to keep clear. */
+export function isOnPage({ of, x, y, w, h }: ReturnType<typeof clearAreas>[number], { width, height }: { width: number; height: number }): boolean {
+  if (of === undefined) return true
+  const [across, down] = [Math.min(width, x + w) - Math.max(0, x), Math.min(height, y + h) - Math.max(0, y)]
+  return across >= (1 - LOST) * w && down >= (1 - LOST) * h
+}
+
 const rounded = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits
 
 /** A rectangle drawn on the page as an area to keep: of the topmost picture its middle lies on, else of the page. */

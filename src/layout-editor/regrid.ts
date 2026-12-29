@@ -1,7 +1,7 @@
 import { pageGrid } from '../page/grid'
 import type { AxisPage, Frame, PageGridSettings } from '../page/types'
 import { tools } from '../tools'
-import type { RatioId } from '../tools/ratios'
+import { RATIO_SIZES, type RatioId } from '../tools/ratios'
 import { isGraphic, refitFrames } from './document'
 
 /** The page on another canvas or grid; as it was when the margins and gutters leave no room for the cells. */
@@ -10,7 +10,11 @@ export function regrid(canvas: RatioId, settings: PageGridSettings | undefined) 
     const grid = pageGrid(canvas, settings)
     if (!grid) return page
     const before = pageGrid(page.canvas ?? '4:5', page.grid)?.area
-    const next = refitFrames({ ...page, canvas, grid: settings }, grid)
+    const [was, now] = [RATIO_SIZES[page.canvas ?? '4:5'], RATIO_SIZES[canvas]]
+    const [across, down] = [now.width / was.width, now.height / was.height]
+    // An area without words keeps its place on the paper; one of a picture goes with it.
+    const clear = page.layout?.clear?.map((area) => (area.of === undefined ? { x: Math.round(area.x * across), y: Math.round(area.y * down), w: Math.round(area.w * across), h: Math.round(area.h * down) } : area))
+    const next = refitFrames({ ...page, canvas, grid: settings, ...(clear ? { layout: { ...page.layout, clear } } : {}) }, grid)
     if (!before) return next
     // A piece that lay on the page with one margin all round still does.
     const filled = (frame: Frame | undefined) => !!frame && 'x' in frame && (['x', 'y', 'w', 'h'] as const).every((side) => Math.abs(frame[side] - before[side]) < 1)

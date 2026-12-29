@@ -1,4 +1,5 @@
 import type { LayoutText } from '../../page/types'
+import { PHONE } from './type/text'
 
 /*
  * One piece of copy, as it is pasted, parted into what the layout engine sets: the title, one line under it, the facts
@@ -17,7 +18,6 @@ const SHORT = 40
 const MONTHS = String.raw`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?`
 const DAY = new RegExp(String.raw`\d{4}\s*[-/.年]\s*\d{1,2}|(?<![\d.])\d{1,2}[./]\d{1,2}(?![\d.])|\d{1,2}\s*月(?:\s*\d{1,2}\s*[日号]?)?|\b${MONTHS}\s?\d{1,2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s${MONTHS}(?![a-z])`, 'iu')
 const HOUR = /(?<!\d)\d{1,2}[:：]\d{2}(?!\d)|\b\d{1,2}\s?[ap]m\b|周[一二三四五六日]|星期[一二三四五六日天]|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b/iu
-const PHONE = /(?<!\d)(?:\+\d{1,3}[-\s]?)?(?:\(?0?\d{2,4}\)?[-\s])\d{3,4}[-\s]?\d{4}(?!\d)|(?<!\d)1[3-9]\d{9}(?!\d)/u
 const LINK = /https?:\/\/|www\.|\S+@\S+\.\S+|\b[\w-]+\.(?:com|cn|net|org|io|art|co)\b|(?:^|\s)@\w+/iu
 const PRICE = /[¥￥$€£]\s?\d|\d\s?(?:元|块|rmb|cny|usd)(?![a-z])|免费|免票|\bfree (?:entry|admission)\b/iu
 const PLACE = /^(?:.*[路街道巷弄]\s?\d+\s?号|.*\d+\s?号[^，。]{0,8}|\d+\s[\w\s.]+(?:street|st\.?|road|rd\.?|avenue|ave\.?|lane))/iu
@@ -76,12 +76,27 @@ export function splitCopy(copy: string): Record<LayoutText, string> {
     lines = (said.length > 1 || (listed.some((one) => isFact(one)) && listed.every((one) => wide(one) <= SHORT)) ? (said.length > 1 ? said : listed) : [text]).map((part) => ({ text: part, block: 0, heading: false, beside: true }))
   }
 
+  // A name on a line of its own is for what comes next: one line, and for the running text all of them up to another name.
+  let under: LayoutText | undefined
+  lines = lines.filter((line) => {
+    const [part, name] = NAMED.find(([, one]) => one.test(line.text)) ?? []
+    if (part && lines.length > 1 && !line.text.replace(name!, '')) {
+      under = part
+      return false
+    }
+    if (part) under = undefined
+    else if (under) line.part = under
+    if (under !== 'body') under = undefined
+    return true
+  })
+  const [opening] = lines
   for (const line of lines) {
+    if (line.part) continue
     const named = NAMED.find(([, name]) => name.test(line.text))
     if (named && line.text.replace(named[1], '')) [line.text, line.part] = [line.text.replace(named[1], ''), named[0]]
     else if (wide(line.text) > LONG && !pieces(line.text).every((piece) => wide(piece) <= SHORT)) line.part = 'body'
-    else if (isFact(line.text, line === lines[0]) && !(SENTENCE.test(line.text) && wide(line.text) > SHORT)) line.part = 'meta'
-    else if (SENTENCE.test(line.text) && wide(line.text) > SHORT / 2) line.part = 'body'
+    else if (isFact(line.text, line === opening) && !(SENTENCE.test(line.text) && wide(line.text) > SHORT)) line.part = 'meta'
+    else if (SENTENCE.test(line.text) && (wide(line.text) > SHORT / 2 || (line !== opening && line.text.endsWith('。')))) line.part = 'body'
   }
 
   const open = () => lines.filter(({ part, text }) => !part && wide(text) <= SHORT)

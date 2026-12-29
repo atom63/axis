@@ -94,8 +94,9 @@ export function removeElement(page: AxisPage, id: string): AxisPage {
   const next = dropLostTracks(withOverrides({ ...page, elements, ...keptSheets(page, elements) }, overrides))
   if (!page.layout) return next
   // The layout forgets it too, so the next run neither replaces nor places what is gone.
-  const { picture, made } = page.layout
-  const left = { ...next, layout: without({ ...page.layout, picture: picture === id ? undefined : picture, made: made && Object.fromEntries(Object.entries(made).filter(([key]) => key !== id)) }) }
+  const { picture, made, clear } = page.layout
+  const areas = clear?.filter(({ of }) => of !== id)
+  const left = { ...next, layout: without({ ...page.layout, clear: areas?.length ? areas : undefined, picture: picture === id ? undefined : picture, made: made && Object.fromEntries(Object.entries(made).filter(([key]) => key !== id)) }) }
   // Tiles and the ground they lie on go together.
   const other = made?.[id] === 'look' ? Object.entries(made).find(([key, part]) => part === 'look' && key !== id)?.[0] : undefined
   return other ? removeElement(left, other) : left
