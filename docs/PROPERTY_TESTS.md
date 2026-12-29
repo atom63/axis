@@ -70,6 +70,9 @@ property fails with the fix reverted before committing.
 | Sample review: a picture was sized and placed by its box, so a slim subject looked small beside a broad one and empty room in the silhouette stayed unused | `type-over.ts`: round a picture, every run is a section step from its ink, not its box, it looks no larger than its arrangement's optical size, and one that is smaller has no room to grow | the box |
 | Property run: "Generate" set a sentence of running text as one long line among the short lines round a picture, 16 px under the small text | `layout-generate.ts`: every arrangement keeps the running text clear of the other type; the counterexample is pinned | the block of short lines |
 | "Generate" on a page made from a tool laid the words across the middle of its picture, whatever was there | `layout-generate.ts`: over a picture that covers the page the words read where they stand (3:1 large, 4.5:1 small), or the picture is framed and they stand clear of it; over a locked picture nothing reads on, Generate says so | fails |
+| "Generate" gave 8 of 14 arrangements as the same stepped rows, the title as small as the phone number | `layout-generate.ts`: at most two arrangements are all of one size, and none where the copy has many facts | fails |
+| While areas without words were written: a dense poster cropped the framed subject off the page | `layout-generate.ts`: no word stands in an area, and one framed on a photo stays on the page wherever the photo goes | fails |
+| While "paste all the copy" was written: 周末市集 was read as a weekday, and a phone number could be set as the date | `layout-generate.ts`: every pasted word is in a field, and no fact is the title | fails |
 | While `woven` was written: a white subject on a white page was read as holes, 关 without its top read as 天, a letter lost its whole top | `layout-generate.ts`: a character behind the picture keeps its sides and dots and looks like no other one; pale, grey and dark subjects are covered alike | fails |
 | New arrangements, type over type (no earlier bug) | `type-layered.ts`: every word set once, the title one size, all inside the margins, nothing tracked, what lies behind first and marked | new rule, nothing before |
 | cut-out halo | `mask.ts`: no shown pixel of a synthetic cut-out carries more than 75% backdrop, photos 120–1300 px | fails (pure backdrop) |
@@ -90,6 +93,7 @@ property fails with the fix reverted before committing.
 | a copy lies exactly on its original | `fit-words.ts`: a copy stands elsewhere, on the grid and in its size | fails |
 | words in a frame far larger than they are have no handles, or are marked by a frame that covers the page | `text-box.ts`: the box round the words leaves every line where it stood; a corner sizes the type and breaks no line; a side changes the lines and the box is as deep as they are | new code (no box to hold) |
 | a page with entrances opens, exports and lists blank | `phone-motion.ts`: it opens on a frame where all of it is in | fails (frame 0) |
+| a one-press draw (no past bug) | `draw-card.ts`: a card changes the parts it was asked for and nothing else, its palette is none of the last six; the words of the card before stay, but for those taken off the page since | new code |
 | `axis diff` (no past bug) | `page-diff.ts`: the same page has no change; one element moved, resized in type, added, taken off or reordered is named once and alone, moved by the studio or in the file; one key deep in a timeline is named by its track and time | new code |
 
 ### Written with the code

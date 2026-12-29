@@ -1,9 +1,9 @@
-import { Button } from '@atom63/ui-react'
-import { ChevronLeft, ChevronRight, LayoutTemplate } from 'lucide-react'
+import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger } from '@atom63/ui-react'
+import { ChevronLeft, ChevronRight, ClipboardPaste, LayoutTemplate, SquareDashed, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SelectField, TextareaField, TextField } from '../components/fields'
 import { useI18n } from '../i18n/context'
-import { LAYOUT_LOOKS, LAYOUT_STYLES, type LayoutLook, type LayoutStyle, type LayoutText, type PageLayout } from '../page/types'
+import { LAYOUT_LOOKS, LAYOUT_STYLES, type ClearArea, type LayoutLook, type LayoutStyle, type LayoutText, type PageLayout } from '../page/types'
 import { tools } from '../tools'
 import { fetchToolAsset } from '../tools/assets'
 import { completeOutlines } from '../tools/outlines'
@@ -12,21 +12,41 @@ import { loadPhrases } from '../tools/layout/phrases'
 import { nextPaint } from '../lib/nextPaint'
 import { isGraphic } from './document'
 import { generateFaces, generateLayout, groundOf, needsCover, readLayoutFrom, type Pixels } from './generate'
+import { splitCopy } from '../tools/layout/splitCopy'
 import type { LayoutEditor } from './useLayoutEditor'
 import { picturePixels } from './usePagePictures'
+
+/** The list without one of it; an empty one is none. */
+const without = <T,>(list: T[], index: number) => (list.length > 1 ? list.filter((_, i) => i !== index) : undefined)
 
 const NO_PICTURE = '__none'
 const NO_LOOK = 'none'
 /** How many arrangements each generated layout is one of: known for this visit only, and right after an undo. */
 const counts = new WeakMap<PageLayout, number>()
 
+/** The areas the generated words keep out of are framed on the canvas, which the page has in hand. */
+export interface Clearing {
+  /** The next drag on the canvas frames one. */
+  on: boolean
+  toggle: (add: (area: ClearArea) => void) => void
+  /** The canvas shows them for as long as the panel is there. */
+  onShown: (shown: boolean) => void
+}
+
 /** The page's words and picture, and the buttons that have the layout engine arrange them. */
-export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
+export function GeneratePanel({ editor, clearing }: { editor: LayoutEditor; clearing: Clearing }) {
   const { t, tool: localize } = useI18n()
   const { page, resolved, layers, pictures, errors, edit, arranging, setArranging } = editor
   /** The run whose picture is still being drawn: the button that began it turns until that is there. */
   const [pressed, setPressed] = useState<{ step?: number }>()
   const [problem, setProblem] = useState<string>()
+  /** Copy pasted in one piece, while it is there to be sorted. */
+  const [copy, setCopy] = useState<string>()
+  const { onShown } = clearing
+  useEffect(() => {
+    onShown(true)
+    return () => onShown(false)
+  }, [onShown])
   const latest = useRef(editor)
   useEffect(() => {
     latest.current = editor
@@ -58,6 +78,15 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
   const picture = graphics.some(({ value }) => value === layout.picture) ? layout.picture : undefined
   const waiting = !!picture && !pictures[picture] && !(picture in errors)
   if (pressed && !arranging && !waiting) setPressed(undefined)
+
+  /** To the layout as it is once the drag has ended. */
+  function addArea(area: ClearArea) {
+    const { resolved: now, layers: placed } = latest.current
+    if (!now) return
+    const shown = now.layout ?? readLayoutFrom(now, placed)
+    setProblem(undefined)
+    edit((from) => ({ ...from, layout: { ...shown, clear: [...(shown.clear ?? []), area] } }))
+  }
 
   /** Arranges the page: `step` arrangements on from the one it shows, or, with none given, with the words as they are now. */
   async function run(step?: number) {
@@ -122,6 +151,26 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
           options={([NO_LOOK, ...LAYOUT_LOOKS] as const).map((value) => ({ value, label: t(`page.generate.look.${value}`) }))}
           onChange={(value) => set({ look: value === NO_LOOK ? undefined : (value as LayoutLook), pick: undefined })}
         />
+        <Collapsible className="layout-generate__copy" open={copy !== undefined} onOpenChange={(open) => setCopy(open ? '' : undefined)}>
+          <CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
+            <ClipboardPaste aria-hidden />
+            {t('page.generate.copy')}
+          </CollapsibleTrigger>
+          <CollapsibleContent className="layout-generate__copy">
+            <TextareaField id="layout-generate-copy" label={t('page.generate.copy.text')} value={copy ?? ''} onChange={setCopy} maxRows={10} />
+            <Button
+              size="sm"
+              disabled={!copy?.trim()}
+              onClick={() => {
+                set(splitCopy(copy ?? ''))
+                setCopy(undefined)
+              }}
+            >
+              {t('page.generate.copy.split')}
+            </Button>
+            <p className="layout-generate__note">{t('page.generate.copy.hint')}</p>
+          </CollapsibleContent>
+        </Collapsible>
         <TextareaField {...field('title')} maxRows={3} />
         <TextField {...field('subtitle')} />
         <TextField {...field('meta')} />
@@ -136,6 +185,24 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
             onChange={(value) => set({ picture: value === NO_PICTURE ? undefined : value })}
           />
         ) : null}
+        <div className="layout-generate__areas">
+          <Button variant="outline" size="sm" aria-pressed={clearing.on} onClick={() => clearing.toggle(addArea)}>
+            <SquareDashed aria-hidden />
+            {t(clearing.on ? 'page.generate.clear.cancel' : 'page.generate.clear')}
+          </Button>
+          {layout.clear?.length ? (
+            <ul>
+              {layout.clear.map(({ of }, index) => (
+                <li key={index}>
+                  <span className="layout-generate__note">{t(of ? 'page.generate.clear.onPicture' : 'page.generate.clear.area', { number: index + 1 })}</span>
+                  <Button variant="ghost" tone="muted" size="icon-sm" aria-label={t('page.generate.clear.remove', { number: index + 1 })} onClick={() => set({ clear: without(layout.clear!, index) })}>
+                    <X aria-hidden />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
         <div className="layout-generate">
           <Button size="sm" className="layout-generate__run" {...turns()} onClick={() => void run()}>
             <LayoutTemplate aria-hidden />

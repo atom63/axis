@@ -120,6 +120,15 @@ export type LayoutStyle = (typeof LAYOUT_STYLES)[number]
 export const LAYOUT_LOOKS = ['glass', 'tiles', 'lines'] as const
 export type LayoutLook = (typeof LAYOUT_LOOKS)[number]
 
+/** A rectangle in canvas px, or with `of`, the id of a picture element, in shares of that picture, so that it goes where the picture goes. */
+export interface ClearArea {
+  x: number
+  y: number
+  w: number
+  h: number
+  of?: string
+}
+
 /** The words and the picture the layout engine sets, which arrangement it is at, and the elements it made. */
 export interface PageLayout extends Partial<Record<LayoutText, string>> {
   /** The picture element that is placed with the words; absent = the words alone. */
@@ -130,6 +139,8 @@ export interface PageLayout extends Partial<Record<LayoutText, string>> {
   look?: LayoutLook
   /** For a dense page without a Data Chart: the rows of the one it gets, as they are typed there. */
   rows?: string
+  /** Areas no generated word stands in. They are never drawn. */
+  clear?: ClearArea[]
   /** Counted from 1, over the arrangements that fit. */
   pick?: number
   /** Which of the words each generated text element carries, by element id, or that it is a generated shape. The next run replaces these. */

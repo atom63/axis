@@ -525,6 +525,50 @@ try {
     assert.deepEqual((await at(1)).elements, one.elements)
     await ok('the page is arranged, and arranged another way, and undo brings the last one back')
 
+    // An area without words is framed on the canvas, free of the grid, and the words go round it.
+    await generate.getByRole('button', { name: 'Frame an area without words' }).click()
+    const sheet = (await page.locator('.layout-canvas__page').boundingBox())!
+    await page.mouse.move(sheet.x + sheet.width * 0.52, sheet.y + sheet.height * 0.7)
+    await page.mouse.down()
+    await page.mouse.move(sheet.x + sheet.width * 0.9, sheet.y + sheet.height * 0.94, { steps: 6 })
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'clear-drawn.png') })
+    await page.mouse.up()
+    await page.locator('.layout-canvas__clear').waitFor()
+    assert.equal((await kept()).layout?.clear?.length, 1)
+    await generate.getByRole('button', { name: 'Generate' }).click()
+    await page.locator('.layout-generate [data-loading]').waitFor({ state: 'detached', timeout: 240_000 })
+    await at((await kept()).layout!.pick!)
+    const area = (await page.locator('.layout-canvas__clear rect').boundingBox())!
+    for (const part of ['title', 'subtitle', 'body']) {
+      for (const id of await made(part)) {
+        const ink = (await page.locator(`[data-element="${id}"]`).boundingBox())!
+        assert.ok(ink.x >= area.x + area.width || ink.x + ink.width <= area.x || ink.y >= area.y + area.height || ink.y + ink.height <= area.y, `${id} stands in the area without words`)
+      }
+    }
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'clear.png') })
+    await generate.getByRole('button', { name: 'Remove area 1' }).click()
+    await page.locator('.layout-canvas__clear').waitFor({ state: 'detached' })
+    await ok('words keep out of an area framed on the canvas, and it is taken away again')
+
+    // Copy pasted in one piece goes to the fields, and undo brings back what was there.
+    const words = await kept()
+    await generate.getByRole('button', { name: 'Paste all the copy' }).click()
+    await generate.getByLabel('All the copy').fill('Night Ferry\nA boat that only sails in the dark\nMarch 7, 6:30 pm\n12 Mill Street\nTwelve sound artists recorded the river at night. The room has no lamps.')
+    // The part has opened: nothing in it moves any more.
+    await page.waitForFunction(() => !document.querySelector('.layout-generate__copy')!.getAnimations({ subtree: true }).length)
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'copy.png') })
+    await generate.getByRole('button', { name: 'Sort into fields' }).click()
+    await generate.getByLabel('All the copy').waitFor({ state: 'detached' })
+    assert.equal(await generate.getByLabel('Title', { exact: true }).inputValue(), 'Night Ferry')
+    assert.equal(await generate.getByLabel('Subtitle').inputValue(), 'A boat that only sails in the dark')
+    assert.equal(await generate.getByLabel('Small text').inputValue(), 'March 7, 6:30 pm · 12 Mill Street')
+    assert.match(await generate.getByLabel('Body').inputValue(), /^Twelve sound artists/)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    assert.deepEqual((await kept()).layout, words.layout)
+    await ok('copy pasted in one piece is sorted into the fields')
+    // On to the arrangement the rest of this starts from.
+    while (JSON.stringify((await kept()).elements) !== JSON.stringify(one.elements)) await page.getByRole('button', { name: 'Undo' }).click()
+
     const layer = (name: string) => page.locator('.layout-layer').filter({ hasText: name })
     await library('Layers')
     await layer('Photo Glyph').getByRole('button', { name: 'Lock' }).click()
@@ -946,6 +990,55 @@ try {
       await page.keyboard.press('Escape')
       await ok('the loop exports as a video')
     }
+  })
+
+  await part('a card is drawn', 25, async () => {
+    await echoPage()
+    const said = (one: AxisPage) => one.elements.flatMap((element) => ('text' in element ? [element.text] : [])).join('').replace(/[^\p{L}]/gu, '').toLowerCase()
+    const drawn = () => page.waitForFunction(() => !document.querySelector('.page-bar [data-loading]') && !document.querySelector('.layout-canvas[aria-busy="true"]'), undefined, { timeout: 240_000 })
+    const before = await kept()
+    const draw = page.getByRole('button', { name: 'Draw', exact: true })
+    await draw.click()
+    await page.getByRole('button', { name: 'Undo' }).and(page.locator(':enabled')).waitFor()
+    await drawn()
+    const one = await kept()
+    assert.ok(one.palette && one.palette !== before.palette && one.paper, 'the card has the old colours or no paper')
+    assert.ok(one.layout?.pick, 'the card is not arranged')
+    assert.equal(said(one), 'echo')
+    assert.deepEqual(resolvePage(one, tools).issues, [])
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'card.png') })
+    // One press is one step back, however much it changed.
+    await page.getByRole('button', { name: 'Undo' }).click()
+    assert.deepEqual(await kept(), before)
+    await page.getByRole('button', { name: 'Redo' }).click()
+    assert.deepEqual(await kept(), one)
+    // With the layout and the paper kept, only the colours change; the last part cannot be turned off.
+    await page.getByRole('button', { name: 'What each draw changes' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Layout' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Paper' }).click()
+    assert.equal(await page.getByRole('menuitemcheckbox', { name: 'Colours' }).getAttribute('aria-disabled'), 'true')
+    await page.keyboard.press('Escape')
+    await page.getByRole('menu').waitFor({ state: 'hidden' })
+    await page.locator('.layout-canvas__svg').focus()
+    await page.keyboard.press('r')
+    await page.waitForFunction((was) => !(localStorage.getItem(`axis-studio:page:${new URLSearchParams(location.hash.split('?')[1]).get('page')}`) ?? '').includes(`"palette":"${was}"`), one.palette)
+    await drawn()
+    const two = await kept()
+    assert.deepEqual({ ...two, palette: one.palette }, one)
+    // A locked title keeps its place, and the draw changes what it may; words taken off the page stay off.
+    await page.getByRole('button', { name: 'What each draw changes' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Layout' }).click()
+    await page.keyboard.press('Escape')
+    await page.getByRole('menu').waitFor({ state: 'hidden' })
+    await library('Layers')
+    for (const lock of await page.locator('.layout-layer').getByRole('button', { name: 'Lock' }).all()) await lock.click()
+    const three = await kept()
+    await draw.click()
+    await page.getByText('The title is locked').waitFor()
+    await page.waitForFunction((was) => !(localStorage.getItem(`axis-studio:page:${new URLSearchParams(location.hash.split('?')[1]).get('page')}`) ?? '').includes(`"palette":"${was}"`), three.palette)
+    await drawn()
+    assert.deepEqual({ ...(await kept()), palette: three.palette }, three)
+    await ok('a press draws a card with the same words, one undo takes it back, and what a draw changes is chosen beside it')
   })
 
   await part('a list of looks opens as pictures', 12, async () => {

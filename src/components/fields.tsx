@@ -262,11 +262,12 @@ interface SwitchFieldProps {
   checked: boolean
   onChange: (checked: boolean) => void
   description?: ReactNode
+  disabled?: boolean
 }
 
-export function SwitchField({ id, label, checked, onChange, description }: SwitchFieldProps) {
+export function SwitchField({ id, label, checked, onChange, description, disabled }: SwitchFieldProps) {
   const rows = useFieldRows()
-  const control = <Switch id={id} aria-description={rows ? said(description) : undefined} size="sm" checked={checked} onCheckedChange={(next) => onChange(next)} />
+  const control = <Switch id={id} aria-description={rows ? said(description) : undefined} size="sm" checked={checked} disabled={disabled} onCheckedChange={(next) => onChange(next)} />
   if (rows)
     return (
       <ControlRow label={label} labelFor={id} hint={description} className="control-row--switch">

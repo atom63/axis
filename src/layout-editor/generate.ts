@@ -18,6 +18,7 @@ import { createOccupancy, type Occupancy } from '../tools/occupancy'
 import { RATIO_SIZES } from '../tools/ratios'
 import { isCjk } from '../tools/layout/typeset'
 import { copyTracks, dropLostTracks, elementOf } from '../page/motion'
+import { clearAreas, isOnPage, upright, type Moved } from './clear'
 import { DENSE_FACES, densePosters, denseWords, type DensePoster } from './dense'
 import { lightness, type DensePictures } from './densePage'
 import { freeId, isGraphic, without } from './document'
@@ -34,6 +35,12 @@ import { solid, specks, withLook } from './looks'
 const scaleOf = (page: ResolvedPage) => Math.min(RATIO_SIZES[page.canvas].width, RATIO_SIZES[page.canvas].height) / PAGE
 
 const TYPE_ONLY = ['interlock', 'stepped', 'vertical', 'foot'] as const
+/** How many arrangements of one kind a run holds: more of them differ by a face or the hang of a line, and crowd the other kinds out. */
+const KIND_MOST = 4
+/** The stepped rows are all of one size, so they look alike sooner. */
+const STEPPED_MOST = 2
+/** With more facts than this beside the date, a title no larger than they are is lost among them: the stepped rows are taken only where there is nothing else. */
+const STEPPED_FACTS = 1
 /** Running text: the size of the engine's small text, on a line step for reading. */
 const BODY: ResolvedText = { ...TEXT_DEFAULTS, text: '', face: 'hanText', size: 16, leading: 1.6 }
 export const GENERATE_FACES: FaceName[] = [...new Set<FaceName>([...TYPE_ONLY.flatMap((kind) => TYPE_FACES[kind]), ...LAYERED_FACES.titles, LAYERED_FACES.latin, LAYERED_FACES.info, BODY.face])]
@@ -137,6 +144,8 @@ interface Arrangement {
   front?: boolean
   /** The running text is among the runs, a line each, so it needs no frame of its own. */
   whole?: boolean
+  /** Which kind of type-only poster it is, where a run holds only so many of one. */
+  kind?: (typeof TYPE_ONLY)[number]
 }
 
 const AROUND_KINDS = Object.keys(AROUND) as AroundKind[]
@@ -148,7 +157,7 @@ export interface SeriesRule {
 export const SERIES_KINDS = [...AROUND_KINDS, ...LAYERED]
 export type SeriesKind = AroundKind | (typeof LAYERED)[number]
 
-export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room' | 'unread' | 'dense' | 'woven' | 'look'
+export type Refusal = 'clear' | 'title' | 'lockedTitle' | 'missing' | 'room' | 'unread' | 'dense' | 'woven' | 'look'
 /** Every arrangement that fits, each written down when it is asked for, from 0. */
 type Arranged = { count: number; at: (index: number) => AxisPage } | { refused: Refusal; missing?: string }
 export type Generated = { page: AxisPage; pick: number; count: number } | { refused: Refusal; missing?: string }
@@ -157,11 +166,19 @@ const overlap = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t <
 const grow = (box: Box, by: number): Box => ({ l: box.l - by, r: box.r + by, t: box.t - by, b: box.b + by })
 
 /** A turned frame's box, upright. */
-function reach({ box, frame, rotate }: Layer): Box {
-  const [cx, cy] = [frame.x + frame.w / 2, frame.y + frame.h / 2]
-  const turn = (rotate * Math.PI) / 180
-  const corners = [box.x, box.x + box.w].flatMap((x) => [box.y, box.y + box.h].map((y) => [cx + (x - cx) * Math.cos(turn) - (y - cy) * Math.sin(turn), cy + (x - cx) * Math.sin(turn) + (y - cy) * Math.cos(turn)]))
-  return { l: Math.min(...corners.map(([x]) => x)), r: Math.max(...corners.map(([x]) => x)), t: Math.min(...corners.map(([, y]) => y)), b: Math.max(...corners.map(([, y]) => y)) }
+const reach = (layer: Layer): Box => boxOf(upright(layer.box, layer))
+
+/** Without what says one kind over and over, or has a title no larger than its small text while something else has not. */
+function varied<T extends Arrangement>(all: T[], words: Record<LayoutText, string>): T[] {
+  const many = typeText({ ...words, body: '' }).info.split('\u3000').length > STEPPED_FACTS
+  const flat = ({ kind }: T) => many && kind === 'stepped'
+  const ranked = all.some((item) => !flat(item)) ? all.filter((item) => !flat(item)) : all
+  const met = new Map<string, number>()
+  return ranked.filter(({ kind }) => {
+    if (!kind) return true
+    met.set(kind, (met.get(kind) ?? 0) + 1)
+    return met.get(kind)! <= (kind === 'stepped' ? STEPPED_MOST : KIND_MOST)
+  })
 }
 
 /** Takes one from each list in turn, so the first few picks differ in kind. */
@@ -202,8 +219,11 @@ function around(kind: AroundKind, words: Record<LayoutText, string>, size: { wid
   return poster && says(poster, small) && hasMainVisual(kind, poster, ink, size) ? [{ runs: poster.runs, art: poster.art, whole }] : []
 }
 
+/** The areas no word may stand in, engine px, with the picture where an arrangement has it, or where it is now; `off` where that takes one off the page. */
+type Clear = (art?: Arrangement['art']) => Box[] & { off?: boolean }
+
 /** Every arrangement that fits the page and keeps clear of what stays on it. With `reads`, only those whose every run reads where it stands. */
-function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, stays: Stay[], art?: Art, series?: SeriesRule, reads?: (run: TypeRun) => boolean): Arrangement[] {
+function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, stays: Stay[], clear: Clear, art?: Art, series?: SeriesRule, reads?: (run: TypeRun) => boolean): Arrangement[] {
   const c = scaleOf(page)
   const { width, height } = RATIO_SIZES[page.canvas]
   const size = { width: Math.round(width / c), height: Math.round(height / c) }
@@ -254,11 +274,11 @@ function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, sta
   } else {
     const text = typeText(fields)
     const whole = [
-      ...TYPE_ONLY.map((kind) => typeLayouts(kind, fields, size.width / size.height).map(({ runs }) => ({ runs }))),
+      ...TYPE_ONLY.map((kind) => typeLayouts(kind, fields, size.width / size.height).map(({ runs }) => ({ runs, kind }))),
       ...LAYERED.map((kind) => layeredLayouts(kind, text, size, margin, LAYERED_FACES, 2).map(({ runs }) => ({ runs }))),
     ]
     // Beside something that stays, or over a picture, a lockup also stands at the edges of the type area.
-    const free = !!stays.length || !!reads
+    const free = !!stays.length || !!reads || !!clear().length
     const narrow = NARROWER.flatMap((share) => rank(interlockLockups(text, size, share * PAGE, hash(`beside|${fields.title}|${share}`) % 100000).filter((layout) => relationError(layout.runs, layout.relations) <= TOL / 2), 2))
     const lockups = free ? [...overLockups(fields, size, margin), ...narrow].map(({ runs }) => runs) : []
     lists = free ? [...lockups.map((runs) => placed(runs, size, margin).map((at) => ({ runs: at }))), ...whole] : whole
@@ -274,6 +294,8 @@ function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, sta
     if (boxes.some((box) => box.l < inside.l || box.r > inside.r || box.t < inside.t || box.b > inside.b + STEP.item)) return false
     if (stays.some((stay) => boxes.some((box) => stay.inks(grow(box, STEP.section - 1))))) return false
     if (reads && !runs.every(reads)) return false
+    const areas = clear(at)
+    if (areas.off || areas.some((area) => boxes.some((box) => overlap(box, area)))) return false
     return !at || !art || !stays.some(({ box }) => pictureInks(art, at, grow(box, STEP.group)))
   }
   return interleave(lists.map((list) => list.filter(fits))).slice(0, MOST)
@@ -456,7 +478,11 @@ function bodyFrame(grid: PageGrid, heights: Map<number, number>, edges: number[]
  */
 export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], pick: number, pixels?: Pixels, series?: SeriesRule): Generated {
   const all = arrange(source, page, layers, pixels, series)
-  if ('refused' in all) return all
+  if ('refused' in all) {
+    // Where the words fit without the areas kept free of them, those are what to change.
+    const { clear, ...open } = page.layout ?? {}
+    return clear?.length && !('refused' in arrange(source, { ...page, layout: open }, layers, pixels, series)) ? { refused: 'clear' } : all
+  }
   const wrap = (count: number) => (((Math.round(pick) - 1) % count) + count) % count
   const { look, made = {} } = page.layout ?? {}
   // One part of a look that is locked keeps the rest of it.
@@ -536,6 +562,16 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
       })
   if (picture && locked(picture)) art = undefined
   const covers = !!picture && !isFramed(page, picture)
+  /** Where the engine's place for the picture puts its frame, canvas px. */
+  const frameOf = ({ x, y, q }: NonNullable<Arrangement['art']>): Rect => {
+    const own = Math.min(pixels!.width, pixels!.height) / PAGE
+    const { x: left, y: top, w, h } = layers.flatMap((layer) => (layer.id === picture && layer.kind === 'graphic' ? [layer.picture.ink] : []))[0]
+    return { x: Math.round((x + (left / own - art!.ink.l) * q) * c), y: Math.round((y + (top / own - art!.ink.t) * q) * c), w: Math.round((w / own) * q * c), h: Math.round((h / own) * q * c) }
+  }
+  const clear: Clear = (at) => {
+    const areas = clearAreas(page, layers, at && picture ? new Map([[picture, { frame: frameOf(at) }]]) : undefined)
+    return Object.assign(areas.map((area) => grow(scaled(boxOf(area), 1 / c), STEP.item)), { off: !!at && !areas.every((area) => isOnPage(area, RATIO_SIZES[page.canvas])) })
+  }
   // The pages of a series share where the picture stands as well: none keeps its own, and none goes without.
   if (series && (series.kind in AROUND ? !art : picture)) return { refused: 'room' }
   // Asked for by name, or because the page has rows, which the plain arrangements have no place for.
@@ -566,8 +602,8 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
       const boxes = item.runs.map(abs)
       const blocked = (rect: Rect) => {
         const box = scaled({ l: rect.x, r: rect.x + rect.w, t: rect.y, b: rect.y + rect.h }, 1 / c)
-        const clear = grow(box, STEP.section - 1)
-        return boxes.some((other) => overlap(other, clear)) || stays.some((stay) => stay.inks(clear)) || !!(art && item.art && pictureInks(art, item.art, grow(box, STEP.group))) || !!(reads && !reads(box))
+        const round = grow(box, STEP.section - 1)
+        return boxes.some((other) => overlap(other, round)) || clear(item.art).some((area) => overlap(box, area)) || stays.some((stay) => stay.inks(round)) || !!(art && item.art && pictureInks(art, item.art, grow(box, STEP.group))) || !!(reads && !reads(box))
       }
       const at = bodyFrame(page.grid, heights, item.runs.map((run) => abs(run).l * c), blocked)
       return at ? [{ ...item, body: at }] : []
@@ -579,12 +615,12 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
     if (!pixels) return []
     const reads = readsOver(pixels, page)
     const stays = standing()
-    return withBody(arrangements(page, words, stays, undefined, undefined, reads.run), stays, undefined, reads.box)
+    return withBody(arrangements(page, words, stays, clear, undefined, undefined, reads.run), stays, undefined, reads.box)
   }
   /** The arrangements beside the picture, or round what stays. */
   const beside = () => {
     const stays = standing(art && picture)
-    return withBody(arrangements(page, words, stays, art, series), stays, art)
+    return withBody(arrangements(page, words, stays, clear, art, series), stays, art)
   }
   const none = (found: Laid[] | { missing: string }) => !('missing' in found) && !found.length
 
@@ -600,7 +636,7 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
   } else {
     // A picture with ink all over the page stays its ground where the words read on it; else it is set beside them.
     const over = !art || isScene(art.ink) ? onGround() : undefined
-    const stay = !art || (over && ('missing' in over || over.length >= READABLE))
+    const stay = !art || (over && ('missing' in over || over.length >= (clear().length ? 1 : READABLE)))
     all = stay && over ? over : beside()
     if (stay) art = undefined
     else if (none(all)) {
@@ -611,7 +647,7 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
   if ('missing' in all) return { refused: 'missing', missing: all.missing }
   if (!all.length) return { refused: woven ? 'woven' : covers ? 'unread' : 'room' }
 
-  const laid = all
+  const laid = varied(all, words)
   return { count: laid.length, at: (index) => write(laid[index], index) }
 
   function write(chosen: Laid, index: number): AxisPage {
@@ -624,10 +660,7 @@ function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?:
     const dressed = new Set(made.filter(([, part]) => part === 'rows').map(([id]) => id))
     let elements = source.elements.filter(({ id }) => !replaced.has(id)).map((element) => (dressed.has(element.id) && isGraphic(element) ? { ...element, parameters: { ...element.parameters, 'chart.fill': 'open' } } : element))
     if (art && picture && pixels && chosen.art) {
-      const own = Math.min(pixels.width, pixels.height) / PAGE
-      const { x, y, q } = chosen.art
-      const { x: left, y: top, w, h } = layers.flatMap((layer) => (layer.id === picture && layer.kind === 'graphic' ? [layer.picture.ink] : []))[0]
-      const frame = { x: Math.round((x + (left / own - art.ink.l) * q) * c), y: Math.round((y + (top / own - art.ink.t) * q) * c), w: Math.round((w / own) * q * c), h: Math.round((h / own) * q * c) }
+      const frame = frameOf(chosen.art)
       elements = elements.map((element) => (element.id === picture && isGraphic(element) ? without({ ...element, frame, fit: undefined }) : element))
       // The engine places the picture whole and upright.
       const { opacity } = overrides[picture] ?? {}
@@ -700,6 +733,16 @@ function tonesOf({ data, width, height }: Pixels, engine: ArtInk): DensePictures
   }
 }
 
+/** The part of a picture that the areas on it take up together, shares of its ink's box. */
+function keptOf(page: ResolvedPage, layers: Layer[], id: string): Rect | undefined {
+  const areas = (page.layout?.clear ?? []).filter(({ of }) => of === id)
+  const layer = layers.find((one) => one.id === id)
+  if (!areas.length || layer?.kind !== 'graphic') return undefined
+  const { ink, width, height } = layer.picture
+  const { l, r, t, b } = areas.map(boxOf).reduce((all, area) => ({ l: Math.min(all.l, area.l), r: Math.max(all.r, area.r), t: Math.min(all.t, area.t), b: Math.max(all.b, area.b) }))
+  return { x: (l * width - ink.x) / ink.w, y: (t * height - ink.y) / ink.h, w: ((r - l) * width) / ink.w, h: ((b - t) * height) / ink.h }
+}
+
 const lacks = ({ text }: DensePoster['texts'][number]) => missingIn({ role: 'row', text: text.text, face: text.face, size: text.size, x: 0, y: 0 })
 
 interface Dense {
@@ -735,8 +778,21 @@ function denseLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], word
   const shows = page.elements.flatMap((element) => (element.id === picture && element.kind === 'graphic' ? [element.config.parameters] : []))[0]
   const scene = !!ink && page.layout?.look !== 'tiles' && (shows?.['mask.view'] === 'photo' || shows?.['print.area'] === 'whole' || isScene(ink))
   const pieces = small.flatMap((layer) => (layer.kind === 'graphic' ? [boxInk(layer.picture.ink)] : []))
-  const { posters } = densePosters(denseWords(words, rows), { width, height }, page.grid.margin, { ...roles, accent: roles.accent ?? roles.ink, secondary: roles.secondary ?? roles.ink }, { main: ink, scene, pieces, tones: scene && ink && pixels ? tonesOf(pixels, ink) : undefined }, MOST)
-  const whole = posters.filter((poster) => !(poster.art?.front && page.layout?.look === 'tiles') && poster.pieces.length === pieces.length && !poster.texts.some((text) => lacks(text).length))
+  /** Whether its words, its rows and the flat areas under them leave free what is to stay free. */
+  const isClear = ({ texts, panels, chart: drawn, art: placed, pieces: put }: DensePoster) => {
+    if (!page.layout?.clear?.length) return true
+    const moved = new Map<string, Moved>([...(picture && placed ? [[picture, { frame: placed.ink, covers: !!placed.scene, align: placed.align, anchor: placed.anchor }] as const] : []), ...put.map(({ index, ink: frame }) => [small[index].id, { frame }] as const)])
+    const said = [...texts.map(({ text, frame, align }) => setText(text, frame, align, 'start').box), ...(drawn ? [drawn.frame] : [])].map(boxOf)
+    // Paper of another colour may lie in a free part of the page, but not over a part of the picture.
+    const over = panels.map(({ rect }) => boxOf(rect))
+    return clearAreas(page, layers, moved).every(({ of, ...rect }) => {
+      if (!isOnPage({ of, ...rect }, RATIO_SIZES[page.canvas])) return false
+      const area = grow(boxOf(rect), STEP.item * scaleOf(page))
+      return ![...said, ...(of ? over : [])].some((box) => overlap(box, area))
+    })
+  }
+  const { posters } = densePosters(denseWords(words, rows), { width, height }, page.grid.margin, { ...roles, accent: roles.accent ?? roles.ink, secondary: roles.secondary ?? roles.ink }, { main: ink, scene, pieces, tones: scene && ink && pixels ? tonesOf(pixels, ink) : undefined, keep: scene && picture ? keptOf(page, layers, picture) : undefined }, page.layout?.clear?.length ? Infinity : MOST)
+  const whole = posters.filter((poster) => !(poster.art?.front && page.layout?.look === 'tiles') && poster.pieces.length === pieces.length && !poster.texts.some((text) => lacks(text).length) && isClear(poster))
   // Every arrangement fails for a character that no face of it has: say which.
   const missing = [...new Set(posters.flatMap(({ texts }) => texts.flatMap(lacks)))]
   if (!whole.length && missing.length) return { missing: missing.join(' ') }
@@ -760,7 +816,7 @@ function setDense(from: AxisPage, { poster, chart: own, rows, picture, pieces }:
     const frame = frames.get(element.id)
     if (!frame || !isGraphic(element)) return [element]
     const fit = element.id === picture && poster.art?.scene ? ('cover' as const) : undefined
-    return [without({ ...element, frame, fit, ...(element.id === chart ? { parameters: { ...element.parameters, ...poster.chart?.parameters } } : {}) })]
+    return [without({ ...element, frame, fit, ...(fit ? { align: poster.art?.align, anchor: poster.art?.anchor } : {}), ...(element.id === chart ? { parameters: { ...element.parameters, ...poster.chart?.parameters } } : {}) })]
   })
   const made: Record<string, MadePart> = {}
   const panels: ShapeElement[] = []
@@ -812,4 +868,5 @@ function keepMoves(source: AxisPage, next: AxisPage): AxisPage {
 
 /** What words keep clear of. A shape is their ground, so they may stand on it; a piece lies over the finished page, unless it is printed on it. */
 const isFramedOrText = (page: ResolvedPage, id: string) => page.elements.some((element) => element.id === id && (element.kind === 'text' || (element.kind === 'graphic' && (!element.config.tool.piece || element.config.tool.piece.printed) && isFramed(page, id))))
+const boxOf = ({ x, y, w, h }: Rect): Box => ({ l: x, r: x + w, t: y, b: y + h })
 const scaled = (box: Box, by: number): Box => ({ l: box.l * by, r: box.r * by, t: box.t * by, b: box.b * by })

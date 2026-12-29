@@ -80,6 +80,7 @@ const REFUSED: Record<Refusal, string> = {
   dense: 'no dense poster holds; shorten the words, unlock what stays, take away text of your own and a second chart, or write "style": "plain"',
   woven: 'the title does not read when it passes through the picture; take a picture with a clear outline that stands off from the title, shorten the words, or write "style": "plain"',
   look: 'the "look" has nothing to lie on: tiles need a framed, upright picture made from a photo, glass a picture or a large title',
+  clear: 'nothing fits beside the areas in "layout": { "clear": … }; make them smaller, or shorten the words',
   room: 'nothing fits; shorten the words, or unlock or move what stays',
   unread: 'nothing reads over its picture: unlock it, give it a smaller frame or change its colours',
 }
