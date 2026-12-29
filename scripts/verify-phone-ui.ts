@@ -5,6 +5,7 @@
  */
 import { chromium, devices } from 'playwright'
 import { createServer } from 'vite'
+import { cornersShareCentre } from './concentric'
 import { typeOnRoles } from './typeRoles'
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' })
@@ -50,6 +51,7 @@ async function phoneType(where: string) {
   }, STEPS)
   if (odd.length) throw new Error(`${where}: text off the phone type steps: ${odd.join(', ')}`)
   await typeOnRoles(page, where)
+  await cornersShareCentre(page, where)
 }
 
 try {

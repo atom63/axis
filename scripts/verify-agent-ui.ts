@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Locator, type Page, type Route } from 'playwright'
 import { createServer } from 'vite'
+import { cornersShareCentre } from './concentric'
 import { typeOnRoles } from './typeRoles'
 
 /*
@@ -94,6 +95,7 @@ const shot = async (name: string) => {
 async function check(name: string, body: () => Promise<void>) {
   await body()
   await typeOnRoles(page, name)
+  await cornersShareCentre(page, name)
   console.log(`ok ${name}`)
 }
 const boxOf = async (locator: Locator) => {

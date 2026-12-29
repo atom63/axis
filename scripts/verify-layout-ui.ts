@@ -17,6 +17,7 @@ import type { AxisPage, Frame, ShapeElement } from '../src/page/types'
 import { tools } from '../src/tools'
 import { RATIO_SIZES } from '../src/tools/ratios'
 import { mine } from './shard'
+import { cornersShareCentre } from './concentric'
 import { typeOnRoles } from './typeRoles'
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' })
@@ -36,6 +37,7 @@ page.on('pageerror', (error) => errors.push(error.message))
 /** A step is done, and the text on the screen it ends on is on the type scale. */
 const ok = async (what: string) => {
   await typeOnRoles(page, what)
+  await cornersShareCentre(page, what)
   console.log(`ok ${what}`)
 }
 /** The wash behind a card shares its corners' centre with the picture in it: the outer radius is the inner one and the gap. */

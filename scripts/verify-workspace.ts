@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Page } from 'playwright'
 import { createServer } from 'vite'
+import { cornersShareCentre } from './concentric'
 import { typeOnRoles } from './typeRoles'
 import { selectOption } from './selectOption'
 import { creditSvg } from '../src/credit/credit'
@@ -53,6 +54,7 @@ const names = () => list().getByRole('listitem').locator('.workspace-tile__name'
 async function check(name: string, body: () => Promise<void>) {
   await body()
   await typeOnRoles(page, name)
+  await cornersShareCentre(page, name)
   console.log(`ok ${name}`)
 }
 

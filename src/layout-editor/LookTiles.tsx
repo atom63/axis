@@ -34,7 +34,7 @@ export function LookTiles<K extends string>({ editor, looks, chosen, settled, na
           aspectRatio={width / height}
           media={
             <span className="library-look">
-              {effectsSupported() ? <Skeleton /> : <span />}
+              {effectsSupported() ? <Skeleton className="library-paper" /> : <span />}
               <canvas className="library-paper" ref={(node) => void (pictures.current[look] = node)} aria-hidden />
             </span>
           }

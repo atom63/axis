@@ -200,10 +200,12 @@
   display: none;
 }
 
+/* A picture and what waits for it leave the corners to their frame. */
 .library-paper {
   display: block;
   inline-size: 100%;
   block-size: 100%;
+  border-radius: 0;
 }
 
 .library-palette__ground {
@@ -250,7 +252,8 @@
   gap: var(--a63-spacing-tight);
   max-inline-size: calc(100% - 2 * var(--a63-spacing-group));
   margin-block-end: var(--a63-spacing-group);
-  border-radius: --theme(--radius-lg);
+  /* Its buttons' corner and the step round them, so the two share a centre. */
+  border-radius: calc(--theme(--radius-md) + var(--a63-spacing-tight));
   padding: var(--a63-spacing-tight);
   background: var(--a63-surface-overlay);
   box-shadow: --theme(--shadow-lg);
@@ -822,6 +825,11 @@
   flex: none;
 }
 
+/* A step inside the row, a step less round. */
+.layout-layer__actions > * {
+  border-radius: --theme(--radius-sm);
+}
+
 .layout-editor .inspector-bar + * > .parameter-panel:first-child,
 .library .parameter-panel:first-child {
   border-block-start: 0;
@@ -949,7 +957,8 @@
   gap: var(--a63-spacing-tight);
   inline-size: max-content;
   max-inline-size: 100%;
-  border-radius: --theme(--radius-lg);
+  /* As .page-bar. */
+  border-radius: calc(--theme(--radius-md) + var(--a63-spacing-tight));
   padding: var(--a63-spacing-tight);
   background: var(--a63-surface-overlay);
   box-shadow: --theme(--shadow-lg);
@@ -957,8 +966,14 @@
 
 .element-bar--asking {
   inline-size: --spacing(90);
-  border-radius: --theme(--radius-3xl);
+  /* The composer's own corner: it fills the bar. */
+  border-radius: --theme(--radius-2xl);
   padding: 0;
+}
+
+/* A choice in a bar has the corner of the buttons beside it. */
+:is(.page-bar, .element-bar) [role='combobox'] {
+  border-radius: --theme(--radius-md);
 }
 
 .element-bar--asking > * {
