@@ -525,6 +525,50 @@ try {
     assert.deepEqual((await at(1)).elements, one.elements)
     await ok('the page is arranged, and arranged another way, and undo brings the last one back')
 
+    // An area without words is framed on the canvas, free of the grid, and the words go round it.
+    await generate.getByRole('button', { name: 'Frame an area without words' }).click()
+    const sheet = (await page.locator('.layout-canvas__page').boundingBox())!
+    await page.mouse.move(sheet.x + sheet.width * 0.52, sheet.y + sheet.height * 0.7)
+    await page.mouse.down()
+    await page.mouse.move(sheet.x + sheet.width * 0.9, sheet.y + sheet.height * 0.94, { steps: 6 })
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'clear-drawn.png') })
+    await page.mouse.up()
+    await page.locator('.layout-canvas__clear').waitFor()
+    assert.equal((await kept()).layout?.clear?.length, 1)
+    await generate.getByRole('button', { name: 'Generate' }).click()
+    await page.locator('.layout-generate [data-loading]').waitFor({ state: 'detached', timeout: 240_000 })
+    await at((await kept()).layout!.pick!)
+    const area = (await page.locator('.layout-canvas__clear rect').boundingBox())!
+    for (const part of ['title', 'subtitle', 'body']) {
+      for (const id of await made(part)) {
+        const ink = (await page.locator(`[data-element="${id}"]`).boundingBox())!
+        assert.ok(ink.x >= area.x + area.width || ink.x + ink.width <= area.x || ink.y >= area.y + area.height || ink.y + ink.height <= area.y, `${id} stands in the area without words`)
+      }
+    }
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'clear.png') })
+    await generate.getByRole('button', { name: 'Remove area 1' }).click()
+    await page.locator('.layout-canvas__clear').waitFor({ state: 'detached' })
+    await ok('words keep out of an area framed on the canvas, and it is taken away again')
+
+    // Copy pasted in one piece goes to the fields, and undo brings back what was there.
+    const words = await kept()
+    await generate.getByRole('button', { name: 'Paste all the copy' }).click()
+    await generate.getByLabel('All the copy').fill('Night Ferry\nA boat that only sails in the dark\nMarch 7, 6:30 pm\n12 Mill Street\nTwelve sound artists recorded the river at night. The room has no lamps.')
+    // The part has opened: nothing in it moves any more.
+    await page.waitForFunction(() => !document.querySelector('.layout-generate__copy')!.getAnimations({ subtree: true }).length)
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'copy.png') })
+    await generate.getByRole('button', { name: 'Sort into fields' }).click()
+    await generate.getByLabel('All the copy').waitFor({ state: 'detached' })
+    assert.equal(await generate.getByLabel('Title', { exact: true }).inputValue(), 'Night Ferry')
+    assert.equal(await generate.getByLabel('Subtitle').inputValue(), 'A boat that only sails in the dark')
+    assert.equal(await generate.getByLabel('Small text').inputValue(), 'March 7, 6:30 pm · 12 Mill Street')
+    assert.match(await generate.getByLabel('Body').inputValue(), /^Twelve sound artists/)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    assert.deepEqual((await kept()).layout, words.layout)
+    await ok('copy pasted in one piece is sorted into the fields')
+    // On to the arrangement the rest of this starts from.
+    while (JSON.stringify((await kept()).elements) !== JSON.stringify(one.elements)) await page.getByRole('button', { name: 'Undo' }).click()
+
     const layer = (name: string) => page.locator('.layout-layer').filter({ hasText: name })
     await library('Layers')
     await layer('Photo Glyph').getByRole('button', { name: 'Lock' }).click()

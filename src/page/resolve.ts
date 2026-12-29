@@ -12,7 +12,7 @@ import { GRID_RANGES, pageGrid, type PageGrid } from './grid'
 import { readTimeline } from './motion'
 import { readPhoto } from './photos'
 import { readVersions } from './versions'
-import { ALIGNS, FITS, LAYOUT_LOOKS, LAYOUT_STYLES, LAYOUT_TEXTS, PAGE_FORMAT, SHAPE_FITS, SHEET_FIELDS, TEXT_COLORS, type Align, type Fit, type Frame, type LayoutLook, type LayoutStyle, type LayoutText, type Override, type PageGridSettings, type PageLayout, type ResolvedElement, type ResolvedPage, type ResolvedText, type ShapeFit } from './types'
+import { ALIGNS, FITS, LAYOUT_LOOKS, LAYOUT_STYLES, LAYOUT_TEXTS, PAGE_FORMAT, SHAPE_FITS, SHEET_FIELDS, TEXT_COLORS, type Align, type ClearArea, type Fit, type Frame, type LayoutLook, type LayoutStyle, type LayoutText, type Override, type PageGridSettings, type PageLayout, type ResolvedElement, type ResolvedPage, type ResolvedText, type ShapeFit } from './types'
 
 const PAGE_KEYS = new Set(['format', 'canvas', 'palette', 'grid', 'elements', 'overrides', 'layout', 'timeline', 'effects', 'paper', 'finish', 'light', 'wear', 'fold', 'film', 't', 'output', 'sheets', 'mono', 'photos', 'versions'])
 /** What a sheet that lies on a page can have. */
@@ -222,6 +222,16 @@ function readLayout(raw: unknown, elements: ResolvedElement[], issues: ConfigIss
     } else if (key === 'picture') {
       if (kindOf(value) === 'graphic') layout.picture = value as string
       else warn('layout.picture', 'not the id of a picture element')
+    } else if (key === 'clear') {
+      const areas = Array.isArray(value) ? value : []
+      if (!Array.isArray(value)) warn('layout.clear', 'must be a list of areas')
+      layout.clear = areas.flatMap((area: unknown, index): ClearArea[] => {
+        const { x, y, w, h, of } = isRecord(area) ? area : {}
+        const measured = [x, y, w, h].every((side) => typeof side === 'number' && Number.isFinite(side)) && Number(w) > 0 && Number(h) > 0
+        if (measured && (of === undefined || kindOf(of) === 'graphic')) return [{ x, y, w, h, ...(of === undefined ? {} : { of }) } as ClearArea]
+        warn(`layout.clear.${index}`, 'needs numbers x, y, w and h, and where it has "of", the id of a picture element')
+        return []
+      })
     } else if (key === 'pick') {
       if (Number.isInteger(value) && Number(value) >= 1) layout.pick = Number(value)
       else warn('layout.pick', 'must be a whole number from 1')

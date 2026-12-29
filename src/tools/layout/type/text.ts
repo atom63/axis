@@ -16,13 +16,16 @@ export interface TypeText {
 
 const DATE = /\d{4}|\d{1,2}[./:]\d{1,2}/
 
+/** A phone number has a year's four figures, and is no date. */
+const PHONE = /(?<!\d)0\d{2,3}[-\s]\d{3,4}[-\s]?\d{4}(?!\d)|(?<!\d)1[3-9]\d{9}(?!\d)/
+
 /** Splits the meta field at its separators (· | ｜ /): the part with a date becomes the date line. */
 export function typeText(fields: { title: string; subtitle: string; body: string; meta: string }): TypeText {
   const parts = fields.meta
     .split(/\s*[·|｜/]\s*/u)
     .map((part) => part.trim())
     .filter(Boolean)
-  const date = parts.find((part) => DATE.test(part)) ?? ''
+  const date = parts.find((part) => DATE.test(part) && !PHONE.test(part)) ?? ''
   return { title: fields.title.trim(), subtitle: fields.subtitle.trim(), info: parts.filter((part) => part !== date).join('　'), date, body: fields.body.trim() }
 }
 

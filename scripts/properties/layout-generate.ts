@@ -1,5 +1,9 @@
 import { kindsOf, titleLines } from '../../src/layout-editor/denseWords'
 import { ownName } from '../../src/layout-editor/pageStore'
+import { areaAt, clearAreas } from '../../src/layout-editor/clear'
+import { DENSE_FACES } from '../../src/layout-editor/dense'
+import { splitCopy } from '../../src/tools/layout/splitCopy'
+import { typeText } from '../../src/tools/layout/type/text'
 import { patchElement, removeElement } from '../../src/layout-editor/document'
 import { BODY_GAP, GENERATE_FACES, generateFaces, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
 import { generateSeries } from '../../src/layout-editor/series'
@@ -534,6 +538,94 @@ export const properties: Property[] = [
       const slim = kinds([0.5, 0.5, 0, 1], 'City Lights')
       for (const kind of ['edge', 'diagonal', 'curve'] as const) assert(slim.includes(kind), `a slim subject has no ${kind}: ${slim.join(', ')}`)
       reached(seen.size >= 5, `only ${[...seen].join(', ')} came out`)
+    },
+  },
+  {
+    name: 'layout generate: no more than two arrangements are all of one size, and none is where the copy has many facts',
+    fix: 'with a title and six facts, 8 of 14 arrangements were the same stepped rows, their title as small as the phone number',
+    async check() {
+      await Promise.all([loadFaces(GENERATE_FACES, readToolAsset, TITLES.join('')), loadPhrases(readToolAsset)])
+      const facts = ['每日 11:00–19:00', '上海 北岸剧场三号厅', '主办 北岸剧场', '协办 南岸书店', '免费入场，请提前预约', '咨询 021-0000-0000']
+      holds(fc.record({ title: fc.constantFrom('夜航船', '夜读', '一盏灯的重量'), subtitle: fc.constantFrom('NIGHT FERRY', 'Echo'), some: fc.constantFrom(1, 6), canvas: fc.constantFrom('3:4' as const, '4:5' as const) }), 6, ({ title, subtitle, some, canvas }) => {
+        const source: AxisPage = { format: 'axis/2', canvas, elements: [], layout: { title, subtitle, meta: ['2027.03.06 — 04.18', ...facts.slice(0, some)].join(' · ') } }
+        const run = (pick: number) => {
+          const got = generateLayout(source, read(source), [], pick)
+          assert('page' in got, `refused: ${JSON.stringify(got)}`)
+          return got as Extract<typeof got, { page: AxisPage }>
+        }
+        const all = Array.from({ length: run(1).count }, (_, i) => run(i + 1).page)
+        const flat = all.filter(({ elements }) => new Set(elements.flatMap((element) => ('text' in element ? [element.size] : []))).size === 1)
+        assert(all.length > 3 && flat.length <= (some > 1 ? 0 : 2), `${flat.length} of ${all.length} are of one size`)
+      }, { examples: [{ title: '夜航船', subtitle: 'NIGHT FERRY', some: 6, canvas: '3:4' }] })
+    },
+  },
+  {
+    name: 'layout generate: no word stands in an area kept clear, one framed on a picture goes where the picture goes and is not cropped away, and an area without room for the words is what is said',
+    fix: 'no past bug: written with the areas; the first dense posters with one had cropped the framed subject off the page',
+    async check() {
+      await Promise.all([loadFaces([...new Set([...GENERATE_FACES, ...DENSE_FACES])], readToolAsset, TITLES.join('')), loadPhrases(readToolAsset)])
+      const seen = { page: 0, picture: 0, dense: 0 }
+      const scenic = scene(0, 240, 240)
+      const areas = fc.record({ x: fc.double({ min: 0, max: 0.75, noNaN: true }), y: fc.double({ min: 0, max: 0.75, noNaN: true }), w: fc.double({ min: 0.08, max: 0.25, noNaN: true }), h: fc.double({ min: 0.08, max: 0.25, noNaN: true }) })
+      const cases = fc.record({ area: areas, on: fc.constantFrom('page' as const, 'framed' as const, 'ground' as const), dense: fc.boolean(), body: fc.constantFrom('', NOTES[1]), pick: fc.integer({ min: 1, max: 24 }) })
+      const corner = { x: 0.7, y: 0.7, w: 0.2, h: 0.2 }
+      holds(cases, 24, ({ area, on, dense, body, pick }) => {
+        const drawn = on === 'framed' ? picture([0.5, 0.5, 0.5, 0.5]) : scenic
+        const pictures = on === 'page' ? {} : { art: drawn.picture }
+        const at = on === 'page' ? { x: area.x * 1600, y: area.y * 2000, w: area.w * 1600, h: area.h * 2000 } : { ...area, of: 'art' }
+        const source: AxisPage = {
+          format: 'axis/2',
+          canvas: '4:5',
+          elements: on === 'page' ? [] : [{ id: 'art', tool: 'contour', ...(on === 'framed' ? { frame: { columns: [2, 8], rows: [3, 9] } } : {}) }],
+          layout: { title: '夜读', subtitle: 'Lights of the City', meta: '灯具展 · 2026.12.24 · 南岸旧仓库', body, style: dense ? 'dense' : 'plain', clear: [at], ...(on === 'page' ? {} : { picture: 'art' }) },
+        }
+        const got = generateLayout(source, read(source), composePage(read(source), pictures).layers, pick, on === 'page' ? undefined : drawn.pixels)
+        if ('refused' in got) return
+        const page = read(got.page)
+        const { layers } = composePage(page, pictures)
+        const [{ x, y, w, h }] = clearAreas(page, layers)
+        for (const { id, box, kind } of layers) if (kind === 'text') assert(apart(box, { x, y, w, h }, 0), `${id} stands in the area: ${JSON.stringify({ box, area: { x, y, w, h } })}`)
+        if (dense && on === 'ground') {
+          const { frame } = layers.find(({ id }) => id === 'art')!
+          assert(x >= frame.x - 0.06 * w && y >= frame.y - 0.06 * h && x + w <= frame.x + frame.w + 0.06 * w && y + h <= frame.y + frame.h + 0.06 * h, 'the framed part is cropped away')
+          seen.dense += 1
+        }
+        seen[on === 'page' ? 'page' : 'picture'] += 1
+      }, { examples: [{ area: corner, on: 'ground', dense: true, body: NOTES[1], pick: 3 }, { area: corner, on: 'ground', dense: false, body: '', pick: 4 }, { area: corner, on: 'page', dense: false, body: '', pick: 2 }] })
+      reached(seen.page > 0 && seen.picture > 0 && seen.dense > 0, JSON.stringify(seen))
+      const full: AxisPage = { format: 'axis/2', canvas: '4:5', elements: [], layout: { title: '夜读', clear: [{ x: 0, y: 0, w: 1600, h: 1950 }] } }
+      const none = generateLayout(full, read(full), [], 1)
+      assert('refused' in none && none.refused === 'clear', `a page that is all kept clear gives ${JSON.stringify(none)}`)
+      // What is drawn on a turned picture is read back where it was drawn.
+      const turned = read({ format: 'axis/2', canvas: '4:5', elements: [{ id: 'art', tool: 'contour', frame: { x: 200, y: 300, w: 900, h: 1100 } }], overrides: { art: { rotate: 90 } } })
+      const { layers } = composePage(turned, { art: scenic.picture })
+      const rect = { x: 500, y: 700, w: 200, h: 120 }
+      const [back] = clearAreas({ ...turned, layout: { clear: [areaAt(rect, layers)] } }, layers)
+      assert(back?.of === 'art' && (['x', 'y', 'w', 'h'] as const).every((side) => Math.abs(back[side] - rect[side]) < 1), `drawn at ${JSON.stringify(rect)}, kept at ${JSON.stringify(back)}`)
+    },
+  },
+  {
+    name: 'split copy: every word pasted is in one of the fields, whatever the order of its lines, and dates, places, prices and numbers are never the title',
+    fix: 'no past bug: written with "paste all the copy"; 周末 was read as a weekday, which made the second line the title',
+    check() {
+      const facts = ['2027.03.06—04.18', '3月6日 周六 14:00', '南岸旧码头 12 号', '门票 60 元', '预约 021-5555-0148', 'www.example.com']
+      const sentence = '一艘只在夜里开的船，载着十二位艺术家的作品，从南岸出发。'
+      const bare = (text: string) => [...text.replace(/[\s·]/gu, '')].sort().join('')
+      const cases = fc.record({ title: fc.constantFrom('夜航船', '周末市集', 'ChatGPT时代', 'The Weight of a Lamp'), rest: fc.shuffledSubarray([...facts, sentence, '策展 林一'], { minLength: 1 }), gap: fc.constantFrom('\n', '\n\n', '\r\n') })
+      holds(cases, 200, ({ title, rest, gap }) => {
+        const copy = [title, ...rest].join(gap)
+        const split = splitCopy(copy)
+        assert(split.title === title, `the title of ${JSON.stringify(copy)} is ${split.title}`)
+        assert(bare(Object.values(split).join('')) === bare(copy), `words of ${JSON.stringify(copy)} are lost: ${JSON.stringify(split)}`)
+        for (const fact of facts) if (rest.includes(fact)) assert(split.meta.includes(fact), `${fact} is not with the small text: ${JSON.stringify(split)}`)
+        assert(!rest.includes(sentence) || split.body.includes(sentence), `the sentence is not the running text: ${JSON.stringify(split)}`)
+      })
+      const both = splitCopy('末班船 Last Boat Out，5月14日，七号码头')
+      assert(both.title === '末班船' && both.subtitle === 'Last Boat Out' && both.meta === '5月14日 · 七号码头' && !both.body, JSON.stringify(both))
+      const marked = splitCopy('# 慢慢发开\n\n一只可颂要花一整夜\n\n时间：1月17日\n\n要带什么\n一条围裙，和一个可以明天再回的消息。')
+      assert(marked.subtitle === '一只可颂要花一整夜' && marked.meta === '1月17日' && marked.body.startsWith('要带什么\n'), JSON.stringify(marked))
+      assert(typeText({ title: '夜读', subtitle: '', body: '', meta: '预约 021-5555-0148 · 12.24' }).date === '12.24', 'a phone number is set as the date')
+      assert(Object.values(splitCopy(' \n ')).every((part) => part === ''), 'nothing pasted gives words')
     },
   },
 ]

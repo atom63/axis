@@ -1,7 +1,7 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ScrollArea, SegmentedControl, toast } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
 import { ChevronDown, PanelRight, Pin, PinOff, Redo2, Undo2 } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Hint } from '../components/Hint'
 import { LoopExport } from '../components/LoopExport'
 import { ToolExportMenu } from '../components/ToolExportMenu'
@@ -21,6 +21,7 @@ import { ElementBar } from '../layout-editor/ElementBar'
 import { stageOf, versionName } from '../layout-editor/flow'
 import { FloatingPanel } from '../layout-editor/FloatingPanel'
 import { copyElement, pasteElement, setBeside } from '../layout-editor/clipboard'
+import { areaAt } from '../layout-editor/clear'
 import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
 import { frameAt, moveFrame, onGrid, ownFrame, roomFor, shiftBy, type Point } from '../layout-editor/frames'
 import { Inspector } from '../layout-editor/Inspector'
@@ -72,7 +73,7 @@ import { effectPass, pageMoves } from '../page/effects'
 import { pageSeparation } from '../page/plates'
 import { pageDrawer, renderPage, sideOf } from '../page/render'
 import { separatedFrameSvg } from '../separation/browser'
-import type { AxisPage, Frame, ShapeElement } from '../page/types'
+import type { AxisPage, ClearArea, Frame, ShapeElement } from '../page/types'
 import { resolvePage } from '../page/resolve'
 import { allVersions } from '../page/versions'
 import { readSvgShapes } from '../shape/svg'
@@ -85,7 +86,7 @@ import { defaultToolParameters } from '../tools/request'
 import { frameCount, frameTime, videoSize } from '../tools/timeline'
 
 /** What the next drawn frame is for: new text, or the chosen element. */
-type Drawing = { kind: 'text' } | { kind: 'move'; id: string }
+type Drawing = { kind: 'text' } | { kind: 'clear'; add: (area: ClearArea) => void } | { kind: 'move'; id: string }
 
 /** Controls that use these keys themselves: typing, sliders, lists, menus and groups walked with the arrows. The bars at an element and at the foot of the page leave them to the page. */
 const OWNS_KEYS = 'input, textarea, select, [contenteditable="true"], [role="slider"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="toolbar"], [role="group"]:not(.element-bar, .page-bar)'
@@ -214,6 +215,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   }, [name])
   const [selected, setSelected] = useState(initialSelected)
   const [drawing, setDrawing] = useState<Drawing>()
+  /** The panel that lists the areas without words is open, so the page shows them. */
+  const [clearShown, setClearShown] = useState(false)
   const [guides, setGuides] = useState(false)
   const [snapping, setSnapping] = useState(readSnapping)
   /** The shape whose corners are up for pulling. */
@@ -253,6 +256,12 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   // The panels keep to the page as it is while a choice pointed at shows on the canvas.
   const panels = { ...editor, ...editor.held, enter: go }
   const shown = panels.resolved?.elements.find(({ id }) => id === selected)
+
+  /** With the panel gone there is nothing to frame an area for. */
+  const showClear = useCallback((on: boolean) => {
+    setClearShown(on)
+    if (!on) setDrawing((now) => (now?.kind === 'clear' ? undefined : now))
+  }, [])
 
   function select(id: string | undefined) {
     setSelected(id)
@@ -350,6 +359,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     if (!drawing || !resolved) return
     setDrawing(undefined)
     const { grid } = resolved
+    if (drawing.kind === 'clear') {
+      // A click says nothing about a size.
+      if (!clicked) drawing.add(areaAt(frameRect(grid, drawn), editor.layers))
+      return
+    }
     if (drawing.kind === 'move') {
       // A click says nothing about a size: the element keeps its frame.
       if (!clicked) edit((now) => setFrame(now, drawing.id, drawn))
@@ -683,6 +697,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   ]
 
   function statusText() {
+    if (drawing?.kind === 'clear') return t('page.generate.clear.draw')
     if (drawing) return t('page.drawHint', { name: drawing.kind === 'text' ? t('page.text') : t('page.chosen') })
     if (!editor.dragging) return ''
     return t(chosen && moves.some(({ target }) => target.startsWith(`${chosen.id}.`)) ? 'page.keyHint' : snapping ? 'page.moveHint' : 'page.moveHint.free')
@@ -798,7 +813,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       guides={guides || over}
       // A phone has no switch for it.
       snapping={compact || snapping}
-      drawing={!!drawing}
+      drawing={drawing?.kind === 'clear' ? 'free' : !!drawing}
+      clear={clearShown}
       pulling={!!selected && pulled === selected}
       onDraw={onDraw}
       zoomSlot={zoomSlot}
@@ -887,6 +903,14 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       if (chosen && tool) edit((now) => swapGraphic(now, chosen.id, tool, preset, photoInput(id)))
     },
     onPhoto: setPhoto,
+    clearing: {
+      on: drawing?.kind === 'clear',
+      toggle: (add) => {
+        setPlaying(false)
+        setDrawing((now) => (now?.kind === 'clear' ? undefined : { kind: 'clear', add }))
+      },
+      onShown: showClear,
+    },
   }
 
   if (compact)

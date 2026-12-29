@@ -555,7 +555,7 @@ function ToolPart({ tool, library, element, playhead, loop, span, onMotion }: { 
     case 'bleed':
       return <GridPanel editor={editor} part={tool} />
     case 'generate':
-      return <GeneratePanel editor={editor} />
+      return <GeneratePanel editor={editor} clearing={library.clearing} />
     case 'paper':
       return <PaperPanel editor={editor} />
     case 'wear':
