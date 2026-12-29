@@ -10,6 +10,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import type { AxisPage, PageVersion } from '../src/page/types'
 import { allVersions } from '../src/page/versions'
+import { cornersShareCentre } from './concentric'
 import { typeOnRoles } from './typeRoles'
 
 const START: AxisPage = {
@@ -38,6 +39,7 @@ page.on('pageerror', (error) => errors.push(error.message))
 
 const ok = async (what: string) => {
   await typeOnRoles(page, what)
+  await cornersShareCentre(page, what)
   console.log(`ok ${what}`)
 }
 const kept = async () => allVersions(((await page.evaluate(() => JSON.parse(localStorage.getItem('axis-studio:page:pflow')!))) as { page: AxisPage }).page)

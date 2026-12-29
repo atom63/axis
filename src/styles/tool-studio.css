@@ -45,6 +45,10 @@
   object-fit: cover;
 }
 
+.preset-card__waiting {
+  border-radius: 0;
+}
+
 .preset-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -81,7 +85,8 @@
   position: absolute;
   inset-block-end: --spacing(1);
   inset-inline-start: --spacing(1);
-  border-radius: --theme(--radius-xs);
+  /* A step inside the picture's corner. */
+  border-radius: --theme(--radius-2xs);
   padding-inline: var(--a63-spacing-tight);
   background: var(--a63-surface-panel);
   color: var(--a63-text-primary);

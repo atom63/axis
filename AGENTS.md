@@ -53,6 +53,9 @@ engine; this file is the short version for coding agents.
   so the ink lands within 2px of its step. Every padding, margin and gap reads its step from the public
   `--a63-spacing-*` tokens (`gap-item`, `p-inset` in markup). `npm run verify:craft` fails one that does not
   (`own-spacing`); a measure that must stand says why in a `/* spacing: … */` comment in its block.
+- **Corners that lie one in the other share a centre**: the inner radius is the outer one less the gap
+  (`calc(--theme(--radius-md) + var(--a63-spacing-tight))` round `rounded-md` buttons). The browser checks measure it on every
+  screen they open (`scripts/concentric.ts`).
 - **What scrolls is a DS `ScrollArea`**, whose scrollbar shows on hover and lies over the content, so nothing changes width
   when it comes. Where the box is as tall as its content up to a limit (a popover, a list), use `FitScroll`
   (`src/components/FitScroll.tsx`). `npm run verify:craft` fails `overflow: auto` in a stylesheet (`own-scroll`).

@@ -214,6 +214,11 @@
   @apply text-subhead-medium;
 }
 
+/* In a tile the frame has the corners. */
+.flow-panel .page-thumb {
+  border-radius: 0;
+}
+
 .flow-panel__words {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

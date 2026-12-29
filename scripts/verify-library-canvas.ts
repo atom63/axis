@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { chromium, devices, type Page } from 'playwright'
 import { createServer } from 'vite'
+import { cornersShareCentre } from './concentric'
 import { typeOnRoles } from './typeRoles'
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' })
@@ -77,6 +78,7 @@ try {
   const poster = () => page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('poster'))
   let now = await settled(page, 'wall')
   await typeOnRoles(page, 'canvas')
+  await cornersShareCentre(page, 'canvas')
   console.log('ok the wall fills with posters')
 
   for (const [what, act] of [
