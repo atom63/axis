@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ACRYLIC_KINDS, type AcrylicKind } from '../acrylic/acrylic'
 import { drawThrough } from '../effects/browser'
 import { drawSvg } from '../engine/drawSvg'
-import { FINISHES, type FinishKind } from '../finish/finish'
+import { FINISHES, PATTERNS, TINTS, type Finish, type FinishKind } from '../finish/finish'
 import { effectPass } from '../page/effects'
 import { pageDrawer } from '../page/render'
 import { resolvePage } from '../page/resolve'
@@ -14,9 +14,10 @@ const SQUARE = 'M0 0H100V100H0Z'
 const DISC = 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z'
 
 /** A disc with the finish: on a printed ground, or on what the finish needs to show. */
-function swatch(kind: FinishKind): AxisPage {
+function swatch(finish: Finish): AxisPage {
+  const { kind } = finish
   const shape = (id: string, d: string, fill: ShapeColor, inset: number): ShapeElement => ({ id, shape: [{ d, fill }], fit: 'stretch', frame: { x: inset, y: inset, w: 1600 - inset * 2, h: 1600 - inset * 2 } })
-  const disc = { ...shape('disc', DISC, kind === 'uv' ? 'ink' : 'background', 260), finish: { kind } }
+  const disc = { ...shape('disc', DISC, kind === 'uv' ? 'ink' : 'background', 260), finish }
   const bare = kind === 'emboss' || kind === 'white'
   return {
     format: 'axis/2',
@@ -83,5 +84,8 @@ function swatchesOf<K extends string>(kinds: readonly K[], swatch: (kind: K) => 
   }
 }
 
-export const useFinishSwatches = swatchesOf(Object.keys(FINISHES) as FinishKind[], swatch)
+export const useFinishSwatches = swatchesOf(Object.keys(FINISHES) as FinishKind[], (kind) => swatch({ kind }))
+/** What a finish's own choices look like, on the finish that shows them best. */
+export const usePatternSwatches = swatchesOf(PATTERNS, (pattern) => swatch({ kind: 'holo', pattern }))
+export const useTintSwatches = swatchesOf(TINTS, (tint) => swatch({ kind: 'foil', tint }))
 export const useAcrylicSwatches = swatchesOf(ACRYLIC_KINDS, acrylicSwatch)

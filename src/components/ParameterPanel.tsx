@@ -2,6 +2,9 @@ import { Button } from '@atom63/ui-react'
 import { RotateCcw } from 'lucide-react'
 import type { ParameterDefinition, ParameterValue } from '../engine/parameterSchema'
 import { useI18n } from '../i18n/context'
+import { optionStill } from '../render/stills'
+import { PALETTE_PARAMETER } from '../tools/request'
+import type { ToolDefinition } from '../tools/types'
 import { formatRange } from '../lib/formatRange'
 import { controlId } from '../lib/controlId'
 import { SelectField, SliderField, SwitchField } from './fields'
@@ -9,6 +12,7 @@ import type { KeyState } from '../tools/timeline'
 import { KeyButton } from './KeyButton'
 
 export interface ParameterPanelProps {
+  tool: ToolDefinition
   parameters: ParameterDefinition[]
   values: Record<string, ParameterValue>
   resolvedValues: Record<string, number | string | boolean>
@@ -20,7 +24,7 @@ export interface ParameterPanelProps {
   keyframes?: { state: (id: string) => KeyState; onKey: (id: string) => void }
 }
 
-export function ParameterPanel({ parameters, values, resolvedValues, onChange, onReset, homes, keyframes }: ParameterPanelProps) {
+export function ParameterPanel({ tool, parameters, values, resolvedValues, onChange, onReset, homes, keyframes }: ParameterPanelProps) {
   const { t } = useI18n()
   const hasValues = Object.keys(values).length > 0
 
@@ -38,6 +42,7 @@ export function ParameterPanel({ parameters, values, resolvedValues, onChange, o
         {parameters.map((parameter) => (
           <ParameterControl
             key={parameter.id}
+            tool={tool}
             parameter={parameter}
             value={values[parameter.id] ?? resolvedValues[parameter.id] ?? parameter.defaultValue}
             home={homes?.[parameter.id]}
@@ -51,16 +56,19 @@ export function ParameterPanel({ parameters, values, resolvedValues, onChange, o
 }
 
 interface ParameterControlProps {
+  tool: ToolDefinition
   parameter: ParameterDefinition
   value: number | string | boolean
   /** What the preset has, where a double click puts a number back; without one, the tool's own default. */
   home?: ParameterValue
   onChange: (id: string, value: number | string | boolean) => void
+  /** Shows an option on the page while it is pointed at; `undefined` ends it. */
+  onPreview?: (id: string, value?: string) => void
   keyframes?: ParameterPanelProps['keyframes']
 }
 
 /** One parameter as its DS control: a slider, a select or a switch, with its keyframe button. */
-export function ParameterControl({ parameter, value, home, onChange, keyframes }: ParameterControlProps) {
+export function ParameterControl({ tool, parameter, value, home, onChange, onPreview, keyframes }: ParameterControlProps) {
   const id = controlId(parameter.id)
   const action = keyframes ? <KeyButton label={parameter.label} state={keyframes.state(parameter.id)} onClick={() => keyframes.onKey(parameter.id)} /> : undefined
   if (parameter.kind === 'range') {
@@ -82,6 +90,10 @@ export function ParameterControl({ parameter, value, home, onChange, keyframes }
     )
   }
   if (parameter.kind === 'select') {
+    const swatch = (option: string) => {
+      const roles = parameter.id === PALETTE_PARAMETER ? tool.palettes.find((palette) => palette.id === option)?.roles : undefined
+      return roles && [roles.background, roles.ink, roles.accent]
+    }
     return (
       <SelectField
         id={id}
@@ -89,7 +101,8 @@ export function ParameterControl({ parameter, value, home, onChange, keyframes }
         value={String(value)}
         action={action}
         description={parameter.hint}
-        options={parameter.options.map((option) => ({ value: option, label: parameter.optionLabels?.[option] ?? option }))}
+        options={parameter.options.map((option) => ({ value: option, label: parameter.optionLabels?.[option] ?? option, swatch: swatch(option), picture: optionStill(tool.id, parameter.id, option) }))}
+        onPreview={onPreview && ((next) => onPreview(parameter.id, next))}
         onChange={(next) => onChange(parameter.id, next)}
       />
     )

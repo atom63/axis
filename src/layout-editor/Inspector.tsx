@@ -200,7 +200,7 @@ function GraphicPanel({ editor, element, uploads, playhead, keys }: Omit<LookPan
   const paper = PAPER_TOOLS.some((id) => id === tool.id)
   const set = parameters.find((parameter) => parameter.kind === 'select' && parameter.id === tool.set) as SelectParameterDefinition | undefined
   const control = (parameter: ParameterDefinition) => (
-    <ParameterControl key={parameter.id} parameter={parameter} value={graphic.valueOf(parameter.id) ?? parameter.defaultValue} home={graphic.home(parameter.id)} onChange={setParameter} keyframes={keys && keyframes.has(parameter.id) ? keyframes : undefined} />
+    <ParameterControl key={parameter.id} tool={tool} parameter={parameter} value={graphic.valueOf(parameter.id) ?? parameter.defaultValue} home={graphic.home(parameter.id)} onChange={setParameter} onPreview={graphic.previewParameter} keyframes={keys && keyframes.has(parameter.id) ? keyframes : undefined} />
   )
   return (
     <Section title={t('params.eyebrow')} action={<Reset label={t('presets.reset')} shown={graphic.changed} onClick={graphic.reset} />}>

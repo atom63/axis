@@ -54,7 +54,7 @@ export function RatioField({ editor: { page, resolved, edit } }: { editor: Pick<
       id="layout-canvas"
       label={t('page.ratio')}
       value={resolved.canvas}
-      options={RATIO_IDS.map((ratio) => ({ value: ratio, label: t('editor.ratioOption', { ratio, ...RATIO_SIZES[ratio] }) }))}
+      options={RATIO_IDS.map((ratio) => ({ value: ratio, label: t('editor.ratioOption', { ratio, ...RATIO_SIZES[ratio] }), proportion: RATIO_SIZES[ratio].width / RATIO_SIZES[ratio].height }))}
       // The rows follow the new page unless they were set by hand.
       onChange={(value) => edit(regrid(value as RatioId, page.grid))}
     />

@@ -917,6 +917,37 @@ try {
     }
   })
 
+  await part('a list of looks opens as pictures', 12, async () => {
+    await page.goto(`${url}#/layout?tool=drawing`)
+    const drawing = page.locator('.layout-canvas__svg [data-element="drawing"] image')
+    await drawing.waitFor()
+    /** What the page shows of it: a picture drawn again has another address. */
+    const shows = () => drawing.evaluate(async (node) => (await fetch(node.getAttribute('href')!)).text())
+    const until = async (what: string, met: (shown: string) => boolean) => {
+      for (const end = Date.now() + 20_000; Date.now() < end; await page.waitForTimeout(100)) if (met(await shows().catch(() => ''))) return
+      assert.fail(what)
+    }
+    const chooser = page.locator('#param-drawing-kind')
+    const parameters = async () => (await kept()).elements.map((element) => ('parameters' in element ? element.parameters : undefined))
+    const [first, before] = [await shows(), await parameters()]
+    await chooser.click()
+    const looks = page.locator('.chooser__option')
+    const crow = page.locator('.chooser__option[data-value="crow"]')
+    await crow.waitFor()
+    assert.equal(await looks.locator('img').count(), await looks.count(), 'an option without a picture')
+    await crow.hover()
+    await page.waitForFunction(() => (document.querySelector('.chooser__option[data-value="crow"] img') as HTMLImageElement).naturalWidth > 0)
+    await until('an option pointed at is not shown on the page', (shown) => !!shown && shown !== first)
+    assert.deepEqual(await parameters(), before, 'pointing at a picture keeps it')
+    await page.keyboard.press('Escape')
+    await until('the page does not go back when the list closes', (shown) => shown === first)
+    await chooser.click()
+    await crow.click()
+    await until('an option pressed is not shown on the page', (shown) => !!shown && shown !== first)
+    assert.ok((await parameters()).some((own) => own?.['drawing.kind'] === 'crow'), 'a press keeps the picture')
+    await ok('every option of a list of looks has its picture, shows on the page while pointed at, and stays when pressed')
+  })
+
   await part('a picture moves inside, and a page prints in inks', 40, async () => {
     // A picture's own numbers: one press sets it moving, a hand on a number keys it, and the loop is filmed.
     {
@@ -1321,12 +1352,12 @@ try {
     assert.ok(unfolds, 'the page does not open while it plays')
     // The film holds the fold moving: its first frame is the closed page, the one half way through the open sheet.
     if (await page.evaluate(() => 'VideoEncoder' in window)) {
-      // Two seconds of film: every frame folds the sheet, which takes a machine without a graphics card up to a second.
+      // Two seconds of film: every frame folds the sheet, which takes a machine without a graphics card one to two seconds.
       await page.locator('#page-timeline-seconds').click()
       await page.getByRole('option', { name: '2.00s', exact: true }).click()
       assert.equal((await kept()).timeline?.seconds, 2)
       await page.locator('.tool-export__trigger').click()
-      const film = page.waitForEvent('download', { timeout: 120_000 })
+      const film = page.waitForEvent('download', { timeout: 240_000 })
       await page.locator('.loop-export').getByRole('button').click()
       const bytes = readFileSync(await (await film).path())
       if (process.env.SHOTS) writeFileSync(join(process.env.SHOTS, 'fold.mp4'), bytes)

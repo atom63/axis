@@ -279,7 +279,7 @@ export async function find(d: Director, words: string) {
 /** Takes an option of a select. */
 async function choose(d: Director, field: string, option: RegExp) {
   await tap(d, d.page.locator(field))
-  await tap(d, d.page.getByRole('option', { name: option }))
+  await tap(d, d.page.locator("[role='option']:visible, .chooser__option").filter({ hasText: option }).first())
   await drawn(d)
 }
 /** Lets go of what is chosen: a press beside the page. */
@@ -588,9 +588,7 @@ export const posterScenes: Scene[] = [
       await drawn(d)
       await tap(d, d.page.locator('#tool-input-words'))
       await write(d, 'SIDE A')
-      await tap(d, d.page.locator('#param-sticker-color'))
-      await tap(d, d.page.getByRole('option', { name: /^(Dark|Ink)/ }))
-      await drawn(d)
+      await choose(d, '#param-sticker-color', /^(Dark|Ink)/)
       await carry(d, [[800, 1000], [1290, 1110]], 1000)
       await rest(d)
       await d.hold(900)

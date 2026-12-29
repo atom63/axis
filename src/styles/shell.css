@@ -160,6 +160,26 @@
   background: var(--swatch);
 }
 
+.studio-proportion {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: --spacing(4);
+  block-size: --spacing(4);
+}
+
+.studio-proportion > span {
+  block-size: 100%;
+  aspect-ratio: var(--proportion);
+  border: 1px solid currentcolor;
+}
+
+.studio-proportion > span[data-wide] {
+  inline-size: 100%;
+  block-size: auto;
+}
+
 .studio-switch {
   align-items: center;
   justify-content: space-between;

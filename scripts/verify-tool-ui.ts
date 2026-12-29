@@ -874,6 +874,14 @@ try {
     await page.locator('.stage__separation').waitFor({ state: 'visible', timeout: 15_000 })
     await page.waitForFunction(() => (document.querySelector('.stage__separation') as HTMLImageElement | null)?.naturalWidth === 1600, undefined, { timeout: 5000 })
     if ((await page.getByRole('switch', { name: 'Halftone' }).getAttribute('aria-checked')) === 'true') throw new Error('separation: halftone should be off for line work')
+    await page.locator('#separation-paper').click()
+    // A closed list can keep its options on the page, without text.
+    const white = page.locator('[role="option"]').filter({ hasText: 'White' })
+    await white.waitFor()
+    const names = (await page.locator('[role="option"]').allInnerTexts()).map((name) => name.trim()).filter(Boolean)
+    if (names.join() !== 'Palette ground,Natural,White') throw new Error(`separation: the papers are ${names.join(', ')}`)
+    await page.keyboard.press('Escape')
+    await white.waitFor({ state: 'hidden' })
     // A burst of setting changes does not queue up behind the stage: the picture still answers at once.
     const grain = page.getByRole('slider', { name: 'Grain' })
     await grain.focus()

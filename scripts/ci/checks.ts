@@ -61,7 +61,7 @@ export const CHECKS: Check[] = [
   // Its shaders are drawn on every core there is.
   { scripts: ['verify:page'], shards: 5, core: { shards: 5, seconds: 80 }, reads: ['public'], slots: 2, seconds: 110 },
   { scripts: ['verify:library'], reads: ['public', 'src/library'], seconds: 2 },
-  { scripts: ['verify:previews'], reads: ['public'], seconds: 37 },
+  { scripts: ['verify:previews'], shards: 2, reads: ['public'], seconds: 95 },
   { scripts: ['verify:glyph-stores'], reads: ['public'], seconds: 40 },
   { scripts: ['verify:tool-definitions'], reads: ['public'], seconds: 5 },
   { scripts: ['verify:invariants'], reads: ['public', 'src'], seconds: 17 },

@@ -559,6 +559,28 @@
   @apply text-footnote-medium;
 }
 
+.chooser__picture {
+  display: block;
+  inline-size: 100%;
+  min-block-size: --spacing(11);
+  border-radius: --theme(--radius-sm);
+}
+
+/* A name under its picture is read whole, on a second line if it has to. */
+.chooser__caption {
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+
+.chooser__thumb {
+  flex: none;
+  inline-size: --spacing(5);
+  block-size: --spacing(5);
+  border-radius: --theme(--radius-xs);
+  object-fit: cover;
+}
+
 .chooser__tile > .library-palette__ground {
   block-size: --spacing(11);
   border-radius: --theme(--radius-sm);
