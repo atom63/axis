@@ -13,6 +13,9 @@ import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../../src/page/types'
 import { tools } from '../../src/tools'
 import { loadFaces } from '../../src/tools/layout/face'
+import { BEHIND_CHARS, HIDDEN_MAX, OCCLUSION } from '../../src/tools/layout/type/cut'
+import { abs } from '../../src/tools/layout/type/common'
+import { charInk, maskOf } from '../../src/tools/layout/type/setter'
 import { HIDDEN_MOST, readsBehind } from '../../src/tools/layout/type/woven'
 import { AROUND } from '../../src/tools/layout/type/picture'
 import { loadPhrases } from '../../src/tools/layout/phrases'
@@ -119,6 +122,34 @@ const read = (page: AxisPage): ResolvedPage => {
 }
 const apart = (a: Layer['box'], b: Layer['box'], gap: number) => a.x >= b.x + b.w + gap || b.x >= a.x + a.w + gap || a.y >= b.y + b.h + gap || b.y >= a.y + a.h + gap
 
+/** The share of a title's ink that a box over it hides, and that of the character it hides most of. A title's frame is the box of its ink. */
+function hiddenBy(cover: Layer['box'], titles: ResolvedPage['elements']): { all: number; most: number } {
+  const cell = 8
+  let [ink, hidden, most] = [0, 0, 0]
+  for (const element of titles) {
+    assert(element.kind === 'text' && element.frame && 'x' in element.frame && !element.text.text.includes('\n'), 'a title behind the picture is not one line in a frame')
+    const run = { role: 'title' as const, text: element.text.text, face: element.text.face, size: element.text.size, x: 0, y: 0 }
+    const { l, t, r, b } = abs(run)
+    const { cols, data } = maskOf([{ ...run, x: -l, y: -t }], r - l, b - t, cell)
+    const chars = [...run.text].map((_, k) => charInk(run, k))
+    const counts = chars.map(() => [0, 0])
+    for (const [i, on] of data.entries()) {
+      if (!on) continue
+      const [x, y] = [((i % cols) + 0.5) * cell, (Math.floor(i / cols) + 0.5) * cell]
+      const count = counts[Math.max(0, chars.findIndex((char) => x + l < char.r))]
+      count[0] += 1
+      const [px, py] = [element.frame.x + x, element.frame.y + y]
+      if (px > cover.x && px < cover.x + cover.w && py > cover.y && py < cover.y + cover.h) count[1] += 1
+    }
+    for (const [n, hit] of counts) {
+      ink += n
+      hidden += hit
+      most = Math.max(most, hit / Math.max(1, n))
+    }
+  }
+  return { all: hidden / Math.max(1, ink), most }
+}
+
 export const properties: Property[] = [
   {
     name: 'dense words: rows are bars only when they count one thing, and a short Chinese title never leaves one character to a line',
@@ -167,7 +198,7 @@ export const properties: Property[] = [
         const run = (from: AxisPage, at: number) => generateLayout(from, read(from), composePage(read(from), pictures).layers, at, with_ ? drawn.pixels : undefined)
         const got = run(source, pick)
         if ('refused' in got) {
-          assert(got.refused === (from === 'chart' ? 'room' : 'dense'), `refused: ${got.refused}`)
+          assert(got.refused === 'room', `refused: ${got.refused}`)
           return
         }
         made += 1
@@ -220,11 +251,11 @@ export const properties: Property[] = [
     },
   },
   {
-    name: 'layout generate: over a picture that covers the page the words read where they stand, or the picture is framed and they stand clear of it',
+    name: 'layout generate: over a picture that covers the page the words read where they stand, or the picture is framed and they stand clear of it, but for a short title it hides a small part of',
     fix: 'a page made from a tool has its picture over the whole page, and the words were laid across the middle of it whatever was there',
     async check() {
       await Promise.all([loadFaces(GENERATE_FACES, readToolAsset, TITLES.join('')), loadPhrases(readToolAsset)])
-      const seen = { over: 0, beside: 0 }
+      const seen = { over: 0, beside: 0, behind: 0 }
       const covered = fc.record({
         title: fc.constantFrom(...TITLES),
         body: fc.constantFrom('', BODY.slice(0, 40)),
@@ -261,13 +292,24 @@ export const properties: Property[] = [
         // Columns of light and dark leave no line of type a ground to read on.
         assert(framed || !columns, 'words stand on light and dark at once')
         assert(!framed || columns > 0 || down < 1, 'words that read over the picture were taken off it')
+        // 字在图后: the one arrangement where type and picture meet, a short title under the picture that still reads.
+        const under = framed ? words.filter(({ id, box }) => page.layout!.made![id] === 'title' && !apart(box, art.box, 0)) : []
+        if (under.length) {
+          seen.behind += 1
+          const titles = page.elements.filter(({ id }) => page.layout!.made![id] === 'title')
+          assert(under.every((layer) => layers.indexOf(layer) < layers.indexOf(art)), 'the title stands on the picture')
+          assert([...title.replace(/\s/g, '')].length <= BEHIND_CHARS, `${title} is too long to stand behind the picture`)
+          const { all, most } = hiddenBy(art.box, titles)
+          assert(all >= OCCLUSION[0] - 0.04 && all <= OCCLUSION[1] + 0.04 && most <= HIDDEN_MAX + 0.04, `the picture hides ${all.toFixed(2)} of the title and ${most.toFixed(2)} of a character`)
+        }
         for (const { id, box } of words) {
+          if (under.some((layer) => layer.id === id)) continue
           if (framed) assert(apart(box, art.box, 0), `${id} stands on the picture`)
           // The picture covers the page from its middle: this is where its light part ends, with room for a descender.
           else assert(down === 1 || box.y + box.h <= art.box.y + art.box.h * down + 40, `${id} stands on the dark half`)
         }
-      }, { examples: [plain, { ...plain, columns: 12 }, { ...plain, down: 0.5 }, { ...plain, columns: 12, locked: true }] })
-      assert(seen.over > 0 && seen.beside > 0, `not every kind was met: ${JSON.stringify(seen)}`)
+      }, { examples: [plain, { ...plain, columns: 12 }, { ...plain, down: 0.5 }, { ...plain, columns: 12, locked: true }, { ...plain, title: '夜读', body: '', columns: 12, light: 215, pick: 3 }] })
+      assert(seen.over > 0 && seen.beside > 0 && seen.behind > 0, `not every kind was met: ${JSON.stringify(seen)}`)
     },
   },
   {

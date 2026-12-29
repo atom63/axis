@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run as runAxis } from '../cli/main'
-import { chromium } from 'playwright'
+import { chromium, type Locator } from 'playwright'
 import { createServer } from 'vite'
 import { selectOption } from './selectOption'
 import { cornersShareCentre } from './concentric'
@@ -47,6 +47,17 @@ page.on('request', (request) => {
 
 const downloads: string[] = []
 page.on('download', (download) => downloads.push(download.suggestedFilename()))
+
+/** Whether the browser can draw the picture shown. A picture that takes its place meanwhile ends the decoding of the one before, which says nothing about either, so the new one is asked. */
+function decodes(shown: Locator): Promise<boolean> {
+  return shown.evaluate(async (img: HTMLImageElement) => {
+    for (;;) {
+      const { src } = img
+      const drawn = await img.decode().then(() => img.naturalWidth > 0, () => false)
+      if (drawn || img.src === src) return drawn
+    }
+  })
+}
 
 /** Export lives in a popover in the stage header; open it before using its controls. */
 async function openExport() {
@@ -249,7 +260,7 @@ try {
         const img = document.querySelector<HTMLImageElement>('.poster-frame img')
         return Boolean(img?.complete)
       })
-      const decoded = await page.locator('.poster-frame img').evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth > 0, () => false))
+      const decoded = await decodes(page.locator('.poster-frame img'))
       if (!decoded) throw new Error(`preset ${index} rendered an SVG the browser could not decode`)
     }
 
@@ -449,7 +460,7 @@ try {
     for (let step = 0; step < 30; step += 1) await tolerance.press('ArrowRight')
     await pictureChanges(toleranceBefore)
 
-    const imageDecoded = await page.locator('.poster-frame img').evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth > 0, () => false))
+    const imageDecoded = await decodes(page.locator('.poster-frame img'))
     if (!imageDecoded) throw new Error('image-stretch rendered an SVG the browser could not decode')
 
     const stretchDownloads: string[] = []
@@ -601,7 +612,7 @@ try {
       for (let index = 0; index < count; index += 1) {
         await page.locator('.preset-card').nth(index).click()
         await page.waitForFunction(() => Boolean(document.querySelector<HTMLImageElement>('.poster-frame img')?.complete))
-        const decoded = await page.locator('.poster-frame img').evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth > 0, () => false))
+        const decoded = await decodes(page.locator('.poster-frame img'))
         if (!decoded) throw new Error(`${toolId} preset ${index} rendered an SVG the browser could not decode`)
       }
       // The caption check runs on the first preset, which shows its caption tag (the last one may be a
@@ -634,7 +645,7 @@ try {
     for (let index = 0; index < signPresets; index += 1) {
       await page.locator('.preset-card').nth(index).click()
       await page.waitForFunction(() => Boolean(document.querySelector<HTMLImageElement>('.poster-frame img')?.complete))
-      const decoded = await page.locator('.poster-frame img').evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth > 0, () => false))
+      const decoded = await decodes(page.locator('.poster-frame img'))
       if (!decoded) throw new Error(`sign-wall preset ${index} rendered an SVG the browser could not decode`)
     }
     const beforeWords = await page.locator('.poster-frame img').getAttribute('src')
