@@ -7,6 +7,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
   Separator,
+  Spinner,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -31,13 +32,14 @@ interface ToolExportMenuProps {
   mark: boolean
   onMarkChange: (mark: boolean) => void
   onExport: () => void
-  exporting: boolean
+  /** Which export is under way. */
+  exporting?: 'still' | 'versions'
   disabled: boolean
   /** For a page with more than one version: all of them at once. */
   versions?: { count: number; onExport: () => void }
   /** The loop video section (`LoopExport`). */
   loop?: ReactNode
-  /** Loop render progress, shown on the trigger so it stays visible with the popover closed. */
+  /** Progress of a loop or of all the versions, shown on the trigger so it stays visible with the popover closed. */
   loopProgress?: { done: number; total: number }
   /** The phone's top bar: an icon-only trigger that opens a bottom sheet instead of a popover. */
   iconOnly?: boolean
@@ -52,7 +54,8 @@ interface ToolExportMenuProps {
  */
 export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChange, onExport, exporting, disabled, versions, loop, loopProgress, iconOnly, toFolder }: ToolExportMenuProps) {
   const { t } = useI18n()
-  const label = loopProgress ? t('export.progress', { percent: Math.round((loopProgress.done / Math.max(1, loopProgress.total)) * 100) }) : t('export.trigger')
+  const label = loopProgress ? t('export.progress', { percent: Math.round((loopProgress.done / Math.max(1, loopProgress.total)) * 100) }) : t(exporting ? 'common.exporting' : 'export.trigger')
+  const sign = exporting || loopProgress ? <Spinner aria-hidden /> : <Download aria-hidden />
   const body = (
     <>
       <SelectField
@@ -64,13 +67,13 @@ export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChang
         description={scale === 4 ? t('export.printHint') : undefined}
       />
       <SwitchField id="tool-export-mark" label={t('export.mark')} checked={mark} onChange={onMarkChange} />
-      <Button variant="secondary" onClick={onExport} disabled={disabled || exporting}><Download size={15} aria-hidden />
-        {exporting ? t('common.exporting') : toFolder ? t('workspace.exportStill') : t('export.still', { scale })}
+      <Button variant="secondary" onClick={onExport} loading={exporting === 'still'} disabled={disabled || exporting === 'versions'}><Download size={15} aria-hidden />
+        {toFolder ? t('workspace.exportStill') : t('export.still', { scale })}
       </Button>
       {versions ? (
-        <Button variant="secondary" onClick={versions.onExport} disabled={disabled || exporting}>
+        <Button variant="secondary" onClick={versions.onExport} loading={exporting === 'versions'} disabled={disabled || exporting === 'still'}>
           <Images aria-hidden />
-          {exporting ? t('common.exporting') : t('export.versions', { count: versions.count })}
+          {t('export.versions', { count: versions.count })}
         </Button>
       ) : null}
       {loop ? (
@@ -85,7 +88,7 @@ export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChang
     return (
       <Sheet>
         <SheetTrigger render={<Button variant="ghost" tone="muted" size="icon" aria-label={label} className="tool-export__trigger" />}>
-          <Download aria-hidden />
+          {sign}
         </SheetTrigger>
         <SheetContent side="bottom" className="tool-export-sheet" closeProps={{ 'aria-label': t('export.close') }}>
           <SheetHeader>
@@ -99,7 +102,7 @@ export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChang
   return (
     <Popover>
       <PopoverTrigger render={<Button variant="primary" size="sm" className="tool-export__trigger" />}>
-        <Download aria-hidden />
+        {sign}
         {label}
       </PopoverTrigger>
       <PopoverContent align="end" className="tool-export">

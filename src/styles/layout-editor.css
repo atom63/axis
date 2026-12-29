@@ -409,6 +409,11 @@
   translate: var(--at-x) var(--at-y);
 }
 
+/* The engine is about to hold the page up: the words are there at once. */
+.canvas-wait[data-arranging] .studio-opening {
+  animation: none;
+}
+
 /* On the picture itself it needs a ground of its own. */
 .canvas-wait__label[data-over] {
   padding: var(--a63-spacing-tight) var(--a63-spacing-item);

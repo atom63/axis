@@ -1,0 +1,71 @@
+{
+  "id": "texture",
+  "name": "Texture",
+  "zh": "质感",
+  "made": "2026-12-28",
+  "posters": [
+    {
+      "id": "enhance",
+      "zh": "再放大",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "its-a-trap",
+      "zh": "别摸肚子",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "lost-spots",
+      "zh": "寻斑启事",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "still-pouring",
+      "zh": "还没倒完",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "not-shaking",
+      "zh": "我没抖",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "still-rendering",
+      "zh": "人到了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "not-one-feather",
+      "zh": "一毛不拔",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "one-more-scarf",
+      "zh": "再围一条",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "i-only-repeat",
+      "zh": "不是我说的",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

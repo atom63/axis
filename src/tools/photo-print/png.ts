@@ -1,5 +1,6 @@
 import { zlibSync } from 'fflate'
 import { bytesToBase64 } from '../image/raster'
+import { packPixels } from './pack'
 
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
   let c = n
@@ -32,19 +33,12 @@ function pngHref(chunks: Uint8Array[]): string {
 
 /** RGBA pixels as a PNG data URL. */
 export function rgbaHref({ width, height, data }: { width: number; height: number; data: Uint8Array }): string {
-  const row = width * 4 + 1
-  const pixels = new Uint8Array(row * height)
-  // Each row from the one above it: soft pictures pack to about half of what they take plain.
-  for (let y = 0; y < height; y += 1) {
-    pixels[y * row] = 2
-    for (let x = 0; x < width * 4; x += 1) pixels[y * row + 1 + x] = data[y * width * 4 + x] - (y ? data[(y - 1) * width * 4 + x] : 0)
-  }
   const head = new Uint8Array(13)
   const view = new DataView(head.buffer)
   view.setUint32(0, width)
   view.setUint32(4, height)
   head.set([8, 6, 0, 0, 0], 8)
-  return pngHref([chunk('IHDR', head), chunk('IDAT', zlibSync(pixels, { level: 6 }))])
+  return pngHref([chunk('IHDR', head), chunk('IDAT', packPixels(data, width, height))])
 }
 
 /**

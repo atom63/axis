@@ -32,6 +32,8 @@ export interface Picture {
   /** Its darkest and its lightest light. */
   ends: [number, number]
   onDark: boolean
+  /** Fields made from it that the next drawing may ask for again, by name: see `kept` in `kinds.ts`. */
+  made: Map<string, { by: unknown; value: unknown }>
 }
 
 const clamp = (value: number, low = 0, high = 1) => (value < low ? low : value > high ? high : value)
@@ -117,13 +119,20 @@ function inflated(there: Float32Array, w: number, h: number) {
   return blur(out, w, h, step)
 }
 
+/** The picture read last: another texture, weight, size or colour, and the next frame of a loop, are drawn from the same one. Nothing writes into it. */
+let last: { from: unknown[]; picture: Picture } | undefined
+
 export function readPicture(request: ToolRunRequest, source: string, w: number, h: number, detail: number, onDark: boolean): Picture | undefined {
   const { canvas, inputs } = request
   const unit = canvas.width / w
-  let got: { rgb: Float32Array; there: Float32Array }
+  let read: () => { rgb: Float32Array; there: Float32Array }
   let alone = false
-  if (source in SHAPES) got = gradientPixels(request, source as Shape, w, h)
-  else {
+  /** All it is made from. A photo and its cut-out are the same object for as long as they are the same picture. */
+  let from: unknown[]
+  if (source in SHAPES) {
+    read = () => gradientPixels(request, source as Shape, w, h)
+    from = [source, JSON.stringify([request.palette, request.seed, request.seedBlend])]
+  } else {
     const photo = croppedToolImage(inputs.subject, inputs[cropKey('subject')])
     if (!photo) return undefined
     const scene = SAMPLE_IMAGES.find(({ key }) => key === inputs.subject)?.scene
@@ -131,9 +140,11 @@ export function readPicture(request: ToolRunRequest, source: string, w: number, 
     const subject = found && found.mask.source !== 'full' ? found : undefined
     const whole = Math.max(canvas.width / photo.width, canvas.height / photo.height)
     const place = subject ? placeSubject(subject, canvas.content, 0) : { s: whole, x: (canvas.width - photo.width * whole) / 2, y: (canvas.height - photo.height * whole) / 2 }
-    got = sample(subject?.pixels ?? photo.pixels, w, h, { x: place.x / unit, y: place.y / unit, s: place.s / unit })
-    if (subject) {
-      alone = true
+    alone = !!subject
+    from = [subject ?? photo, unit, place.x, place.y, place.s]
+    read = () => {
+      const got = sample(subject?.pixels ?? photo.pixels, w, h, { x: place.x / unit, y: place.y / unit, s: place.s / unit })
+      if (!subject) return got
       const { mask, scale } = subject
       for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
         // Between the mask's pixels it is read smoothly, and the edge is drawn sharp again.
@@ -145,9 +156,12 @@ export function readPicture(request: ToolRunRequest, source: string, w: number, 
         const a = (mask.alpha[at] * (1 - u) + mask.alpha[at + 1] * u) * (1 - v) + (mask.alpha[at + mask.width] * (1 - u) + mask.alpha[at + mask.width + 1] * u) * v
         got.there[y * w + x] *= clamp((a - 0.5) * 2.4 + 0.5)
       }
+      return got
     }
   }
-  const { rgb, there } = got
+  from.push(w, h, detail, onDark)
+  if (last && from.length === last.from.length && from.every((value, i) => value === last!.from[i])) return last.picture
+  const { rgb, there } = read()
   if (!(source in SHAPES)) vivid(rgb)
   const n = w * h
   const lightness = new Float32Array(n)
@@ -164,7 +178,9 @@ export function readPicture(request: ToolRunRequest, source: string, w: number, 
   // The colours a gradient was made of are the ones that stand for it.
   const main = source in SHAPES ? colorsOf(request.palette).stops.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)).map(placed) : fewColors(rgb, there, 4)
   const body = alone ? inflated(there, w, h) : mapped(blur(tone, w, h, 14 * detail), (t) => t * 110 * detail)
-  return { w, h, ox: 0, oy: 0, detail, tone, there, rgb, body, alone, onDark, ends: [low, high], main }
+  const picture: Picture = { w, h, ox: 0, oy: 0, detail, tone, there, rgb, body, alone, onDark, ends: [low, high], main, made: new Map() }
+  last = { from, picture }
+  return picture
 }
 
 /** A part of the picture, in units. */
@@ -178,7 +194,7 @@ export function partOf(picture: Picture, left: number, top: number, w: number, h
     }
     return out
   }
-  return { ...picture, w, h, ox: left, oy: top, tone: cut(picture.tone), there: cut(picture.there), body: cut(picture.body), rgb: cut(picture.rgb, 3) }
+  return { ...picture, w, h, ox: left, oy: top, tone: cut(picture.tone), there: cut(picture.there), body: cut(picture.body), rgb: cut(picture.rgb, 3), made: new Map() }
 }
 
 
