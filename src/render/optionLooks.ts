@@ -32,6 +32,8 @@ const GROUNDS: Record<string, Ground> = {
   'photo-print/print.move': { preset: 'grit' },
   'texture/texture.kind': { parameters: { 'texture.size': 1.6 } },
   'texture/texture.source': { parameters: { 'texture.form': 'one', 'texture.kind': 'grain' } },
+  // Stripes that stay stripes at the size of a thumbnail.
+  'barrier-grid/grid.face': { preset: 'yes', parameters: { 'grid.count': 30 } },
   // Its three colours are three.
   'sticker/sticker.color': { parameters: { 'palette.preset': 'paper-moss' } },
   // Two rows, set as large as they go.

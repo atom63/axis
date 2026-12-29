@@ -17,7 +17,7 @@ export function inForm(tool: ToolDefinition, values: ToolParameterValues): ToolD
   let own = known.get(form)
   if (!own) {
     const counts = (item: { form?: string | readonly string[] }) => item.form === undefined || [item.form].flat().includes(form)
-    own = { ...tool, inputs: tool.inputs.filter((input) => input.kind !== 'text' || counts(input)), parameters: tool.parameters.filter(counts), loopDefault: tool.forms!.loops[form] ?? tool.loopDefault }
+    own = { ...tool, inputs: tool.inputs.filter(counts), parameters: tool.parameters.filter(counts), loopDefault: tool.forms!.loops[form] ?? tool.loopDefault }
     known.set(form, own)
   }
   return own

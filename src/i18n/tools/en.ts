@@ -275,6 +275,7 @@ export const enTools: ToolTexts = {
       "sample:wave": "Wave"
     },
     "stats": {
+      "frames": "Pictures",
       "ribs": "Ribs",
       "tiles": "Tiles",
       "changed": "Changed",
@@ -1911,6 +1912,83 @@ export const enTools: ToolTexts = {
         "fold-pencil": "Folded light · Red & Blue Pencil",
         "metal": "Liquid metal · Copper",
         "metal-wisteria": "Liquid metal · Wisteria"
+      }
+    },
+    "barrier-grid": {
+      "name": "Barrier Grid",
+      "description": "A few pictures cut into strips and printed as one, under a clear card with stripes on it. The card slides by a strip and the picture changes: words that take turns, a figure that moves, or your own photo.",
+      "inputs": {
+        "words": "Words that take turns, with a space between",
+        "subject": "Photo"
+      },
+      "params": {
+        "grid.form": {
+          "label": "Form",
+          "options": {
+            "words": "Words",
+            "figure": "Figure",
+            "photo": "Your photo"
+          }
+        },
+        "grid.figure": {
+          "label": "Figure",
+          "options": {
+            "birds": "Birds",
+            "eye": "Eye",
+            "walker": "Walker"
+          }
+        },
+        "grid.motion": {
+          "label": "Motion",
+          "options": {
+            "swing": "Swing",
+            "turn": "Turn",
+            "jump": "Jump",
+            "near": "Near and far"
+          }
+        },
+        "grid.slide": {
+          "label": "Slide",
+          "hint": "The card goes over the pictures and back; once there and back is 1. 1 is the same picture as 0, so it loops without a seam."
+        },
+        "grid.amount": {
+          "label": "Amount",
+          "hint": "How far apart the first and the last picture are. With too little nobody sees it move."
+        },
+        "grid.frames": {
+          "label": "Pictures",
+          "hint": "More of them move more smoothly and print fainter. Two or three read best."
+        },
+        "grid.count": {
+          "label": "Stripes",
+          "hint": "How many slits there are across the picture. More are finer."
+        },
+        "grid.cover": {
+          "label": "Card size",
+          "hint": "At 1 the card covers the whole picture. A smaller one leaves the strips bare on the left."
+        },
+        "grid.face": {
+          "label": "Face",
+          "options": {
+            "heavy": "Heavy",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "black": "Black",
+            "hanWide": "Wide Chinese"
+          }
+        }
+      },
+      "presets": {
+        "open": "开 关 · Open, closed",
+        "birds": "Birds",
+        "robot": "Jump · Tin robot",
+        "yes": "YES NO",
+        "eye": "A blink",
+        "soda": "Turn · Soda can",
+        "countdown": "3 2 1",
+        "walker": "Walker",
+        "tote": "Swing · Tote bag",
+        "pepper": "Near and far · Pepper"
       }
     },
     "texture": {
