@@ -1,6 +1,6 @@
 import { Button, Progress } from '@atom63/ui-react'
 import { Clapperboard, X } from 'lucide-react'
-import { frameCount, type Timeline } from '../tools/timeline'
+import type { Timeline } from '../tools/timeline'
 import { useI18n } from '../i18n/context'
 import { SelectField } from './fields'
 
@@ -24,8 +24,8 @@ export type LoopFrameStyle = 'clean' | 'ui-dark' | 'ui'
 /** Encodes the timeline under the stage as a seamless loop video. */
 export function LoopExport({ timeline, moves = false, frameStyle, onFrameStyleChange, progress, supported, message, onExport, onCancel }: LoopExportProps) {
   const { t } = useI18n()
-  const frames = frameCount(timeline)
   const busy = Boolean(progress)
+  const moving = moves || timeline.tracks.length > 0
 
   return (
     <section className="loop-export" aria-label={t('loop.label')}>
@@ -44,10 +44,10 @@ export function LoopExport({ timeline, moves = false, frameStyle, onFrameStyleCh
       /> : null}
 
       <p className="tool-description">
-        {timeline.tracks.length === 0 && !moves ? t('loop.noTracks') : t('loop.summary', { tracks: timeline.tracks.length, frames, seconds: timeline.seconds, fps: timeline.fps })}
+        {!moving ? t('loop.noTracks') : t('loop.summary', { seconds: timeline.seconds, fps: timeline.fps })}
       </p>
 
-      <div className="control-stack loop-export__actions">
+      {busy || moving ? <div className="control-stack loop-export__actions">
         {busy ? (
           <>
             <Progress className="loop-export__progress" tone="neutral" value={progress!.done} max={progress!.total} aria-label={t('loop.progress')} />
@@ -56,11 +56,11 @@ export function LoopExport({ timeline, moves = false, frameStyle, onFrameStyleCh
             </Button>
           </>
         ) : (
-          <Button variant="secondary" onClick={onExport} disabled={!supported || (timeline.tracks.length === 0 && !moves)}><Clapperboard size={15} />
+          <Button variant="secondary" onClick={onExport} disabled={!supported}><Clapperboard size={15} />
             {t('loop.export')}
           </Button>
         )}
-      </div>
+      </div> : null}
       {!supported ? <p className="tool-warning">{t('loop.unsupported')}</p> : null}
       {message ? <p className="tool-description loop-export__message">{message}</p> : null}
     </section>

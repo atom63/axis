@@ -31,6 +31,8 @@ interface ToolExportMenuProps {
   /** The credit mark in the corner of the picture, on stills and loops. */
   mark: boolean
   onMarkChange: (mark: boolean) => void
+  /** Whether the still comes with its SVG and its file; without this it always does. */
+  sources?: { on: boolean; onChange: (on: boolean) => void }
   onExport: () => void
   /** Which export is under way. */
   exporting?: 'still' | 'versions'
@@ -52,7 +54,7 @@ interface ToolExportMenuProps {
  * (PNG + SVG + its axis/1 configuration at a chosen size) and the loop video. On the phone it opens
  * as a bottom sheet above the dock.
  */
-export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChange, onExport, exporting, disabled, versions, loop, loopProgress, iconOnly, toFolder }: ToolExportMenuProps) {
+export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChange, sources, onExport, exporting, disabled, versions, loop, loopProgress, iconOnly, toFolder }: ToolExportMenuProps) {
   const { t } = useI18n()
   const label = loopProgress ? t('export.progress', { percent: Math.round((loopProgress.done / Math.max(1, loopProgress.total)) * 100) }) : t(exporting ? 'common.exporting' : 'export.trigger')
   const sign = exporting || loopProgress ? <Spinner aria-hidden /> : <Download aria-hidden />
@@ -67,8 +69,9 @@ export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChang
         description={scale === 4 ? t('export.printHint') : undefined}
       />
       <SwitchField id="tool-export-mark" label={t('export.mark')} checked={mark} onChange={onMarkChange} />
+      {sources ? <SwitchField id="tool-export-sources" label={t('export.sources')} checked={sources.on} onChange={sources.onChange} /> : null}
       <Button variant="secondary" onClick={onExport} loading={exporting === 'still'} disabled={disabled || exporting === 'versions'}><Download size={15} aria-hidden />
-        {toFolder ? t('workspace.exportStill') : t('export.still', { scale })}
+        {toFolder ? t('workspace.exportStill') : t(sources && !sources.on ? 'export.png' : 'export.still', { scale })}
       </Button>
       {versions ? (
         <Button variant="secondary" onClick={versions.onExport} loading={exporting === 'versions'} disabled={disabled || exporting === 'still'}>
@@ -93,7 +96,7 @@ export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChang
         <SheetContent side="bottom" className="tool-export-sheet" closeProps={{ 'aria-label': t('export.close') }}>
           <SheetHeader>
             <SheetTitle>{t('export.stillTitle')}</SheetTitle>
-            <SheetDescription>{t('export.stillDescription')}</SheetDescription>
+            <SheetDescription>{t(sources ? 'export.pngDescription' : 'export.stillDescription')}</SheetDescription>
           </SheetHeader>
           <SheetPanel className="tool-export__body tool-export--sheet">{body}</SheetPanel>
         </SheetContent>
@@ -110,7 +113,7 @@ export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChang
           <div className="tool-export__body">
             <PopoverHeader>
               <PopoverTitle>{t('export.stillTitle')}</PopoverTitle>
-              <PopoverDescription>{t('export.stillDescription')}</PopoverDescription>
+              <PopoverDescription>{t(sources ? 'export.pngDescription' : 'export.stillDescription')}</PopoverDescription>
             </PopoverHeader>
             {body}
           </div>

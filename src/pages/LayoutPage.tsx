@@ -35,6 +35,7 @@ import type { Posing } from '../layout-editor/usePhoneLoop'
 import { Notices } from '../layout-editor/Notices'
 import { AgentPanel, FlowView, PageTimeline, PhoneEditor, VersionsBoard } from '../layout-editor/parts'
 import { Player } from '../layout-editor/Playing'
+import { PHOTO_TOOL } from '../layout-editor/PhotoCut'
 import { photoHolder, photoInput, photoRef } from '../layout-editor/photo'
 import type { Uploads } from '../layout-editor/PhotoPicker'
 import { carryPhotos } from '../layout-editor/photoFiles'
@@ -52,6 +53,7 @@ import { pageCanvas, usePagePicture } from '../layout-editor/usePagePicture'
 import { framesAt } from '../layout-editor/usePagePictures'
 import { usePages } from '../layout-editor/usePages'
 import { useCreditMark } from '../hooks/useCreditMark'
+import { useRememberedFlag } from '../hooks/useRememberedFlag'
 import type { ExportScale } from '../lib/exportScales'
 import { nextPaint } from '../lib/nextPaint'
 import { slowToast } from '../lib/slowToast'
@@ -96,7 +98,7 @@ const SHAPED = [8, 8] as const
 /** Frames of a video whose pictures are drawn before their turn. */
 const AHEAD = 3
 /** The preset that shows a photo as it is, cut out of its background. */
-const PHOTO = { tool: 'subject-mask', preset: 'cutout' }
+const PHOTO = { tool: PHOTO_TOOL, preset: 'cutout' }
 
 function useUploads(): Uploads {
   const { t } = useI18n()
@@ -218,6 +220,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   const [pulled, setPulled] = useState<string>()
   const [scale, setScale] = useState<ExportScale>(2)
   const [mark, setMark] = useCreditMark()
+  const [withSources, setWithSources] = useRememberedFlag('axis-studio:export-sources', false)
   const [exporting, setExporting] = useState<'still' | 'versions'>()
   const [versionsProgress, setVersionsProgress] = useState<{ done: number; total: number }>()
   const [over, setOver] = useState(false)
@@ -547,10 +550,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       const back = whole.fold && (await backCanvas({ ...whole, t: at }, pictures, scale))
       // The file carries its photos, so it opens on any computer; in the workspace the page is a file already.
       const file = source ? undefined : await carryPhotos({ ...page, t: (pageMoves(whole) && at) || undefined, output: { ...page.output, png: { scale }, svg: true } })
-      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, at, finishes, acrylics), pageSeparation(whole, scale), print, back, mark, save))
+      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, at, finishes, acrylics), pageSeparation(whole, scale), print, back, mark, save, !source && !withSources))
       countExport('still')
       // Beside a page that is a file, `saved` has said where it went.
-      if (!source) toast.success(t('export.done', { width: Math.round(width * scale), height: Math.round(height * scale) }))
+      if (!source) toast.success(t(withSources ? 'export.done' : 'export.done.png', { width: Math.round(width * scale), height: Math.round(height * scale) }))
     } catch (caught) {
       toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
     } finally {
@@ -768,6 +771,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       onScaleChange={setScale}
       mark={mark}
       onMarkChange={setMark}
+      sources={source ? undefined : { on: withSources, onChange: setWithSources }}
       onExport={() => void handleExport()}
       versions={count > 1 ? { count, onExport: () => void exportVersions() } : undefined}
       toFolder={!!source}
@@ -833,7 +837,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
           <p>{t(inside.side === 'back' ? 'page.side.empty' : 'page.empty.inside')}</p>
         ) : page.elements.length === 0 ? (
           <>
-            <p>{t(compact ? 'page.empty.inside' : 'page.empty')}</p>
+            <p>{t(compact ? 'page.empty.phone' : 'page.empty')}</p>
             <div className="layout-canvas__starts">
               {compact ? null : (
                 <Button variant="secondary" size="sm" onClick={() => openTab('arrange')}>

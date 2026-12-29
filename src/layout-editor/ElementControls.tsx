@@ -10,6 +10,7 @@ import { RATIO_IDS, RATIO_SIZES, type RatioId } from '../tools/ratios'
 import { frameCount, snapTime } from '../tools/timeline'
 import { patchElement, type ElementPatch } from './document'
 import { PaletteChooser } from './PaletteChooser'
+import { PhotoCut } from './PhotoCut'
 import { PhotoPicker, type Uploads } from './PhotoPicker'
 import { canPull, isPulled, setCorners } from './moves'
 import { useFrame, type Playhead } from './playhead'
@@ -175,6 +176,7 @@ function GraphicControls({ editor, element, uploads, playhead }: Pick<ElementCon
         </Hint>
       )}
       {photo?.kind === 'image' ? <PhotoPicker input={photo} config={config} graphic={graphic} uploads={uploads} side="bottom" /> : null}
+      <PhotoCut editor={editor} element={{ id: element.id, tool: config.tool.id }} />
       <PaletteChooser boxed id="bar-palette" palette={palette} />
     </>
   )
