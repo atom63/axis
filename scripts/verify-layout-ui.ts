@@ -1995,35 +1995,44 @@ try {
   await part('the canvas says that it is still drawing', 12, async () => {
     await echoPage()
     await page.keyboard.press('Escape')
-    /** What the wait says and where its light passes, each time it shows. */
+    /** What the wait says, and where its dots stand once they cover their place. */
     await page.evaluate(() => {
-      const seen: { says: string; boxes: number[][] }[] = []
+      const seen: { says: string; dots: number[] }[] = []
       Object.assign(window, { waits: seen })
-      new MutationObserver(() => {
+      setInterval(() => {
         const wait = document.querySelector('.canvas-wait[data-loading]')
-        if (!wait || seen.length) return
-        seen.push({
-          says: wait.querySelector('[role="status"]')!.textContent!,
-          boxes: [...wait.querySelectorAll('.canvas-wait__box')].map((box) => {
-            const { x, y, width, height } = box.getBoundingClientRect()
-            return [x, y, width, height]
-          }),
-        })
-      }).observe(document.querySelector('.layout-canvas')!, { childList: true, subtree: true, attributes: true })
+        const canvas = wait?.querySelector('canvas')
+        if (wait && canvas?.width) {
+          const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+          const box = [Infinity, Infinity, -Infinity, -Infinity]
+          for (let at = 3; at < data.length; at += 4) {
+            if (data[at] < 40) continue
+            const [x, y] = [((at - 3) / 4) % canvas.width, Math.floor((at - 3) / 4 / canvas.width)]
+            box[0] = Math.min(box[0], x)
+            box[1] = Math.min(box[1], y)
+            box[2] = Math.max(box[2], x + 1)
+            box[3] = Math.max(box[3], y + 1)
+          }
+          const { left, top, width } = canvas.getBoundingClientRect()
+          const scale = width / canvas.width
+          seen.push({ says: wait.querySelector('[role="status"]')!.textContent!, dots: [left + box[0] * scale, top + box[1] * scale, left + box[2] * scale, top + box[3] * scale] })
+        }
+      }, 50)
     })
-    const waits = () => page.evaluate(() => (window as unknown as { waits: { says: string; boxes: number[][] }[] }).waits)
+    const waits = () => page.evaluate(() => (window as unknown as { waits: { says: string; dots: number[] }[] }).waits)
     await page.getByRole('region', { name: 'Photo Glyph', exact: true }).locator('.preset-card').first().click()
-    await page.waitForFunction(() => (window as unknown as { waits: unknown[] }).waits.length > 0)
-    const [{ says, boxes }] = await waits()
-    assert.match(says, /Rendering…/)
+    await page.locator('.canvas-wait[data-loading]').waitFor()
     const { left, top, right, bottom } = edges((await element('photo-glyph'))!.frame as Frame)
     const [from, to] = [await onScreen(left, top), await onScreen(right, bottom)]
-    assert.equal(boxes.length, 1, 'the light passes over the new picture alone')
-    const off = Math.max(...[from.x, from.y, to.x - from.x, to.y - from.y].map((value, i) => Math.abs(value - boxes[0][i])))
-    assert.ok(off < 1.5, `the light passes where the picture will be (${off.toFixed(2)} px off)`)
     await settled()
-    await page.locator('.canvas-wait[data-loading]').waitFor({ state: 'detached' })
-    await ok('a picture that is being drawn has a light pass over its place, until it is there')
+    await page.locator('.canvas-wait').waitFor({ state: 'detached' })
+    const all = (await waits()).filter(({ dots }) => Number.isFinite(dots[0]))
+    assert.ok(all.length, 'no dot was drawn')
+    assert.match(all[0].says, /Rendering…/)
+    const reach = [0, 1, 2, 3].map((side) => (side < 2 ? Math.min : Math.max)(...all.map(({ dots }) => dots[side])))
+    const past = Math.max(from.x - reach[0], from.y - reach[1], reach[2] - to.x, reach[3] - to.y)
+    assert.ok(past < 1.5, `the dots stand on the new picture alone (${past.toFixed(2)} px past it)`)
+    await ok('a picture that is being drawn breaks up into dots at its place alone, until it is there')
   })
 
   await part('missing characters, tapes, looks and the tools', 50, async () => {

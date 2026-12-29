@@ -45,7 +45,19 @@ uniform sampler2D picture;
 uniform vec3 ground;
 uniform vec3 blank;
 uniform vec3 ink;
+uniform float time;
 out vec4 color;
+/** The dots of a print on a sheet that waits for its picture; they swell slowly and shrink as it comes. */
+float dots(vec2 at, float there) {
+  float cell = .05;
+  vec2 q = mat2(.7071, -.7071, .7071, .7071) * at / cell;
+  vec2 middle = (floor(q) + .5) * cell * mat2(.7071, -.7071, .7071, .7071);
+  float swell = (sin(middle.x * 5. + middle.y * 3. - time * 2.1) + sin(middle.y * 6. - middle.x * 2. - time * 1.5 + 1.)) / 4. + .5;
+  float r = (.06 + .5 * swell) * (1. - there);
+  float off = length(fract(q) - .5);
+  float soft = max(fwidth(q.x) + fwidth(q.y), 1e-4);
+  return clamp((r - off) / soft + .5, 0., 1.) * step(.01, r);
+}
 void main() {
   vec2 size = poster[2].xy;
   float corner = .022;
@@ -55,6 +67,7 @@ void main() {
   float solid = clamp(.5 - edge / soft, 0., 1.) * poster[3].x;
   if (solid < .004) discard;
   vec3 c = mix(blank, texture(picture, vec2(on.x + .5, .5 - on.y)).rgb, poster[3].z);
+  if (poster[3].z < 1.) c = mix(c, ink, .3 * dots(on * size, poster[3].z));
   // A hairline, so a poster in the ground's colour has an edge.
   c = mix(c, ink, .12 * clamp(1.5 + edge / soft, 0., 1.));
   c *= mix(poster[3].w, 1., smoothstep(.1, .85, light));
@@ -107,7 +120,7 @@ export class PosterCanvas {
   private filled = false
 
   private readonly gl: WebGL2RenderingContext
-  private readonly uniforms: Record<'poster' | 'eye' | 'lag' | 'ground' | 'blank' | 'ink', WebGLUniformLocation | null>
+  private readonly uniforms: Record<'poster' | 'eye' | 'lag' | 'ground' | 'blank' | 'ink' | 'time', WebGLUniformLocation | null>
   private readonly pictures: Pictures
   private readonly shapes: Record<CanvasShape, Shape>
   private readonly sheets: Sheet[]
@@ -155,7 +168,7 @@ export class PosterCanvas {
     this.still = still
     const program = link(gl)
     gl.useProgram(program)
-    this.uniforms = Object.fromEntries(['poster', 'eye', 'lag', 'ground', 'blank', 'ink'].map((name) => [name, gl.getUniformLocation(program, name)])) as PosterCanvas['uniforms']
+    this.uniforms = Object.fromEntries(['poster', 'eye', 'lag', 'ground', 'blank', 'ink', 'time'].map((name) => [name, gl.getUniformLocation(program, name)])) as PosterCanvas['uniforms']
     sheetOfPaper(gl, program)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -481,6 +494,7 @@ export class PosterCanvas {
     gl.uniform3fv(uniforms.ground, colors.ground)
     gl.uniform3fv(uniforms.blank, colors.blank)
     gl.uniform3fv(uniforms.ink, colors.ink)
+    gl.uniform1f(uniforms.time, this.still ? 0 : now - this.changedAt)
     const depth = (sheet: Sheet) => (sheet.front > 0 ? 1e6 : 0) - Math.hypot(sheet.now.x, sheet.now.y, sheet.now.z)
     order.sort((a, b) => depth(a) - depth(b))
     const quiet = 0.6 * thereAndBack(this.quiet, !!this.front)

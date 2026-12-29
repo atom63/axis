@@ -733,10 +733,11 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
         <CanvasWait
           waits={waits}
           opening={opening}
-          // With nothing to look at yet, it stands in the middle.
-          blank={opening && !picture}
           left={redrawn.size}
-          boxes={late.map(({ rect, rotate, shift, zoom }) => ({ rect: { x: rect.x + shift.x + (rect.w * (1 - zoom)) / 2, y: rect.y + shift.y + (rect.h * (1 - zoom)) / 2, w: rect.w * zoom, h: rect.h * zoom }, rotate }))}
+          boxes={late.map(({ id, rect, rotate, shift, zoom }) => ({ rect: { x: rect.x + shift.x + (rect.w * (1 - zoom)) / 2, y: rect.y + shift.y + (rect.h * (1 - zoom)) / 2, w: rect.w * zoom, h: rect.h * zoom }, rotate, drawn: !!(frames[id] ?? pictures[id]) }))}
+          size={size}
+          ground={resolved.palette.roles.background}
+          ink={resolved.palette.roles.ink}
           page={canvas}
           view={view}
         />
