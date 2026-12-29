@@ -29,7 +29,7 @@ export function SeparationControls({ session }: { session: ToolSession }) {
   const inkOptions = RISO_INKS.map((ink) => ({ value: ink.id as string, label: tr(`riso.${ink.id}` as MessageKey), swatch: [ink.hex] }))
   const paperValue = settings.paper === 'palette' ? 'palette' : (PAPERS.find((paper) => paper.hex.toLowerCase() === settings.paper.toLowerCase())?.id ?? settings.paper)
   // A paper colour from the file that is neither the ground nor a listed paper is shown as its hex.
-  const customPaper = paperValue === settings.paper ? [{ value: settings.paper, label: settings.paper.toUpperCase(), swatch: [settings.paper] }] : []
+  const customPaper = paperValue !== 'palette' && paperValue === settings.paper ? [{ value: settings.paper, label: settings.paper.toUpperCase(), swatch: [settings.paper] }] : []
   const roles = PLATE_ROLES.filter((role) => palette[role] !== undefined)
   return (
     <div className="output-bar__separation">
