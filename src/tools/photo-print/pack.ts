@@ -190,7 +190,7 @@ function writeBlock(to: Writer, tokens: Uint32Array, count: number, last: boolea
 
 /** `data` holds width × height pixels of four bytes. */
 export function packPixels(data: Uint8Array, width: number, height: number): Uint8Array {
-  const pixels = data.byteOffset % 4 ? new Uint32Array(data.slice().buffer) : new Uint32Array(data.buffer, data.byteOffset, width * height)
+  const pixels = data.byteOffset % 4 ? new Uint32Array(new Uint8Array(data).buffer) : new Uint32Array(data.buffer, data.byteOffset, width * height)
   const to = new Writer()
   to.put(0x78, 8)
   to.put(0x9c, 8)
