@@ -47,16 +47,9 @@ uniform vec3 blank;
 uniform vec3 ink;
 uniform float time;
 out vec4 color;
-/** The dots of a print on a sheet that waits for its picture; they swell slowly and shrink as it comes. */
-float dots(vec2 at, float there) {
-  float cell = .05;
-  vec2 q = mat2(.7071, -.7071, .7071, .7071) * at / cell;
-  vec2 middle = (floor(q) + .5) * cell * mat2(.7071, -.7071, .7071, .7071);
-  float swell = (sin(middle.x * 5. + middle.y * 3. - time * 2.1) + sin(middle.y * 6. - middle.x * 2. - time * 1.5 + 1.)) / 4. + .5;
-  float r = (.06 + .5 * swell) * (1. - there);
-  float off = length(fract(q) - .5);
-  float soft = max(fwidth(q.x) + fwidth(q.y), 1e-4);
-  return clamp((r - off) / soft + .5, 0., 1.) * step(.01, r);
+/** The light that passes over a sheet that waits for its picture; no pattern, which would look printed on it. */
+float sweep(vec2 at) {
+  return smoothstep(.25, 0., abs(fract((at.x - at.y * .6) * .5 - time * .55) - .5));
 }
 void main() {
   vec2 size = poster[2].xy;
@@ -68,7 +61,7 @@ void main() {
   if (solid < .004) discard;
   vec3 c = mix(blank, texture(picture, vec2(on.x + .5, .5 - on.y)).rgb, max(poster[3].z, 0.));
   // Below zero its picture did not come: a plain sheet.
-  if (poster[3].z >= 0. && poster[3].z < 1.) c = mix(c, ink, .3 * dots(on * size, poster[3].z));
+  if (poster[3].z >= 0. && poster[3].z < 1.) c = mix(c, ink, .14 * sweep(on * size) * (1. - poster[3].z));
   // A hairline, so a poster in the ground's colour has an edge.
   c = mix(c, ink, .12 * clamp(1.5 + edge / soft, 0., 1.));
   c *= mix(poster[3].w, 1., smoothstep(.1, .85, light));

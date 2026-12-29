@@ -76,13 +76,7 @@
   object-fit: cover;
 }
 
-/* A step that is being drawn carries the dots of the canvas's own wait. */
-@property --flow-dot {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 34%;
-}
-
+/* A step that is being drawn lies under the editor's surface, with a light that passes. No dots here: beside the name of a tool they would pass for its picture. */
 .flow-node__pick,
 .flow-wait {
   position: relative;
@@ -92,41 +86,18 @@
 .flow-wait {
   display: block;
   block-size: 100%;
-  background: var(--a63-surface-page);
 }
 
 .flow-node__pick:has(> [data-late])::after,
 .flow-node[data-changing] > .flow-node__pick::after,
 .flow-wait::after {
-  --dot: radial-gradient(circle, var(--a63-surface-panel) var(--flow-dot), transparent calc(var(--flow-dot) + 6%));
-
-  /* Never finer than 6px on the screen, however far the view is zoomed out. */
-  --pitch: max(10px, 6px / var(--view-zoom, 1));
-
   position: absolute;
   inset: 0;
   background:
-    var(--dot) 0 0 / var(--pitch) var(--pitch),
-    var(--dot) calc(var(--pitch) / 2) calc(var(--pitch) / 2) / var(--pitch) var(--pitch);
+    linear-gradient(120deg, transparent 35%, color-mix(in oklch, var(--a63-text-primary) 14%, transparent) 50%, transparent 65%) 0 0 / 300% 100%,
+    color-mix(in oklch, var(--a63-surface-page) 92%, transparent);
   content: '';
-  animation: flow-dots var(--motion-wait-swell) var(--motion-wait-ease) infinite alternate;
-}
-
-/* Over an empty sheet they are dots of ink, on a ground that shows the sheet while they are small. */
-.flow-node__pick:has(> canvas[data-late]) {
-  background: var(--a63-surface-panel);
-}
-
-.flow-node__pick:has(> canvas[data-late])::after,
-.flow-wait::after {
-  --dot: radial-gradient(circle, var(--a63-text-tertiary) var(--flow-dot), transparent calc(var(--flow-dot) + 6%));
-}
-
-/* Many of them stand side by side in the panel: finer and quieter than on the steps. */
-.flow-wait::after {
-  --pitch: 6px;
-
-  opacity: 0.35;
+  animation: flow-wait var(--motion-wait-sweep) linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -136,13 +107,13 @@
   }
 }
 
-@keyframes flow-dots {
+@keyframes flow-wait {
   from {
-    --flow-dot: 18%;
+    background-position: 100% 0, 0 0;
   }
 
   to {
-    --flow-dot: 48%;
+    background-position: 0 0, 0 0;
   }
 }
 
