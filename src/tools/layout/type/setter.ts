@@ -31,6 +31,8 @@ export interface TypeRun {
   back?: boolean
   /** The text in front of this one takes a third colour where the two overlap (layered.ts). */
   crossed?: boolean
+  /** Stands in front of a picture that lies over the rest of the type (woven.ts). */
+  over?: boolean
   /**
    * Horizontal scale of the glyphs and their advances (a condensed Song is .72): horizontal runs and the
    * upright characters of a vertical run. Turned pieces keep their width.

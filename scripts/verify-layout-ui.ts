@@ -2182,7 +2182,8 @@ try {
       await elsewhere.locator('input[type=file][accept*=json]').setInputFiles({ name: 'asked.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'axis/2', elements: [], layout: { title: 'Lights Out', subtitle: 'How long each lamp was on', meta: '7 March · From 18:00', body: 'Bring\nA torch.' } })) })
       // The page before it has rows too: what is typed has to go into the new one.
       await elsewhere.locator('[data-element="lamp"]').first().waitFor({ state: 'detached' })
-      await arrange.getByText('Dense: many groups', { exact: true }).click()
+      await elsewhere.locator('#layout-generate-style').click()
+      await elsewhere.getByRole('option', { name: 'Dense: many groups', exact: true }).click()
       await arrange.getByRole('textbox', { name: /^Rows/ }).fill('Hall  12 min\n* Kitchen  97 min\nStairs  8 min')
       await arrange.getByRole('button', { name: 'Generate' }).click()
       await arrange.getByRole('status').filter({ hasText: /^1 \/ \d+$/ }).waitFor({ timeout: 240_000 })

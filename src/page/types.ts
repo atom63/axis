@@ -115,7 +115,7 @@ export interface PageTrack {
 
 export const LAYOUT_TEXTS = ['title', 'subtitle', 'meta', 'body'] as const
 export type LayoutText = (typeof LAYOUT_TEXTS)[number]
-export const LAYOUT_STYLES = ['plain', 'dense'] as const
+export const LAYOUT_STYLES = ['plain', 'dense', 'woven'] as const
 export type LayoutStyle = (typeof LAYOUT_STYLES)[number]
 export const LAYOUT_LOOKS = ['glass', 'tiles', 'lines'] as const
 export type LayoutLook = (typeof LAYOUT_LOOKS)[number]
@@ -124,7 +124,7 @@ export type LayoutLook = (typeof LAYOUT_LOOKS)[number]
 export interface PageLayout extends Partial<Record<LayoutText, string>> {
   /** The picture element that is placed with the words; absent = the words alone. */
   picture?: string
-  /** `dense` sets the words in many groups round one structure; absent = dense where the page has a Data Chart. */
+  /** `dense` sets the words in many groups round one structure, `woven` passes the title and the picture through one another; absent = dense where the page has a Data Chart. */
   style?: LayoutStyle
   /** What is laid over the arrangement: a pane of ribbed glass, the picture as tiles, or construction lines. */
   look?: LayoutLook

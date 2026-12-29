@@ -262,7 +262,7 @@ export function pairMeasures(runs: TypeRun[], ink: ArtInk, mask: ArtMask, art: P
 }
 
 /** The small text of a `behind` poster: the Latin line, the info and the date, hung from a corner. */
-function smallText(text: TypeText, faces: InterlockFaces, at: { side: 'l' | 'r'; from: 'top' | 'bottom' }, page: { width: number; height: number }, margin: number): TypeRun[] {
+export function smallText(text: TypeText, faces: InterlockFaces, at: { side: 'l' | 'r'; from: 'top' | 'bottom' }, page: { width: number; height: number }, margin: number): TypeRun[] {
   const edge = at.side === 'l' ? { l: margin } : { r: page.width - margin }
   const latinText = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
   const latin: TypeRun | undefined = text.subtitle ? { role: 'latin', text: latinText, face: faces.latin, size: latinSize(44, latinText, faces.latin), x: 0, y: 0 } : undefined
@@ -308,7 +308,7 @@ function smallText(text: TypeText, faces: InterlockFaces, at: { side: 'l' | 'r';
 }
 
 /** The nearest picture ink to a set of boxes, up to `reach` px. */
-function nearest(ink: ArtInk, mask: ArtMask, p: Placed, boxes: Box[], reach: number, page: { width: number; height: number }) {
+export function nearestInk(ink: ArtInk, mask: ArtMask, p: Placed, boxes: Box[], reach: number, page: { width: number; height: number }) {
   let near = Infinity
   const U = union(boxes)
   for (let y = Math.max(0, U.t - reach); y < Math.min(page.height, U.b + reach); y += 2) {
@@ -386,7 +386,7 @@ export function behindPosters(text: TypeText, page: { width: number; height: num
           const small = smallText(text, faces, { side, from: drop ? 'top' : 'bottom' }, page, margin)
           if (small.length) {
             const S = union(small.map(abs))
-            if (nearest(ink, mask, placed, small.map(abs), 40, page) < STEP.item) continue
+            if (nearestInk(ink, mask, placed, small.map(abs), 40, page) < STEP.item) continue
             if (!drop && S.t < T.b + STEP.item) continue
             if (drop && T.t + shift - S.b < STEP.group) continue
           }

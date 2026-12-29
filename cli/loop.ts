@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto'
 import { access, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { generateFaces, generateLayout, mixed, readLayoutFrom, type Refusal } from '../src/layout-editor/generate'
+import { generateFaces, generateLayout, mixed, needsCover, readLayoutFrom, type Refusal } from '../src/layout-editor/generate'
 import { generateSeries } from '../src/layout-editor/series'
 import { isGraphic } from '../src/layout-editor/document'
 import { changeText, diffPages, fields, type PageChange } from '../src/page/diff'
 import { hasBack } from '../src/page/effects'
 import type { Rect } from '../src/page/grid'
-import { composePage, renderPage, sideOf, type Layer, type Picture } from '../src/page/render'
+import { bareSvg, composePage, renderPage, sideOf, type Layer, type Picture } from '../src/page/render'
 import { resolvePage } from '../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../src/page/types'
 import { readToolAsset } from '../scripts/toolAssets'
@@ -78,6 +78,7 @@ const REFUSED: Record<Refusal, string> = {
   lockedTitle: 'its title is locked; unlock it to arrange the page again',
   missing: 'the faces have no',
   dense: 'no dense poster holds; shorten the words, unlock what stays, take away text of your own and a second chart, or write "style": "plain"',
+  woven: 'the title does not read when it passes through the picture; take a picture with a clear outline that stands off from the title, shorten the words, or write "style": "plain"',
   look: 'the "look" has nothing to lie on: tiles need a framed, upright picture made from a photo, glass a picture or a large title',
   room: 'nothing fits; shorten the words, or unlock or move what stays',
   unread: 'nothing reads over its picture: unlock it, give it a smaller frame or change its colours',
@@ -96,7 +97,8 @@ async function toArrange(path: string, session: () => Promise<RenderSession>) {
   const { layers } = composePage(front, drawn.pictures)
   const layout = resolved.layout ?? readLayoutFrom(front, layers)
   const graphic = page.elements.find((element) => element.id === layout.picture && isGraphic(element)) && layout.picture !== undefined ? drawn.pictures[layout.picture] : undefined
-  const pixels = graphic && { ...(await (await session()).pixels(graphic.svg, graphic.width, graphic.height)), background: graphic.background }
+  const draw = async (svg: string) => (await session()).pixels(svg, graphic!.width, graphic!.height)
+  const pixels = graphic && { ...(await draw(graphic.svg)), background: graphic.background, ...(needsCover(layout) ? { cover: (await draw(bareSvg(graphic, 'cover'))).data } : {}) }
   await loadFaces(generateFaces({ ...page, layout }), readToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
   await loadPhrases()
   return { source: { ...page, layout }, page: { ...resolved, layout }, layers, pixels }

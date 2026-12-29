@@ -68,7 +68,10 @@ function glass({ page, grid, size: { width, height }, picture, stood, index }: M
     const crossed = large.some(({ id }) => rects.has(id) && Math.abs(share(rects.get(id)!, frame) - UNDER[main ? 'picture' : 'title'] / 1.5) < 0.13)
     return Math.abs(covers - 0.5) * 6 + through + (crossed ? 0 : 0.5) + (side === index % 3 ? 0 : 0.6)
   }
-  const pane = panes.filter(({ frame }) => frame.w >= width * 0.25 && frame.h >= height * 0.25).sort((a, b) => cost(a) - cost(b))[0]
+  // A title that passes through the picture stays where it is, so the pane takes no more of it than it reads under.
+  const woven = page.layout?.style === 'woven'
+  const leaves = ({ frame }: (typeof panes)[number]) => !woven || large.every(({ id }) => !rects.has(id) || share(rects.get(id)!, frame) <= UNDER.picture)
+  const pane = panes.filter(leaves).filter(({ frame }) => frame.w >= width * 0.25 && frame.h >= height * 0.25).sort((a, b) => cost(a) - cost(b))[0]
   if (!pane) return undefined
   const id = freeId(page, 'look')
   // What the user laid there to be read or seen as it is: text, a chart, a sticker.

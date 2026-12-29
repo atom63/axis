@@ -1,3 +1,4 @@
+import { inReadingOrder } from './reading'
 import { uncaptioned } from '../tools/annotation'
 import { loadFaces, type FaceName } from '../tools/layout/face'
 import { loadOutlines } from '../tools/outlines'
@@ -87,9 +88,12 @@ export function elementSvg(output: Pick<ToolOutput, 'svg' | 'width' | 'height'>,
   return `<svg x="0" y="0" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" overflow="hidden">${body}</svg>`
 }
 
+/** A picture without its ground as a file of its own. */
+export const bareSvg = (picture: Pick<Picture, 'svg' | 'width' | 'height' | 'background'>, id: string) => elementSvg(picture, id, picture.background).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+
 /** What the page says, the largest type first. */
 const pageTexts = (page: ResolvedPage) =>
-  visible(page)
+  inReadingOrder(visible(page), page.layout?.made)
     .flatMap((element) => (element.kind === 'text' ? [element.text] : []))
     .sort((a, b) => b.size - a.size)
     .map(({ text, size }) => ({ text, size }))

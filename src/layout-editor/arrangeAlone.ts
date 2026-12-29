@@ -7,7 +7,7 @@ import { fetchToolAsset } from '../tools/assets'
 import { completeOutlines } from '../tools/outlines'
 import { loadFaces } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
-import { generateFaces, generateLayout, readLayoutFrom, type Generated } from './generate'
+import { generateFaces, generateLayout, needsCover, readLayoutFrom, type Generated } from './generate'
 import { drawPagePictures } from './sheetPictures'
 import { picturePixels } from './usePagePictures'
 
@@ -25,7 +25,7 @@ export async function arrangeAlone(page: AxisPage, signal?: AbortSignal): Promis
   const words = Object.values(layout).filter((value) => typeof value === 'string').join('')
   const shown = layout.picture ? pictures[layout.picture] : undefined
   // Chinese titles break between words.
-  const [pixels] = await Promise.all([shown && picturePixels(shown), loadFaces(generateFaces(source), fetchToolAsset, words), loadPhrases()])
+  const [pixels] = await Promise.all([shown && picturePixels(shown, needsCover(layout)), loadFaces(generateFaces(source), fetchToolAsset, words), loadPhrases()])
   // What it measures, a chart's rows included, is kept with the page.
   await completeOutlines()
   signal?.throwIfAborted()
