@@ -232,14 +232,14 @@
 }
 
 /* A canvas between two open columns has room for the signs alone. */
-@container layout-view (max-width: 38rem) {
+@container layout-view (max-width: 46rem) {
   .page-bar__word {
     display: none;
   }
 }
 
 /* Where not even the signs have room in one row, the bar takes two. */
-@container layout-view (max-width: 34rem) {
+@container layout-view (max-width: 41rem) {
   .page-bar {
     flex-wrap: wrap;
     justify-content: center;

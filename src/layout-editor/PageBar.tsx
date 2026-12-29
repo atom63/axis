@@ -4,14 +4,17 @@ import type { ReactNode, Ref } from 'react'
 import { FitScroll } from '../components/FitScroll'
 import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
+import { DrawControl } from './DrawControl'
 import { GuidesToggle, RatioField, SnapToggle } from './ElementControls'
 import { LibraryPart, type LibraryProps } from './Library'
 import { LIBRARY_ICONS } from './libraryIcons'
 import { PAGE_PARTS, type LibraryTab } from './libraryTabs'
 import { SideSwitch } from './SideSwitch'
+import type { Draw } from './useDraw'
 
 interface PageBarProps {
   library: LibraryProps
+  card: Draw
   guides: boolean
   onGuides: (on: boolean) => void
   snapping: boolean
@@ -56,7 +59,7 @@ const Group = ({ children }: { children: ReactNode }) => <div className="page-ba
 const Rule = () => <Separator orientation="vertical" className="page-bar__rule" />
 
 /** At the foot of the canvas: what is set on the whole poster. While the agent works on it, the way to stop it. */
-export function PageBar({ library, guides, onGuides, snapping, onSnapping, tabs, part, onPart, onPlay, playing, onTimeline, timeline, working, onStop, zoom }: PageBarProps) {
+export function PageBar({ library, card, guides, onGuides, snapping, onSnapping, tabs, part, onPart, onPlay, playing, onTimeline, timeline, working, onStop, zoom }: PageBarProps) {
   const { t } = useI18n()
   const { editor } = library
   return (
@@ -70,6 +73,12 @@ export function PageBar({ library, guides, onGuides, snapping, onSnapping, tabs,
         </Group>
       ) : (
         <>
+          {card.ready ? (
+            <>
+              <DrawControl card={card} />
+              <Rule />
+            </>
+          ) : null}
           <Group>
             <SideSwitch editor={editor} />
             <RatioField editor={editor} />

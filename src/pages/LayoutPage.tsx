@@ -48,6 +48,7 @@ import { SHAPE_STYLES } from '../layout-editor/shapeStyles'
 import { useElementName } from '../layout-editor/useElementName'
 import { TEXT_STYLES } from '../layout-editor/textStyles'
 import { useAgentTalk } from '../layout-editor/useAgentTalk'
+import { useDraw } from '../layout-editor/useDraw'
 import { useLayoutEditor, type PageSource } from '../layout-editor/useLayoutEditor'
 import { pageCanvas, usePagePicture } from '../layout-editor/usePagePicture'
 import { framesAt } from '../layout-editor/usePagePictures'
@@ -196,6 +197,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   const editor = useLayoutEditor(id, () => (sample ? pageSample(sample, t) : startWithTool(tool, { preset, seed })), () => toast.error(t('page.notKept'), { id: 'not-kept' }), source)
   usePagePicture(editor, !source)
   const talk = useAgentTalk(editor, source)
+  const card = useDraw(editor, !talk.here)
   const board = talk.turns.find(({ id, versions }) => id === talk.board && versions?.length)
   const uploads = useUploads()
   const { page, resolved, whole, inside, edit } = editor
@@ -458,6 +460,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       if (key === 't') return () => setDrawing({ kind: 'text' })
       if (key === 'f' && chosen) return () => setDrawing({ kind: 'move', id: chosen.id })
       if (key === 'g') return () => setGuides((on) => !on)
+      if (key === 'r' && card.ready) return () => void card.draw()
       if (key === 's' && !compact) return () => snap(!snapping)
       if (key === ']' && chosen) return () => edit((now) => shiftElement(now, chosen.id, 1))
       if (key === '[' && chosen) return () => edit((now) => shiftElement(now, chosen.id, -1))
@@ -665,6 +668,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
           { id: 'action:redraw', group: 'actions' as const, label: t('page.redraw'), shortcut: 'F', run: () => setDrawing({ kind: 'move', id: chosen.id }) },
         ]
       : []),
+    ...(card.ready && !flowing ? [{ id: 'action:draw', group: 'actions' as const, label: t('page.draw.hint'), shortcut: 'R', run: () => void card.draw() }] : []),
     { id: 'action:text', group: 'actions', label: t('page.addTextHint'), shortcut: 'T', run: () => startText() },
     { id: 'action:library', group: 'actions', label: t(open ? 'page.library.close' : 'page.library.open'), shortcut: `${modifierLabel()}B`, run: toggleLibrary },
     { id: 'action:guides', group: 'actions', label: t('page.guides'), shortcut: 'G', run: () => toggleGuides() },
@@ -901,6 +905,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
         exportMenu={exportMenu}
         canvas={canvas}
         library={library}
+        card={card}
         element={shown}
         onSelect={select}
         guides={guides}
@@ -1022,6 +1027,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
               {selected ? <Notices editor={editor} id={selected} /> : null}
               <PageBar
                 library={library}
+                card={card}
                 tabs={tabs}
                 part={part}
                 onPart={onPart}

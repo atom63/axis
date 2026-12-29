@@ -90,6 +90,7 @@ property fails with the fix reverted before committing.
 | a copy lies exactly on its original | `fit-words.ts`: a copy stands elsewhere, on the grid and in its size | fails |
 | words in a frame far larger than they are have no handles, or are marked by a frame that covers the page | `text-box.ts`: the box round the words leaves every line where it stood; a corner sizes the type and breaks no line; a side changes the lines and the box is as deep as they are | new code (no box to hold) |
 | a page with entrances opens, exports and lists blank | `phone-motion.ts`: it opens on a frame where all of it is in | fails (frame 0) |
+| a one-press draw (no past bug) | `draw-card.ts`: a card changes the parts it was asked for and nothing else, its palette is none of the last six; the words of the card before stay, but for those taken off the page since | new code |
 | `axis diff` (no past bug) | `page-diff.ts`: the same page has no change; one element moved, resized in type, added, taken off or reordered is named once and alone, moved by the studio or in the file; one key deep in a timeline is named by its track and time | new code |
 
 ### Written with the code
