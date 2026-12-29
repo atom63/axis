@@ -47,9 +47,9 @@ function birds(t: number, amount: number): Pose {
   return { loops: [...bird(0, 0, 1, phase, -0.1, amount), ...bird(-0.66, 0.6, 0.4, Math.PI - phase, -0.16, amount), ...bird(0.5, 0.64, 0.34, phase, 0.12, amount)] }
 }
 
-/** An eye that shuts. */
+/** An eye that shuts, all the way at the most. */
 function eye(t: number, amount: number): Pose {
-  const open = 1 - Math.min(1, t * amount)
+  const open = 1 - t * Math.min(1, amount)
   const lid = (x: number) => (1 - x * x) ** 0.8
   const [top, foot] = [(x: number) => 0.3 - (0.92 * open) * lid(x), (x: number) => 0.3 + 0.3 * lid(x) * (0.35 + 0.65 * open)]
   const rim = 0.075

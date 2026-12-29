@@ -1918,7 +1918,7 @@ export const enTools: ToolTexts = {
       "name": "Barrier Grid",
       "description": "A few pictures cut into strips and printed as one, under a clear card with stripes on it. The card slides by a strip and the picture changes: words that take turns, a figure that moves, or your own photo.",
       "inputs": {
-        "words": "Words that take turns, with a space between",
+        "words": "Words that take turns, a space between them",
         "subject": "Photo"
       },
       "params": {

@@ -189,7 +189,7 @@ margin and none reaches into the empty shape. Every Version (`every-version.ts`)
 over another, no two of a pile stand alike, a pile of fewer is the start of the larger one, and an opened pile stays on the page. Gradient (`gradient.ts`): the flow
 of every shape ends on the picture it began with, moves on the way and does not jump where it closes, and the tube never turns tighter than it is thick. Texture (`texture.ts`): each of the ten draws
 something at both ends of its weight and not the same thing, a heavier one stands out more on a light ground and on a dark one, the bands slide and end as they began, a drawing is the same whatever was drawn before it, a packed picture unpacks to the same pixels, and a version for every texture gives one of each, once. Barrier Grid (`barrier-grid.ts`):
-the stripes stand in the middle of their card with one margin all round, at any size and setting, and stay on the page over the whole slide; at rest the slits show one picture and the grid covers the others; and once
+the stripes stand in the middle of their card with one margin all round, at any size and setting, and stay on the page over the whole slide; at rest the slits show one picture and the grid covers the others; no two pictures are the same, and what moves goes at least a tenth of the page; a photo handed to it is drawn whatever it showed; and once
 there and back is the same picture.
 
 Tracing Paper (`tracing-paper.ts`): at any size and setting the milk grows with the haze, an even sheet is even, another sheet is clouded

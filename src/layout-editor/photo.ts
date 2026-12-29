@@ -1,8 +1,9 @@
 import type { ImageRef } from '../config/types'
 import type { AxisPage, GraphicElement } from '../page/types'
 import { tools } from '../tools'
+import { formOf } from '../tools/forms'
 import { getToolImageInfo } from '../tools/image/store'
-import type { ToolInputValues } from '../tools/types'
+import type { ToolDefinition, ToolInputValues, ToolParameterValues } from '../tools/types'
 
 /** A photo's key (`sample:chair`, `upload:…`) as a page file names it. */
 export const photoRef = (key: string): ImageRef => (key.startsWith('upload:') ? { upload: key, file: getToolImageInfo(key)?.label ?? key } : { sample: key.replace(/^sample:/, '') })
@@ -12,6 +13,19 @@ export const photoKey = (ref: ImageRef): string => ('sample' in ref ? `sample:${
 
 /** The input a tool's photo goes to; undefined when it takes none. */
 export const photoInput = (toolId: string): string | undefined => tools.find(({ id }) => id === toolId)?.inputs.find(({ kind }) => kind === 'image')?.id
+
+/** Whether a tool draws its photo with these settings: one in several forms may do so in only one of them. */
+export function drawsPhoto(tool: ToolDefinition, preset?: string, parameters?: ToolParameterValues): boolean {
+  const input = tool.inputs.find(({ kind }) => kind === 'image')
+  return !!input && (!input.form || input.form === formOf(tool, { ...tool.presets.find(({ id }) => id === preset)?.parameters, ...parameters }))
+}
+
+/** What changes in a picture that is handed another photo: the photo, and the form where the one it has shows none. */
+export function photoPatch({ tool: toolId, preset, inputs, parameters }: GraphicElement, key: string): Pick<GraphicElement, 'inputs' | 'parameters'> {
+  const tool = tools.find(({ id }) => id === toolId)!
+  const input = tool.inputs.find(({ kind }) => kind === 'image')!
+  return { inputs: { ...inputs, [input.id]: photoRef(key) }, ...(drawsPhoto(tool, preset, parameters) ? {} : { parameters: { ...parameters, [tool.forms!.parameter]: input.form! } }) }
+}
 
 /**
  * The picture a photo picked for the chosen element goes to: the element itself, or, for a tool that only shows

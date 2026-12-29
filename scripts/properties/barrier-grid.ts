@@ -1,12 +1,16 @@
 import { buildToolRequest } from '../../src/tools/request'
-import { barrierGridTool, cardAt } from '../../src/tools/barrier-grid'
+import { mainGraphic, photoOf, withPhoto } from '../../src/layout-editor/flow'
+import type { GraphicElement, PageVersion } from '../../src/page/types'
+import { parsePath, transformPath, type Matrix } from '../../src/shape/path'
+import { formOf } from '../../src/tools/forms'
+import { barrierGridTool, cardAt, wordsOf } from '../../src/tools/barrier-grid'
 import { loadAllSampleImages } from '../../src/tools/image/store'
 import { readToolAsset } from '../toolAssets'
 import { assert, fc, holds, type Property } from './harness'
 
 const asked = fc.record({
   form: fc.constantFrom('words', 'figure', 'photo'),
-  words: fc.constantFrom('开 关', 'YES NO', '3 2 1', 'I', 'ONE LONGWORD x 四', 'a b c d e f'),
+  words: fc.constantFrom('开 关', 'YES NO', '3 2 1', '开关', 'I', 'ONE LONGWORD x 四', 'a b c d e f'),
   figure: fc.constantFrom('birds', 'eye', 'walker'),
   motion: fc.constantFrom('swing', 'turn', 'jump', 'near'),
   frames: fc.integer({ min: 2, max: 5 }),
@@ -41,6 +45,8 @@ function read(svg: string) {
   return { by, stripes, card: { left: left - (corner[1] - top), top, right: corner[0], foot: foot + (corner[1] - top) }, wide: right - left, slits }
 }
 
+const showsPhoto = ({ preset, parameters }: GraphicElement) => formOf(barrierGridTool, { ...barrierGridTool.presets.find(({ id }) => id === preset)?.parameters, ...parameters }) === 'photo'
+
 export const properties: Property[] = [
   {
     name: 'barrier grid: whole stripes, in the middle of their card, which stays on the page',
@@ -65,9 +71,9 @@ export const properties: Property[] = [
     check: async () => {
       await prepare()
       holds(asked, 150, (given) => {
-        const count = given.form === 'words' ? Math.min(4, given.words.split(' ').length) : given.frames
+        const count = given.form === 'words' ? wordsOf({ words: given.words }).length : given.frames
         for (let picture = 0; picture < count; picture += 1) {
-          const { by, stripes, slits } = read(draw({ ...given, slide: count > 1 ? picture / (2 * (count - 1)) : 0 }).svg)
+          const { by, stripes, slits } = read(draw({ ...given, slide: picture / (2 * (count - 1)) }).svg)
           assert(slits.length === count, `${slits.length} pictures are woven, not ${count}`)
           const strip = slits[0][0][1]
           assert(Math.abs(by - picture * strip) < 0.01, 'the card does not rest on a picture')
@@ -86,12 +92,48 @@ export const properties: Property[] = [
     check: async () => {
       await prepare()
       holds(asked, 60, (given) => assert(draw({ ...given, slide: 0 }).svg === draw({ ...given, slide: 1 }).svg, 'the loop ends on another picture'))
-      holds(fc.record({ frames: fc.integer({ min: 1, max: 5 }), rest: fc.constantFrom(0.3, 0.72) }), 20, ({ frames, rest }) => {
+      holds(fc.record({ frames: fc.integer({ min: 2, max: 5 }), rest: fc.constantFrom(0.3, 0.72) }), 20, ({ frames, rest }) => {
         for (let i = 0; i < 400; i += 1) {
           const [a, b] = [cardAt(i / 400, frames, rest), cardAt((i + 1) / 400, frames, rest)]
           assert(a >= 0 && a <= frames - 1 && Math.abs(a - b) < 0.12, `it goes from ${a} to ${b} at once`)
         }
       })
     },
+  },
+  {
+    name: 'barrier grid: every picture is another one, and what moves goes far enough to be seen',
+    fix: 'a movement too small to notice, and one word alone that never changed',
+    check: async () => {
+      await prepare()
+      holds(asked, 100, (given) => {
+        const { svg, width, height } = draw(given)
+        const shapes = new Map([...svg.matchAll(/<path id="(shape\d+)" d="([^"]*)"/g)].map(([, id, d]) => [id, d]))
+        const pictures = [...svg.matchAll(/<g clip-path="url\(#slits\d+\)">(.*?)<\/g>/g)].map(([, body]) =>
+          [...body.matchAll(/<use href="#(shape\d+)" transform="matrix\(([^)]+)\)"/g)].map(([, id, at]) => transformPath(parsePath(shapes.get(id)!) ?? [], at.split(' ').map(Number) as Matrix)))
+        assert(pictures.length > 1 && new Set(pictures.map((picture) => JSON.stringify(picture))).size === pictures.length, 'two pictures are the same')
+        if (given.form === 'words' || given.amount < 1) return
+        // A photo keeps its outline, so each point is followed: one that turns fills the same box. A figure is drawn anew, so its box is measured.
+        const points = (picture: typeof pictures[number]) => picture.flat().flatMap(({ points }) => points)
+        const reach = (picture: typeof pictures[number]) => {
+          const all = points(picture)
+          return [Math.min, Math.max].flatMap((far) => [all.reduce((most, { x }) => far(most, x), all[0].x), all.reduce((most, { y }) => far(most, y), all[0].y)])
+        }
+        const [first, last] = [pictures[0], pictures[pictures.length - 1]]
+        const [from, to] = given.form === 'photo' ? [first, last].map((picture) => points(picture).flatMap(({ x, y }) => [x, y])) : [reach(first), reach(last)]
+        const moved = from.reduce((most, value, i) => Math.max(most, Math.abs(value - to[i])), 0)
+        assert(moved > Math.min(width, height) * 0.1, `from the first picture to the last it moves ${Math.round(moved)} px`)
+      })
+    },
+  },
+  {
+    name: 'barrier grid: a photo handed to it is drawn, whatever it showed',
+    fix: 'a photo given to a grid of words was kept and never drawn',
+    check: () =>
+      holds(fc.record({ preset: fc.constantFrom(...barrierGridTool.presets.map(({ id }) => id)), form: fc.constantFrom(undefined, 'words', 'figure', 'photo') }), 60, ({ preset, form }) => {
+        const page: PageVersion = { format: 'axis/2', canvas: '4:5', elements: [{ id: 'main', tool: 'barrier-grid', preset, parameters: form && { 'grid.form': form } }] }
+        const given = mainGraphic(withPhoto(page, 'sample:chair'))!
+        const shown = photoOf(given)
+        assert(showsPhoto(given) && shown && JSON.stringify(shown.photo) === '{"sample":"chair"}', 'the photo does not show')
+      }),
   },
 ]

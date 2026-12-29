@@ -51,8 +51,14 @@ export function cardAt(slide: number, frames: number, rest: number): number {
   return by <= frames - 1 ? by : legs - by
 }
 
-/** The words that take turns. One alone goes and comes back. */
-const wordsOf = (inputs: ToolInputValues) => (inputs.words ?? '').trim().split(/\s+/).filter(Boolean).slice(0, MOST)
+/** The words that take turns. A few Han characters written together do so one by one, and one word alone goes and comes back. */
+export function wordsOf(inputs: ToolInputValues): string[] {
+  const words = (inputs.words ?? '').trim().split(/\s+/).filter(Boolean).slice(0, MOST)
+  const [only, ...more] = words
+  if (!only || more.length) return words
+  const each = [...only]
+  return each.length > 1 && each.length <= MOST && /^\p{Script=Han}+$/u.test(only) ? each : [only, '']
+}
 
 const GAP = 0.06
 const lettersOf = (word: string, face: ReturnType<typeof faceOf>) => [...word].flatMap((char) => letterOf(char, face) ?? [])
@@ -169,7 +175,7 @@ function render(request: ToolRunRequest): ToolOutput {
   const form = String(parameters[FORM])
   const words = form === 'words' || !(MOVING.includes(form)) ? wordsOf(inputs) : []
   const subject = form === 'photo' ? resolveSubject(inputs, 'subject') : undefined
-  const count = MOVING.includes(form) ? Math.min(5, Math.max(2, Math.round(Number(parameters[FRAMES] ?? 3)))) : Math.max(1, words.length)
+  const count = MOVING.includes(form) ? Math.min(5, Math.max(2, Math.round(Number(parameters[FRAMES] ?? 3)))) : Math.max(2, words.length)
   const amount = Number(parameters[AMOUNT] ?? 1)
   const face = faceOf(parameters[FACE])
   // On a wide page the card is as wide as its picture asks for, in the middle.
@@ -179,8 +185,8 @@ function render(request: ToolRunRequest): ToolOutput {
 
   // The card is whole stripes and the same clear margin on all four sides; everything on it is in whole px, or the strips would blur.
   const clear = Math.round(short * 0.03)
-  const strip = Math.max(2, Math.round(content.w / (Math.round(Number(parameters[COUNT] ?? 40)) * Math.max(2, count))))
-  const period = strip * Math.max(2, count)
+  const strip = Math.max(2, Math.round(content.w / (Math.round(Number(parameters[COUNT] ?? 40)) * count)))
+  const period = strip * count
   const stripes = (room: number) => Math.max(3, Math.floor((room - 2 * clear + strip) / period))
   const wide = (bars: number) => bars * period - strip + 2 * clear
   const travel = strip * (count - 1)

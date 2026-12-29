@@ -389,7 +389,13 @@ export function useToolSession({ initialToolId, initialSeed, initialPreset, onTo
 
   /** A new photo starts uncropped: a crop framed for one picture rarely fits another. */
   function chooseImage(inputId: string, key: string) {
-    setState((currentState) => ({ ...currentState, inputs: { ...currentState.inputs, [inputId]: key, [cropKey(inputId)]: '' } }))
+    // A tool that draws no photo in the form it has goes to the one that does.
+    const form = tool.inputs.find(({ id }) => id === inputId)?.form
+    setState((currentState) => ({
+      ...currentState,
+      inputs: { ...currentState.inputs, [inputId]: key, [cropKey(inputId)]: '' },
+      ...(form && tool.forms ? { parameters: { ...currentState.parameters, [tool.forms.parameter]: form } } : {}),
+    }))
   }
 
   async function handleUpload(file: File) {
