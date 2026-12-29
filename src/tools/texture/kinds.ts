@@ -36,6 +36,17 @@ export interface Texture {
   from?: (x: number, y: number) => number
   /** For one ink: how deep it is at each unit, over the whole of `ink`. */
   depth?: Float32Array
+  /** There is no ink where the picture is not. */
+  within?: true
+}
+
+/** A field that goes by the picture and `by` alone, made once and held for the next drawing: whoever changes it takes a copy. One is held for each name. */
+export function kept<T>({ made }: Picture, name: string, by: unknown, make: () => T): T {
+  const held = made.get(name)
+  if (held && held.by === by) return held.value as T
+  const value = make()
+  made.set(name, { by, value })
+  return value
 }
 
 const clamp = (value: number, low = 0, high = 1) => (value < low ? low : value > high ? high : value)
@@ -44,8 +55,34 @@ const smooth = (a: number, b: number, v: number) => {
   return u * u * (3 - 2 * u)
 }
 
+/** Between which units the fine pixels along a side of the picture lie, and how far on the way to the second. */
+function places(units: number) {
+  const first = new Int32Array(units * FINE)
+  const on = new Float64Array(units * FINE)
+  for (let at = 0; at < first.length; at += 1) {
+    const place = clamp((at + 0.5) / FINE - 0.5, 0, units - 1.001)
+    first[at] = place | 0
+    on[at] = place - first[at]
+  }
+  return { first, on }
+}
+let sides: { w: number; h: number; across: ReturnType<typeof places>; down: ReturnType<typeof places> } | undefined
+
 /** A field read between its units at a fine pixel. */
-const reader = (field: Float32Array, w: number, h: number) => (x: number, y: number) => {
+const reader = (field: Float32Array, w: number, h: number) => {
+  if (sides?.w !== w || sides.h !== h) sides = { w, h, across: places(w), down: places(h) }
+  const { first: column, on: right } = sides.across
+  const { first: row, on: below } = sides.down
+  return (x: number, y: number) => {
+    const u = right[x]
+    const v = below[y]
+    const at = row[y] * w + column[x]
+    return (field[at] * (1 - u) + field[at + 1] * u) * (1 - v) + (field[at + w] * (1 - u) + field[at + w + 1] * u) * v
+  }
+}
+
+/** The same at any place, on a fine pixel or not. */
+const between = (field: Float32Array, w: number, h: number) => (x: number, y: number) => {
   const px = clamp((x + 0.5) / FINE - 0.5, 0, w - 1.001)
   const py = clamp((y + 0.5) / FINE - 0.5, 0, h - 1.001)
   const i = px | 0
@@ -82,21 +119,22 @@ function lines(field: Float32Array, w: number, h: number) {
 }
 
 /** A field of the picture made soft; what lies outside the picture counts for nothing, so it does not pale at its edge. */
-function softened(field: Float32Array, { w, h, there }: Picture, sigma: number) {
+function softened(field: Float32Array, picture: Picture, sigma: number) {
+  const { w, h, there } = picture
   const sum = blur(mapped(field, (v, i) => v * there[i]), w, h, sigma)
-  const share = blur(there, w, h, sigma)
+  const share = kept(picture, 'soft there', sigma, () => blur(there, w, h, sigma))
   return mapped(sum, (v, i) => (share[i] > 1e-3 ? v / share[i] : 0))
 }
 
 /** The picture's colours made soft, so each place has one, just outside the picture too. */
-function softColors(picture: Picture, sigma: number) {
+const softColors = (picture: Picture, sigma: number) => kept(picture, 'colours', sigma, () => {
   const out = new Float32Array(picture.rgb.length)
   for (let c = 0; c < 3; c += 1) {
     const own = softened(mapped(picture.tone, (_, i) => picture.rgb[i * 3 + c]), picture, sigma)
     for (let i = 0; i < own.length; i += 1) out[i * 3 + c] = own[i]
   }
   return out
-}
+})
 
 /** The unit in the middle of a cell. */
 const middle = ({ w, h }: Picture, { left, top }: { left: number; top: number }, side: number) => (x: number, y: number) => {
@@ -218,14 +256,17 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
     const { w, h, tone, there, detail, onDark } = picture
     const here = reader(there, w, h)
     const soft = 6 * size * detail
-    const level = softened(tone, picture, soft)
-    const steep = slope(level, w, h)
+    const { level, steep } = kept(picture, 'level', soft, () => {
+      const level = softened(tone, picture, soft)
+      return { level, steep: slope(level, w, h) }
+    })
     const over = (v: number, line: number, i: number) => clamp((v - line) / Math.max(1e-3, steep[i]) + 0.5)
     if (!coloured) {
       const [low, high] = [0.62 - 0.56 * weight, 0.98 - 0.56 * weight]
-      return { ink: here, depth: mapped(level, (v, i) => 0.2 + 0.36 * over(v, low, i) + 0.44 * over(v, high, i)) }
+      return { ink: here, within: true, depth: mapped(level, (v, i) => 0.2 + 0.36 * over(v, low, i) + 0.44 * over(v, high, i)) }
     }
-    const { rgb, light } = patches(picture, soft)
+    const { rgb: flat, light } = kept(picture, 'patches', soft, () => patches(picture, soft))
+    const rgb = flat.slice()
     const [low, high] = picture.ends
     // Heavier stands out more from the ground: darker on a light one, lighter on a dark one.
     const deep = onDark ? 1 - weight : weight
@@ -237,14 +278,14 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
       const shine = 1 - over(dark, 1 - own - 0.14 - 0.26 * deep, i)
       tint(rgb, i * 3, -0.42 * shade + 0.5 * shine)
     }
-    return { ink: here, rgb }
+    return { ink: here, within: true, rgb }
   },
   /** Sheets of paper cut and stacked, the darkest on top, each with its shadow on the one below. The weight lifts them. */
   cut({ picture, weight, size, coloured }) {
     const { w, h, there, tone, detail, ends, onDark } = picture
     const count = 5
     const power = 2 ** (2.2 * (0.5 - weight))
-    const level = stepped(mapped(softened(tone, picture, 13 * size * detail), (v) => clamp((v - 0.06) / 0.86) ** power), w, h, count)
+    const level = stepped(mapped(kept(picture, 'tone', size, () => softened(tone, picture, 13 * size * detail)), (v) => clamp((v - 0.06) / 0.86) ** power), w, h, count)
     const lift = (0.5 + weight) * size * detail
     const [dx, dy] = [Math.round(5 * lift), Math.round(9 * lift)]
     const lifted = new Float32Array(level.length)
@@ -257,9 +298,10 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
     }
     const above = blur(lifted, w, h, 4.5 * lift)
     const shade = mapped(level, (own, i) => (0.3 + 0.3 * weight) * clamp(above[i] - own))
-    if (!coloured) return { ink: reader(there, w, h), depth: mapped(level, (own, i) => clamp(0.1 + (0.9 * own) / (count - 1) + shade[i] * 0.7 - edge[i] * 0.16)) }
+    if (!coloured) return { ink: reader(there, w, h), within: true, depth: mapped(level, (own, i) => clamp(0.1 + (0.9 * own) / (count - 1) + shade[i] * 0.7 - edge[i] * 0.16)) }
     // A sheet keeps the hue of what it covers, in the light of its height.
-    const { rgb, light } = patches(picture, 9 * size * detail)
+    const { rgb: flat, light } = kept(picture, 'patches', size, () => patches(picture, 9 * size * detail))
+    const rgb = flat.slice()
     const [low, high] = ends
     for (let i = 0; i < level.length; i += 1) {
       if (!there[i]) continue
@@ -269,18 +311,18 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
       tint(rgb, i * 3, -shade[i])
       tint(rgb, i * 3, 0.3 * edge[i])
     }
-    return { ink: reader(there, w, h), rgb }
+    return { ink: reader(there, w, h), within: true, rgb }
   },
   /** A pen: the edges, then hatching round the body in the shadows, crossed in the deepest. */
   line({ picture, weight, size }) {
     const { w, h, ox, oy, body, tone, there, detail } = picture
-    const near = softened(tone, picture, (picture.alone ? 2.4 : 3) * size * detail)
-    const far = softened(tone, picture, (picture.alone ? 6 : 7.5) * size * detail)
+    const near = kept(picture, 'near', size, () => softened(tone, picture, (picture.alone ? 2.4 : 3) * size * detail))
+    const far = kept(picture, 'far', size, () => softened(tone, picture, (picture.alone ? 6 : 7.5) * size * detail))
     const line = 0.045 - 0.026 * weight
     const edge = reader(unspecked(mapped(near, (v, i) => (there[i] > 0.5 ? v - far[i] : 0)), w, line, 130 * size * detail ** 2), w, h)
-    const rim = reader(blur(there, w, h, 3 * size * detail), w, h)
+    const rim = reader(kept(picture, 'rim', size, () => blur(there, w, h, 3 * size * detail)), w, h)
     const here = reader(there, w, h)
-    const shadow = reader(softened(tone, picture, 8 * size * detail), w, h)
+    const shadow = reader(kept(picture, 'shadow', size, () => softened(tone, picture, 8 * size * detail)), w, h)
     const pitch = 15 * size * detail
     const half = (0.8 + 1.9 * weight) * Math.sqrt(size) * detail * FINE
     const round = (sx: number, sy: number) => {
@@ -288,12 +330,13 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
       for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) field[y * w + x] = ((x + ox) * sx + (y + oy) * sy + 0.55 * body[y * w + x]) / pitch
       return lines(field, w, h)
     }
-    const [one, two] = [round(0.5, 0.75), round(-0.8, 0.45)]
+    const [one, two] = kept(picture, 'hatching', size, () => [round(0.5, 0.75), round(-0.8, 0.45)])
     const hatch = (at: typeof one, x: number, y: number, value: number, from: number) => {
       const deep = smooth(from, from + 0.3, value)
       return deep ? at(x, y, half * (0.5 + 0.6 * deep)) : 0
     }
     return {
+      within: true,
       ink: (x, y) => {
         const a = here(x, y)
         if (!a) return 0
@@ -308,18 +351,21 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
   wire({ picture, weight, size }) {
     const { w, h, ox, oy, body, tone, there, detail } = picture
     const pitch = 40 * size * detail
-    const relief = softened(tone, picture, 9 * detail)
-    const across = new Float32Array(body.length)
-    const down = new Float32Array(body.length)
-    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-      const at = y * w + x
-      const z = body[at]
-      across[at] = ((x + ox) * 0.88 + 0.48 * z) / pitch
-      down[at] = ((y + oy) * 0.82 + 0.58 * z) / pitch
-    }
-    const [one, two] = [lines(across, w, h), lines(down, w, h)]
-    const [here, dark, rim] = [reader(there, w, h), reader(relief, w, h), reader(blur(there, w, h, 2.4 * detail), w, h)]
+    const relief = kept(picture, 'relief', 0, () => softened(tone, picture, 9 * detail))
+    const [one, two] = kept(picture, 'net', size, () => {
+      const across = new Float32Array(body.length)
+      const down = new Float32Array(body.length)
+      for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+        const at = y * w + x
+        const z = body[at]
+        across[at] = ((x + ox) * 0.88 + 0.48 * z) / pitch
+        down[at] = ((y + oy) * 0.82 + 0.58 * z) / pitch
+      }
+      return [lines(across, w, h), lines(down, w, h)]
+    })
+    const [here, dark, rim] = [reader(there, w, h), reader(relief, w, h), reader(kept(picture, 'rim', 0, () => blur(there, w, h, 2.4 * detail)), w, h)]
     return {
+      within: true,
       ink: (x, y) => {
         const a = here(x, y)
         if (!a) return 0
@@ -332,10 +378,14 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
   contour({ picture, weight, size }) {
     const { w, h, tone, body, there, detail, alone } = picture
     const full = 260 * detail
-    const land = softened(mapped(tone, (t, i) => (alone ? 0.55 * t + 0.8 * Math.min(1, body[i] / full) : t)), picture, 12 * size * detail)
-    const field = mapped(land, (v) => (v * 16) / size)
-    const [at, height, here, dark, rim] = [lines(field, w, h), reader(field, w, h), reader(there, w, h), reader(softened(tone, picture, 10 * detail), w, h), reader(blur(there, w, h, 2.4 * detail), w, h)]
+    const [at, height] = kept(picture, 'land', size, () => {
+      const land = softened(mapped(tone, (t, i) => (alone ? 0.55 * t + 0.8 * Math.min(1, body[i] / full) : t)), picture, 12 * size * detail)
+      const field = mapped(land, (v) => (v * 16) / size)
+      return [lines(field, w, h), reader(field, w, h)]
+    })
+    const [here, dark, rim] = [reader(there, w, h), reader(kept(picture, 'dark', 0, () => softened(tone, picture, 10 * detail)), w, h), reader(kept(picture, 'rim', 0, () => blur(there, w, h, 2.4 * detail)), w, h)]
     return {
+      within: true,
       ink: (x, y) => {
         const a = here(x, y)
         if (!a) return 0
@@ -349,7 +399,7 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
     const { picture, size, coloured } = setting
     const { w, h, ox, oy, detail } = picture
     const pitch = 18 * size * detail * FINE
-    const value = reader(softened(weighed(setting, 0.12), picture, 3 * size * detail), w, h)
+    const value = between(softened(weighed(setting, 0.12), picture, 3 * size * detail), w, h)
     const [c, s] = [Math.cos(0.42), Math.sin(0.42)]
     const [left, top] = [ox * FINE, oy * FINE]
     // Every grid point that can reach this part.
@@ -358,7 +408,7 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
     const [cols, rows] = [0, 1].map((k) => Math.ceil(Math.max(...corners.map((at) => at[k]))) + 3 - [i0, j0][k])
     const radius = new Float32Array(cols * rows).fill(-9)
     const unit = new Int32Array(cols * rows)
-    const share = reader(blur(picture.there, w, h, 2 * detail), w, h)
+    const share = between(kept(picture, 'share', 0, () => blur(picture.there, w, h, 2 * detail)), w, h)
     for (let j = 0; j < rows; j += 1) for (let i = 0; i < cols; i += 1) {
       const [u, v] = [(i + i0 + 0.5) * pitch, (j + j0 + 0.5) * pitch]
       const [x, y] = [u * c - v * s - left, u * s + v * c - top]
@@ -379,6 +429,7 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
         let most = -9
         for (let k = 0; k < 4; k += 1) {
           const dot = at + (k & 1) + (k >> 1) * cols
+          if (radius[dot] < 0) continue
           const far = radius[dot] - Math.sqrt((fu - (k & 1)) ** 2 + (fv - (k >> 1)) ** 2) * pitch
           if (far > most) [most, found] = [far, dot]
         }
@@ -396,7 +447,15 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
     const [left, top] = [ox * FINE, oy * FINE]
     const value = reader(blur(weighed(setting, 0.14), w, h, 1.5 * detail), w, h)
     const side = Math.max(1, 2.4 * size * detail * FINE)
-    return { ink: (x, y) => { const t = value(x, y) ** 1.25; return t > 0.012 && speck(Math.floor((x + left) / side), Math.floor((y + top) / side), seed) < t ? 1 : 0 } }
+    return {
+      ink: (x, y) => {
+        const asked = value(x, y)
+        // Too little for a grain, whatever its lot.
+        if (asked < 0.029) return 0
+        const t = asked ** 1.25
+        return t > 0.012 && speck(Math.floor((x + left) / side), Math.floor((y + top) / side), seed) < t ? 1 : 0
+      },
+    }
   },
   /** An old screen: every cell on or off, by a square of 64 steps. */
   dither(setting) {
@@ -421,7 +480,7 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
     const side = Math.max(2, Math.round(28 * size * picture.detail))
     const grid = cells(weighed(setting, 0.12), picture, side)
     const { cols, mean, share, left, top } = grid
-    const soft = coloured ? softColors(picture, side / 3) : undefined
+    const soft = coloured ? softColors(picture, side / 3).slice() : undefined
     if (soft) for (let i = 0; i < soft.length; i += 3) tint(soft, i, (picture.onDark ? setting.weight - 0.5 : 0.5 - setting.weight) * 0.9)
     const cell = (x: number, y: number) => Math.floor((y / FINE + top) / side) * cols + Math.floor((x / FINE + left) / side)
     return {
@@ -464,7 +523,13 @@ const DRAW: Record<Kind, (setting: Setting) => Texture> = {
   },
 }
 
-export const drawKind = (kind: Kind, setting: Setting) => DRAW[kind](setting)
+export function drawKind(kind: Kind, setting: Setting) {
+  const { made } = setting.picture
+  // Only the fields of one texture are held.
+  if (made.get('kind')?.by !== kind) made.clear()
+  made.set('kind', { by: kind, value: undefined })
+  return DRAW[kind](setting)
+}
 
 /** How far, in units, a texture looks past its own place: a part is drawn with this much round it. */
 export const REACH = 60

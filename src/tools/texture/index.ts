@@ -8,8 +8,8 @@ import { light } from '../photo-print/engine'
 import { rgbaHref } from '../photo-print/png'
 import { PALETTE_PARAMETER } from '../request'
 import type { ToolDefinition, ToolLoop, ToolOutput, ToolRunRequest } from '../types'
-import { drawKind, FINE, KINDS, REACH, type Kind } from './kinds'
-import { partOf, readPicture } from './picture'
+import { drawKind, FINE, kept, KINDS, REACH, type Kind } from './kinds'
+import { partOf, readPicture, type Picture } from './picture'
 
 const FORM = 'texture.form'
 const KIND = 'texture.kind'
@@ -23,6 +23,22 @@ const SLIDE = 'texture.slide'
 /** Neighbours unlike each other: a filled one beside an open one. */
 const ORDER: Kind[] = ['dots', 'line', 'cut', 'type', 'grain', 'wire', 'pixel', 'contour', 'flat', 'dither']
 const GRADIENTS: Record<Shape, string> = { arc: '渐变 · 弧 Arc', bands: '渐变 · 色带 Bands', silk: '渐变 · 丝束 Silk', tube: '渐变 · 圆管 Tube', fold: '渐变 · 折光 Fold', metal: '渐变 · 金属 Metal' }
+
+/** From which fine pixel to which the picture reaches in each row of units, two numbers a row: beyond them there is none of it. */
+const spansOf = (picture: Picture) => kept(picture, 'spans', 0, () => {
+  const { w, h, there } = picture
+  const own = Array.from({ length: h }, (_, y) => {
+    const row = there.subarray(y * w, (y + 1) * w)
+    const first = row.findIndex((share) => share > 0)
+    return first < 0 ? [w, 0] : [first, row.findLastIndex((share) => share > 0) + 1]
+  })
+  // A fine pixel is read between its unit and the next one on each side.
+  const near = (y: number) => [own[Math.max(0, y - 1)], own[y], own[Math.min(h - 1, y + 1)]]
+  return Int32Array.from({ length: h * 2 }, (_, i) => {
+    const rows = near(i >> 1)
+    return i & 1 ? Math.min(w, Math.max(...rows.map(([, last]) => last)) + 1) * FINE : Math.max(0, Math.min(...rows.map(([first]) => first)) - 1) * FINE
+  })
+})
 
 function render(request: ToolRunRequest): ToolOutput {
   const { canvas: { width, height }, palette, parameters, inputs, seed, draft } = request
@@ -44,23 +60,32 @@ ${body}
   const coloured = (parameters[COLOR] ?? 'own') === 'own'
   const setting = { weight: Number(parameters[WEIGHT] ?? 0.5), size: Number(parameters[SIZE] ?? 1), seed, chars: [...new Set([...(inputs.chars ?? '')].filter((c) => c.trim()))], font: getGlyphFont('noto'), coloured }
   const W = w * FINE
-  const data = new Uint8Array(W * h * FINE * 4)
+  const pixels = new Uint32Array(W * h * FINE)
   /** One texture on the page's fine pixels from x0 to x1 and y0 to y1. */
   const draw = (kind: Kind, x0: number, y0: number, x1: number, y1: number) => {
     const reach = Math.ceil(REACH * detail * Math.max(1, setting.size))
     const [left, top] = [Math.max(0, Math.floor(x0 / FINE) - reach), Math.max(0, Math.floor(y0 / FINE) - reach)]
     const part = partOf(picture, left, top, Math.min(w, Math.ceil(x1 / FINE) + reach) - left, Math.min(h, Math.ceil(y1 / FINE) + reach) - top)
-    const { ink: inkAt, rgb, depth, from } = drawKind(kind, { ...setting, picture: part })
+    const { ink: inkAt, rgb, depth, from, within } = drawKind(kind, { ...setting, picture: part })
     const colors = rgb ?? (coloured ? part.rgb : undefined)
-    for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) {
-      const [px, py] = [x - left * FINE, y - top * FINE]
-      const a = inkAt(px, py)
-      if (a <= 0) continue
-      const unitAt = from ? from(px, py) : (py >> 1) * part.w + (px >> 1)
-      const to = (y * W + x) * 4
-      const deep = depth && !coloured ? depth[unitAt] : 1
-      for (let c = 0; c < 3; c += 1) data[to + c] = 255 * (colors ? colors[unitAt * 3 + c] : ground[c] + (ink[c] - ground[c]) * deep)
-      data[to + 3] = Math.round(a * 15) * 17
+    const spans = within && spansOf(part)
+    /** The ink's colour a unit; the strength comes from the fine pixel. */
+    const paint = new Uint32Array(part.w * part.h)
+    for (let at = 0; at < paint.length; at += 1) {
+      const deep = depth && !coloured ? depth[at] : 1
+      for (let c = 0; c < 3; c += 1) paint[at] |= ((255 * (colors ? colors[at * 3 + c] : ground[c] + (ink[c] - ground[c]) * deep)) & 255) << (8 * c)
+    }
+    for (let y = y0; y < y1; y += 1) {
+      const py = y - top * FINE
+      const row = (py >> 1) * part.w
+      const start = spans ? Math.max(x0, left * FINE + spans[(py >> 1) * 2]) : x0
+      const end = spans ? Math.min(x1, left * FINE + spans[(py >> 1) * 2 + 1]) : x1
+      for (let x = start; x < end; x += 1) {
+        const px = x - left * FINE
+        const a = inkAt(px, py)
+        if (a <= 0) continue
+        pixels[y * W + x] = (Math.round(a * 15) * 17 * 0x1000000) | paint[from ? from(px, py) : row + (px >> 1)]
+      }
     }
   }
   const H = h * FINE
@@ -82,7 +107,7 @@ ${body}
       else draw(kind, 0, from, W, to)
     }
   }
-  const svg = frame(`<image width="${width}" height="${height}" preserveAspectRatio="none" href="${rgbaHref({ width: W, height: H, data })}" />`)
+  const svg = frame(`<image width="${width}" height="${height}" preserveAspectRatio="none" href="${rgbaHref({ width: W, height: H, data: new Uint8Array(pixels.buffer) })}" />`)
   return { svg, width, height, stats: { textures, missingImage: 0, svgBytes: svg.length } }
 }
 
