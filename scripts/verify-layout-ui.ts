@@ -491,8 +491,17 @@ try {
     assert.ok(!one.elements.some(({ id }) => id === 'text'), 'the text the title was read from is still there')
     for (const part of ['title', 'subtitle', 'body']) assert.ok((await made(part)).length, `no ${part} was made`)
     if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'generated.png') })
+    // The button that was pressed turns and the canvas says that it waits, before the engine holds the page up.
+    await page.evaluate(() => {
+      Object.assign(window, { turned: '' })
+      new MutationObserver(() => {
+        const button = document.querySelector('.layout-generate [data-loading]')
+        if (button && document.querySelector('.layout-canvas[aria-busy="true"]')) (window as unknown as { turned: string }).turned ||= button.getAttribute('aria-label') ?? button.textContent!
+      }).observe(document.body, { subtree: true, childList: true, attributes: true })
+    })
     await generate.getByRole('button', { name: 'Next' }).click()
     const two = await at(2)
+    assert.equal(await page.evaluate(() => (window as unknown as { turned: string }).turned), 'Next', 'a press on Next shows no sign of work')
     assert.notDeepEqual(two.elements, one.elements)
     await generate.getByRole('button', { name: 'Previous' }).click()
     assert.deepEqual((await at(1)).elements, one.elements)

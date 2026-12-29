@@ -1090,7 +1090,7 @@ export const zh = {
   'page.generate.picture': '主图',
   'page.generate.noPicture': '只排文字',
   'page.generate.run': '生成',
-  'page.generate.busy': '排版中…',
+  'page.generate.busy': '正在排版…',
   'page.generate.previous': '上一种',
   'page.generate.next': '下一种',
   'page.generate.at': '第 {pick} 种',

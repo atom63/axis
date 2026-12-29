@@ -21,6 +21,8 @@ interface CanvasWaitProps {
   hurried: boolean
   /** The page is opening, not changing. */
   opening: boolean
+  /** The layout engine is at work on the page. */
+  arranging: boolean
   /** Nothing stands on the page yet, not even a picture of it. */
   blank: boolean
   /** Pictures that are still to come. */
@@ -100,7 +102,7 @@ function drawDots(pen: CanvasRenderingContext2D, sheet: HTMLCanvasElement, w: nu
  * Says that the canvas is still drawing, and over what: the picture breaks up into the dots of a print, and the new
  * one comes up between them. A short wait is never shown, so that a slider being dragged does not make it flicker.
  */
-export function CanvasWait({ waits, hurried, page, view, size, ground, ink, opening, blank, left, boxes }: CanvasWaitProps) {
+export function CanvasWait({ waits, hurried, page, view, size, ground, ink, opening, arranging, blank, left, boxes }: CanvasWaitProps) {
   const { t } = useI18n()
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -226,7 +228,7 @@ export function CanvasWait({ waits, hurried, page, view, size, ground, ink, open
       {waits ? (
         // eslint-disable-next-line atom63/no-inline-style -- where the page's corner is on screen, as custom properties
         <div className="canvas-wait__label" data-over={over || undefined} style={at as CSSProperties}>
-          <Opening label={opening ? undefined : t('page.rendering')} note={left > 1 ? t('page.waiting.left', { count: left }) : undefined} />
+          <Opening label={opening ? undefined : t(arranging ? 'page.generate.busy' : 'page.rendering')} note={left > 1 ? t('page.waiting.left', { count: left }) : undefined} />
         </div>
       ) : null}
     </div>

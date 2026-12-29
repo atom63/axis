@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { resolvePage } from '../page/resolve'
 import type { AxisPage } from '../page/types'
 import { RATIO_SIZES } from '../tools/ratios'
@@ -46,9 +46,10 @@ function drawing(page: AxisPage, side: number) {
   }
 }
 
-/** A small picture of a page, as its export draws it; its box has the page's shape before the drawing is in, and a changed page keeps the last drawing (`data-late`) until its own is there. */
-export function PageThumb({ page, label, side = SIDE }: { page: AxisPage; label: string; side?: number }) {
+/** A small picture of a page, as its export draws it; its box has the page's shape before the drawing is in, and a changed page keeps the last drawing until its own is there. `data-late` says that one is on its way, and `waiting` stands in for the first. */
+export function PageThumb({ page, label, side = SIDE, waiting }: { page: AxisPage; label: string; side?: number; waiting?: ReactNode }) {
   const [drawn, setDrawn] = useState<{ page: AxisPage; src: string }>()
+  const [failed, setFailed] = useState<AxisPage>()
   useEffect(() => {
     let gone = false
     const { src, leave } = drawing(page, side)
@@ -58,7 +59,9 @@ export function PageThumb({ page, label, side = SIDE }: { page: AxisPage; label:
       },
       // No drawing: the box stays empty beside the words, which say the same.
       () => {
-        if (!gone) setDrawn(undefined)
+        if (gone) return
+        setDrawn(undefined)
+        setFailed(page)
       },
     )
     return () => {
@@ -67,5 +70,6 @@ export function PageThumb({ page, label, side = SIDE }: { page: AxisPage; label:
     }
   }, [page, side])
   const { width, height } = RATIO_SIZES[page.canvas ?? '4:5']
-  return drawn ? <img className="page-thumb" data-late={drawn.page !== page || undefined} src={drawn.src} alt={label} width={width} height={height} /> : <canvas className="page-thumb" width={width} height={height} role="img" aria-label={label} />
+  if (waiting && !drawn && failed !== page) return waiting
+  return drawn ? <img className="page-thumb" data-late={drawn.page !== page || undefined} src={drawn.src} alt={label} width={width} height={height} /> : <canvas className="page-thumb" data-late={failed !== page || undefined} width={width} height={height} role="img" aria-label={label} />
 }

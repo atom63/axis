@@ -2,6 +2,7 @@ import { toast } from '@atom63/ui-react'
 import { useState } from 'react'
 import { useKeptPages } from '../hooks/useKeptPages'
 import { useI18n } from '../i18n/context'
+import { slowToast } from '../lib/slowToast'
 import { keptPage, latestPage, newPageId, pagePicture, removePage, writePage, writePagePicture } from '../lib/keptPages'
 import { dropSharpPicture } from '../lib/openingPicture'
 import { pageHref } from '../lib/routes'
@@ -98,6 +99,15 @@ export function usePages(open?: { id: string; page: AxisPage }) {
    * onto its page (`onPicture`, false when it cannot be drawn), the home page opens a new page with it.
    */
   async function openFile(file: File, onPicture?: (config: AxisConfig) => boolean) {
+    const ended = slowToast(t('page.opening'))
+    try {
+      await readFile(file, ended, onPicture)
+    } finally {
+      ended()
+    }
+  }
+
+  async function readFile(file: File, ended: () => void, onPicture?: (config: AxisConfig) => boolean) {
     const reader = await Promise.all([import('./openFile'), import('./storage')]).catch(() => undefined)
     if (!reader) {
       toast.error(t('page.openFailed', { name: file.name }))
@@ -110,6 +120,8 @@ export function usePages(open?: { id: string; page: AxisPage }) {
       return
     }
     if (opened?.kind === 'typed') {
+      // It says more itself.
+      ended()
       toast.loading(t('page.typed.opening'), { id: 'page-typed' })
       if (!openNew(await opened.arrange())) {
         toast.dismiss('page-typed')

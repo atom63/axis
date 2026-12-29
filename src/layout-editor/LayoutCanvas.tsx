@@ -574,7 +574,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   // What is on the other side of the page shows only through its folds.
   const redrawn = new Set([...editor.waiting.filter((id) => folded || resolved.elements.some((element) => element.id === id)), ...framesWaiting])
   /** The page is not yet what its settings ask for. While it plays or a hand drags, what moves says enough. */
-  const waits = opening || (!playing && !editor.dragging && (redrawn.size > 0 || editor.typing || (effects && painted !== resting)))
+  const waits = opening || editor.arranging || (!playing && !editor.dragging && (redrawn.size > 0 || editor.typing || (effects && painted !== resting)))
   const late = opening ? [] : targets.filter((target) => redrawn.has(target.id) || (editor.typing && missing.includes(target) && !loose(target)))
 
   return (
@@ -735,6 +735,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           waits={waits}
           hurried={playing || editor.dragging}
           opening={opening}
+          arranging={editor.arranging}
           blank={opening && !picture}
           left={redrawn.size}
           boxes={late.map(({ id, rect, rotate, shift, zoom }) => ({ id, rect: { x: rect.x + shift.x + (rect.w * (1 - zoom)) / 2, y: rect.y + shift.y + (rect.h * (1 - zoom)) / 2, w: rect.w * zoom, h: rect.h * zoom }, rotate, drawn: !!(frames[id] ?? pictures[id]) }))}

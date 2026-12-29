@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
 import { draggingFiles } from '../lib/imageUpload'
+import { nextPaint } from '../lib/nextPaint'
 import type { AxisPage, PageVersion } from '../page/types'
 import { addVersion, allVersions, openVersion, removeVersion, withVersions } from '../page/versions'
 import { tools } from '../tools'
@@ -61,7 +62,9 @@ export function FlowView({ editor, uploads, start, zoomSlot, onOpen }: FlowViewP
   const [picked, setPicked] = useState<FlowPick | undefined>(() => (start && nodeOf(flow, start, flow.at) ? { stage: start, version: flow.at, mode: 'swap' } : undefined))
   // A version that is gone, as after an undo, takes its options with it.
   const node = picked && nodeOf(flow, picked.stage, picked.version)
-  const [busy, setBusy] = useState(false)
+  /** A choice is being made: the versions it changes, none while it makes a new one. */
+  const [changing, setChanging] = useState<number[]>()
+  const busy = !!changing
   const latest = useRef(root)
   useEffect(() => {
     latest.current = root
@@ -140,8 +143,9 @@ export function FlowView({ editor, uploads, start, zoomSlot, onOpen }: FlowViewP
     if (busy) return
     const from = latest.current
     const { list, at } = allVersions(from)
-    setBusy(true)
+    setChanging(mode === 'swap' ? versions : [])
     try {
+      await nextPaint()
       const made = await Promise.all(versions.map((index) => changed(list[index], choice).then((version) => [index, version] as const)))
       // Another change came first: this one was made of a page that is no more.
       if (latest.current !== from) return
@@ -155,7 +159,7 @@ export function FlowView({ editor, uploads, start, zoomSlot, onOpen }: FlowViewP
     } catch (error) {
       toast.error(t('page.generate.failed', { error: error instanceof Error ? error.message : String(error) }))
     } finally {
-      setBusy(false)
+      setChanging(undefined)
     }
   }
 
@@ -235,6 +239,7 @@ export function FlowView({ editor, uploads, start, zoomSlot, onOpen }: FlowViewP
                 place={places.at.get(item.key)!}
                 chosen={item === node}
                 dim={!onPath(item.versions)}
+                changing={item.stage === 'finished' && item.versions.some((version) => changing?.includes(version))}
                 onPick={() => pick(item)}
                 onOpen={() => open(item.versions[0])}
                 onBranch={() => branch(item)}
@@ -293,6 +298,8 @@ interface NodeProps {
   place: Placed
   chosen: boolean
   dim: boolean
+  /** What it shows is about to be another. */
+  changing: boolean
   onPick: () => void
   onOpen: () => void
   onBranch: () => void
@@ -301,7 +308,7 @@ interface NodeProps {
   onPull: (event: { clientX: number; clientY: number } | undefined) => void
 }
 
-function Node({ flow, node, place, chosen, dim, onPick, onOpen, onBranch, onDropFile, onPull }: NodeProps) {
+function Node({ flow, node, place, chosen, dim, changing, onPick, onOpen, onBranch, onDropFile, onPull }: NodeProps) {
   const { t, tool: localize, sample: sampleName } = useI18n()
   const press = useRef<{ x: number; y: number; moved: boolean }>(undefined)
   const version = flow.versions[node.versions[0]]
@@ -333,6 +340,7 @@ function Node({ flow, node, place, chosen, dim, onPick, onOpen, onBranch, onDrop
       className="flow-node"
       data-stage={node.stage}
       data-dim={dim || undefined}
+      data-changing={changing || undefined}
       onDrop={(event) => {
         const file = event.dataTransfer.files[0]
         if (file) onDropFile?.(file)

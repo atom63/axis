@@ -9,6 +9,7 @@ import { fetchToolAsset } from '../tools/assets'
 import { completeOutlines } from '../tools/outlines'
 import { loadFaces } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
+import { nextPaint } from '../lib/nextPaint'
 import { isGraphic } from './document'
 import { generateFaces, generateLayout, groundOf, readLayoutFrom, type Pixels } from './generate'
 import type { LayoutEditor } from './useLayoutEditor'
@@ -22,8 +23,9 @@ const counts = new WeakMap<PageLayout, number>()
 /** The page's words and picture, and the buttons that have the layout engine arrange them. */
 export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
   const { t, tool: localize } = useI18n()
-  const { page, resolved, layers, pictures, errors, edit } = editor
-  const [busy, setBusy] = useState(false)
+  const { page, resolved, layers, pictures, errors, edit, arranging: busy, setArranging } = editor
+  /** The button pressed last: it is the one that turns until the page is there. */
+  const [pressed, setPressed] = useState<number>()
   const [problem, setProblem] = useState<string>()
   const latest = useRef(editor)
   useEffect(() => {
@@ -58,9 +60,12 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
 
   /** Arranges the page: `step` arrangements on from the one it shows, or, with none given, with the words as they are now. */
   async function run(step?: number) {
-    setBusy(true)
+    setArranging(true)
+    setPressed(step)
     setProblem(undefined)
     try {
+      // Arranging holds the page up: the button and the canvas say so first.
+      await nextPaint()
       await loadFaces(generateFaces({ ...latest.current.page, layout }), fetchToolAsset, `${Object.values(layout).filter((value) => typeof value === 'string').join('')}${rows}`)
       await completeOutlines()
       // Chinese titles break between words.
@@ -84,12 +89,13 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
     } catch (error) {
       setProblem(t('page.generate.failed', { error: error instanceof Error ? error.message : String(error) }))
     } finally {
-      setBusy(false)
+      setArranging(false)
     }
   }
 
   const count = page.layout && counts.get(page.layout)
   const off = busy || waiting
+  const turns = (step?: number) => ({ loading: off && pressed === step, disabled: off && pressed !== step })
   return (
     <section className="parameter-panel" aria-label={t('page.generate')}>
       <div className="parameter-panel__header">
@@ -125,19 +131,19 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
           />
         ) : null}
         <div className="layout-generate">
-          <Button size="sm" className="layout-generate__run" disabled={off} onClick={() => void run()}>
+          <Button size="sm" className="layout-generate__run" {...turns()} onClick={() => void run()}>
             <LayoutTemplate aria-hidden />
-            {t(busy ? 'page.generate.busy' : 'page.generate.run')}
+            {t('page.generate.run')}
           </Button>
           {layout.pick ? (
             <>
-              <Button variant="ghost" tone="muted" size="icon-sm" aria-label={t('page.generate.previous')} disabled={off} onClick={() => void run(-1)}>
+              <Button variant="ghost" tone="muted" size="icon-sm" aria-label={t('page.generate.previous')} {...turns(-1)} onClick={() => void run(-1)}>
                 <ChevronLeft aria-hidden />
               </Button>
               <span className="layout-generate__at" role="status">
                 {count ? t('page.generate.of', { pick: layout.pick, count }) : t('page.generate.at', { pick: layout.pick })}
               </span>
-              <Button variant="ghost" tone="muted" size="icon-sm" aria-label={t('page.generate.next')} disabled={off} onClick={() => void run(1)}>
+              <Button variant="ghost" tone="muted" size="icon-sm" aria-label={t('page.generate.next')} {...turns(1)} onClick={() => void run(1)}>
                 <ChevronRight aria-hidden />
               </Button>
             </>

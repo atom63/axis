@@ -58,6 +58,7 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
   const [draft, setDraft] = useState<AxisPage>()
   const [look, setLook] = useState<AxisPage>()
   const [guest, setGuest] = useState<AxisPage>()
+  const [arranging, setArranging] = useState(false)
   const [uploadsReady, setUploadsReady] = useState(false)
   const [entered, setEntered] = useState<Inside>(OUTSIDE)
   const { page: saved } = history
@@ -226,6 +227,9 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
     waiting,
     /** Words wait for their faces. */
     typing: (typed !== needs && untyped !== needs) || gapsOpen(),
+    /** The layout engine is at work on the page. */
+    arranging,
+    setArranging,
     /** Something the page asks for is still on its way, not refused. */
     loading: !(settled || Object.keys(errors).length > 0) || (typed !== needs && untyped !== needs),
     edit,
