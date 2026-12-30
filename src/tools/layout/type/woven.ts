@@ -86,6 +86,21 @@ const local = (run: TypeRun, cell: number): { mask: InkMask; x: number; y: numbe
   return { mask: maskOf([{ ...run, x: run.x - x, y: run.y - y }], box.r - x + cell, box.b - y + cell, cell), x, y }
 }
 
+/** The share of a character's ink that is hidden, in cells fine enough to tell a graze from a part. */
+function hiddenShare(run: TypeRun, hidden: (x: number, y: number) => boolean): number {
+  const cell = CELL / 8
+  const own = local(run, cell)
+  if (!own) return 0
+  const { mask: { cols, data }, x, y } = own
+  let [all, hit] = [0, 0]
+  for (let i = 0; i < data.length; i += 1) {
+    if (!data[i]) continue
+    all += 1
+    if (hidden(x + ((i % cols) + 0.5) * cell, y + (Math.floor(i / cols) + 0.5) * cell)) hit += 1
+  }
+  return hit / Math.max(1, all)
+}
+
 /** The run of some of a line's characters, where they stand in it. */
 function part(run: TypeRun, from: number, to: number): TypeRun {
   const chars = Array.from(run.text)
@@ -405,6 +420,9 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
     const lines = title.runs.map((run) => ({ ...run, x: run.x + at.x, y: run.y + at.y }))
     const inks = reader(ink, mask, art)
     const lifts = [...front]
+    // A small picture set large has cells so wide that its edge is uncertain by one of them.
+    const edge = art.q * mask.cell
+    const around = [[0, 0], [-edge, 0], [edge, 0], [0, -edge], [0, edge]]
     let [k, crossings, behind, hides] = [0, 0, 0, false]
     const runs: TypeRun[] = []
     for (const run of lines) {
@@ -413,7 +431,6 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
         const one = part(run, i, i + 1)
         if (!inkOf(one).n) return undefined
         const lift = lifts[k]
-        const { xs, ys } = title.chars[k]
         k += 1
         // A mark is drawn to the characters of its own text, so it goes with them.
         if (isSymbol(chars[i]) && chars.length > 1) return undefined
@@ -423,7 +440,7 @@ function weave(text: TypeText, page: { width: number; height: number }, margin: 
         if (!reads) return null
         behind += 1
         if (crossed) crossings += 1
-        hides ||= xs.reduce((hit, x, j) => hit + (inks(at.x + x, at.y + ys[j]) >= 0 ? 1 : 0), 0) >= GRAZE * xs.length
+        hides ||= hiddenShare(one, (x, y) => around.every(([dx, dy]) => inks(x + dx, y + dy) >= 0)) >= GRAZE
         return false
       })
       if (over.includes(null)) return undefined

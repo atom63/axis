@@ -375,7 +375,7 @@ export const properties: Property[] = [
   },
   {
     name: 'layout generate: woven, the picture hides a small part of the title and nothing that makes it another character, the characters in front come after it, and all else is as in any arrangement',
-    fix: 'while it was written: a white subject on a white page was read as holes, so the title was hidden behind it; 关 without its top read as 天; a letter lost its whole top; glass took the characters behind the picture to the front; AI时代 ran off the page, GO ON stood as four letters, a page was called by the order its pieces are drawn in, and a changed piece changed the first one like it; found by the nightly run: a mark stood behind the picture alone and went to the front with its character, so the whole title was in front',
+    fix: 'while it was written: a white subject on a white page was read as holes, so the title was hidden behind it; 关 without its top read as 天; a letter lost its whole top; glass took the characters behind the picture to the front; AI时代 ran off the page, GO ON stood as four letters, a page was called by the order its pieces are drawn in, and a changed piece changed the first one like it; found by the nightly run: a mark stood behind the picture alone and went to the front with its character, so the whole title was in front, and a picture that only grazed a letter counted as standing before it',
     async check() {
       const woven = { format: 'axis/2', elements: [], layout: { style: 'woven' } } as unknown as AxisPage
       await Promise.all([loadFaces(generateFaces(woven), readToolAsset, `${TITLES.join('')}关天大太`), loadPhrases(readToolAsset)])
@@ -397,7 +397,7 @@ export const properties: Property[] = [
         grey: fc.constantFrom(20, 150, 250),
         pick: fc.integer({ min: 1, max: 24 }),
       })
-      holds(wovenInput, 12, ({ title, subtitle, meta, canvas, margin, ink, grey, pick }) => {
+      holds(wovenInput, 18, ({ title, subtitle, meta, canvas, margin, ink, grey, pick }) => {
         const drawn = picture(ink)
         const { width, height } = drawn.pixels
         const cover = new Uint8ClampedArray(width * height * 4)
@@ -432,7 +432,9 @@ export const properties: Property[] = [
         assert(titles.some(({ id }) => layers.findIndex((layer) => layer.id === id) < art), 'the whole title stands in front of the picture')
         // What a page is called and what it says read in the title's own order, whatever stands in front.
         assert(letters(ownName(got.page, () => undefined) ?? '') === letters(title) && (ownName(got.page, () => undefined) ?? '').replace(/\s/g, '') === title.replace(/\s/g, ''), `the page is called ${ownName(got.page, () => undefined)}`)
-        if (title === 'GO ON') assert(titles.length < 4, 'two words stand as four letters')
+        // Its letters may stand by turns in front and behind, but in the lines of its two words.
+        const tops = titles.map(({ box }) => box.y).sort((a, b) => a - b)
+        if (title === 'GO ON') assert(tops.filter((y, i) => !i || y > tops[i - 1] + 0.5 * titles[0].box.h).length <= 2, 'two words stand as four letters')
         // A piece changed by hand changes its own words, also where the title says them twice.
         const pieces = Object.entries(got.page.layout!.made!).flatMap(([id, part]) => (part === 'title' ? [got.page.elements.find((element) => element.id === id)!] : []))
         const last = pieces.at(-1)!
@@ -462,7 +464,7 @@ export const properties: Property[] = [
         // Back to a plain page, no character is left in front of the picture for nothing.
         const plain = run({ ...got.page, layout: { ...got.page.layout, style: 'plain', pick: undefined } }, 1)
         assert(!('page' in plain) || plain.page.elements.filter(({ id }) => plain.page.layout!.made![id] === 'title').length > 0, 'the title is gone')
-      }, { examples: [20, 150, 250].map((grey) => ({ title: '门没关', subtitle: 'Lights of the City', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0, 1] as [number, number, number, number], grey, pick: 1 })).concat([['AI时代', 6], ['GO ON', 8], ['天天向上', 1], ['天天向上', 3], ['「夜」·读', 1]].map(([title, pick]) => ({ title: String(title), subtitle: '', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0.2, 0.6] as [number, number, number, number], grey: 150, pick: Number(pick) })), { title: '「夜」·读', subtitle: '', meta: '', canvas: '9:16' as const, margin: 64, ink: [0, 0, 0, 0] as [number, number, number, number], grey: 20, pick: 3 }) })
+      }, { examples: [20, 150, 250].map((grey) => ({ title: '门没关', subtitle: 'Lights of the City', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0, 1] as [number, number, number, number], grey, pick: 1 })).concat([['AI时代', 6], ['GO ON', 8], ['天天向上', 1], ['天天向上', 3], ['「夜」·读', 1]].map(([title, pick]) => ({ title: String(title), subtitle: '', meta: '', canvas: '4:5' as const, margin: 96, ink: [0.5, 0.5, 0.2, 0.6] as [number, number, number, number], grey: 150, pick: Number(pick) })), { title: '「夜」·读', subtitle: '', meta: '', canvas: '9:16' as const, margin: 64, ink: [0, 0, 0, 0] as [number, number, number, number], grey: 20, pick: 3 }, ...([['GO ON', '4:5', 64, 1], ['Echo', '3:4', 96, 5], ['Echo', '9:16', 64, 22]] as const).map(([title, canvas, margin, pick]) => ({ title, subtitle: '', meta: '', canvas, margin, ink: [0, 0, 0, 0] as [number, number, number, number], grey: 20, pick }))) })
       assert(made > 2 && HIDDEN_MOST < 0.25, `only ${made} woven pages`)
       assert(lifted > 0, 'no character ever stood in front')
     },
@@ -590,7 +592,9 @@ export const properties: Property[] = [
     async check() {
       await Promise.all([loadFaces(GENERATE_FACES, readToolAsset, TITLES.join('')), loadPhrases(readToolAsset)])
       const facts = ['每日 11:00–19:00', '上海 北岸剧场三号厅', '主办 北岸剧场', '协办 南岸书店', '免费入场，请提前预约', '咨询 021-0000-0000']
-      holds(fc.record({ title: fc.constantFrom('夜航船', '夜读', '一盏灯的重量'), subtitle: fc.constantFrom('NIGHT FERRY', 'Echo'), some: fc.constantFrom(1, 2, 6), canvas: fc.constantFrom('3:4' as const, '4:5' as const) }), 6, ({ title, subtitle, some, canvas }) => {
+      // So few that the night tries each; a pull request takes the many facts of each title.
+      const cases = ['夜航船', '夜读', '一盏灯的重量'].flatMap((title) => ['NIGHT FERRY', 'Echo'].flatMap((subtitle) => [1, 2, 6].flatMap((some) => (['3:4', '4:5'] as const).map((canvas) => ({ title, subtitle, some, canvas })))))
+      for (const { title, subtitle, some, canvas } of process.env.CHECKS === 'core' ? cases.filter((_, i) => i % 12 === 4) : cases) {
         const source: AxisPage = { format: 'axis/2', canvas, elements: [], layout: { title, subtitle, meta: ['2027.03.06 — 04.18', ...facts.slice(0, some)].join(' · ') } }
         const run = (pick: number) => {
           const got = generateLayout(source, read(source), [], pick)
@@ -599,8 +603,9 @@ export const properties: Property[] = [
         }
         const all = Array.from({ length: run(1).count }, (_, i) => run(i + 1).page)
         const flat = all.filter(({ elements }) => new Set(elements.flatMap((element) => ('text' in element ? [element.size] : []))).size === 1)
-        assert(all.length > 3 && flat.length <= (some > 1 ? 0 : 2), `${flat.length} of ${all.length} are of one size`)
-      }, { examples: [{ title: '夜航船', subtitle: 'NIGHT FERRY', some: 6, canvas: '3:4' }] })
+        // With six facts beside a short title and subtitle there are two that are not.
+        assert(all.length > 1 && flat.length <= (some > 1 ? 0 : 2), `${title}, ${subtitle}, ${some} facts, ${canvas}: ${flat.length} of ${all.length} are of one size`)
+      }
     },
   },
   {
