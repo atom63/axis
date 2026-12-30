@@ -1,0 +1,71 @@
+{
+  "id": "lens-lunge",
+  "name": "Lens Lunge",
+  "zh": "冲镜头",
+  "made": "2026-12-29",
+  "posters": [
+    {
+      "id": "eat-more",
+      "zh": "多吃点",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "just-a-sniff",
+      "zh": "闻一下",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "just-a-trim",
+      "zh": "只剪一点点",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "final-price",
+      "zh": "就这个价",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "last-pair",
+      "zh": "最后一双",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "hold-still",
+      "zh": "别动",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "look-here",
+      "zh": "看镜头",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "your-turn",
+      "zh": "你来唱",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "for-you",
+      "zh": "给你的",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

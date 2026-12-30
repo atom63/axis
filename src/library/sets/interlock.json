@@ -1,0 +1,36 @@
+{
+  "id": "interlock",
+  "name": "Interlock",
+  "zh": "图文穿插",
+  "made": "2026-12-29",
+  "posters": [
+    {
+      "id": "door-open",
+      "zh": "门没关",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "there-goes-my-umbrella",
+      "zh": "风真大",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "hold-on",
+      "zh": "抓稳",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "long-walk",
+      "zh": "街很短，遛很久",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}
