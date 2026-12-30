@@ -15,6 +15,8 @@ import { keyOf, trackedFiles } from './inputs.ts'
  */
 
 const MACHINES = 8
+/** At night every case runs, and the editor's pictures are drawn whole. */
+const NIGHT_MACHINES = 12
 /** What a machine is filled up to, in seconds: starting one more costs about 40 of its own. */
 const FULL = 120
 const SLOTS = 4
@@ -27,9 +29,9 @@ export interface Machine {
 
 const cost = ({ check, seconds }: Unit) => seconds * (check.slots ?? 1)
 
-export function spread(units: Unit[]): Machine[] {
+export function spread(units: Unit[], most = MACHINES): Machine[] {
   if (!units.length) return []
-  const count = Math.min(MACHINES, Math.ceil(units.reduce((sum, unit) => sum + cost(unit), 0) / SLOTS / FULL))
+  const count = Math.min(most, Math.ceil(units.reduce((sum, unit) => sum + cost(unit), 0) / SLOTS / FULL))
   const machines = Array.from({ length: count }, () => ({ units: [] as Unit[], cost: 0 }))
   for (const unit of [...units].sort((a, b) => cost(b) - cost(a))) {
     const machine = machines.reduce((least, other) => (other.cost < least.cost ? other : least))
@@ -83,7 +85,7 @@ if (import.meta.main ?? process.argv[1]?.endsWith('plan.ts')) {
   }
   const keys = new Map(units.map((unit) => [unit, keyOf(unit, files)]))
   const kept = units.filter((unit) => passed.has(keys.get(unit)!))
-  const machines = spread(units.filter((unit) => !kept.includes(unit)))
+  const machines = spread(units.filter((unit) => !kept.includes(unit)), NIGHT === 'true' ? NIGHT_MACHINES : MACHINES)
   const told = [
     ...machines.map(({ name, units, seconds }) => `- **${name}** (about ${seconds} s): ${units.join(', ')}`),
     `- **passed before on the same files** (${kept.length} of ${units.length}): ${kept.map(({ name }) => name).join(', ') || 'none'}`,

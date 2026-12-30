@@ -279,9 +279,12 @@ try {
     await page.emulateMedia({ reducedMotion: null })
     await button(board, '用第 3 版', 'Use version 3').waitFor({ timeout: 60_000 })
     await button(board, '用第 1 版', 'Use version 1').waitFor({ timeout: 60_000 })
+    await button(board, '用第 2 版', 'Use version 2').waitFor({ timeout: 60_000 })
+    // The last version stands a moment before the agent has ended its turn, longer on a slow machine.
+    for (let waited = 0; (await loops()) && waited < 15_000; waited += 250) await page.waitForTimeout(250)
+    if (await loops()) throw new Error('something still moves when the agent is done')
     await page.waitForTimeout(500)
     await shot('13-versions')
-    if (await loops()) throw new Error('something still moves when the agent is done')
     const tops = await board.locator('.page-thumb').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top))
     if (tops.length !== 3 || new Set(tops.map(Math.round)).size !== 1) throw new Error('the versions are not side by side')
     if (JSON.stringify(onDisk()) !== JSON.stringify(before)) throw new Error('making versions changed the poster')

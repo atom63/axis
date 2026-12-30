@@ -595,8 +595,9 @@ if (mine()) {
   if (!line.includes('crop 4:5') || !line.includes('mask ')) throw new Error(`preprocess line: ${line}`)
   for (const tool of tools.filter((item) => item.inputs.some((input) => input.kind === 'image'))) {
     if (!mine(1, true)) continue
-    // A sticker has words on it unless it is a photo cut out.
-    const parameters = tool.id === 'sticker' ? tool.presets.find((preset) => preset.id === 'camera')!.parameters : {}
+    // These two show something else than a photo to begin with: words, and a drawn figure.
+    const showing = { sticker: 'camera', 'barrier-grid': 'robot' }[tool.id]
+    const parameters = showing ? tool.presets.find((preset) => preset.id === showing)!.parameters : {}
     const whole = run(tool, 3, {}, parameters)
     const a = run(tool, 3, { [cropKey('subject')]: frame }, parameters)
     const b = run(tool, 3, { [cropKey('subject')]: frame }, parameters)
