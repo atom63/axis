@@ -1,7 +1,7 @@
 import type { ToolDefinition } from '../tools/types'
 import { laysType } from '../tools/layout/plain'
 
-export const LIBRARY_TABS = ['pages', 'graphics', 'text', 'photos', 'arrange', 'palettes', 'effects', 'paper', 'overlays', 'layers'] as const
+export const LIBRARY_TABS = ['pages', 'copy', 'graphics', 'text', 'photos', 'arrange', 'palettes', 'effects', 'paper', 'overlays', 'layers'] as const
 /** What a sheet on the page, and the back of any, has of them: the rest is about the finished page. */
 export const INNER_TABS: readonly LibraryTab[] = LIBRARY_TABS.filter((tab) => tab !== 'pages' && tab !== 'effects')
 /** What is set on the whole page: in the studio at its foot, not in the library. */

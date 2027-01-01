@@ -162,7 +162,7 @@ const tabOf = (tool: string | undefined): LibraryTab => (tool && OVERLAY_TOOLS.i
 export function LayoutPage(props: LayoutPageProps) {
   const compact = useCompact()
   // What is open stays open from page to page, so the list of pages can be walked.
-  const [first] = useState<LibraryTab>(() => (props.sample ? SAMPLE_TABS[props.sample] : props.source || (props.id && keptPage(props.id)) ? 'layers' : tabOf(props.tool)))
+  const [first] = useState<LibraryTab>(() => (props.sample ? SAMPLE_TABS[props.sample] : !props.source && props.id && keptPage(props.id)?.was ? 'copy' : props.source || (props.id && keptPage(props.id)) ? 'layers' : tabOf(props.tool)))
   const [tab, setTab] = useState<LibraryTab>(isPagePart(first) ? 'layers' : first)
   const [part, setPart] = useState<LibraryTab | undefined>(isPagePart(first) ? first : undefined)
   const [timing, setTiming] = useState(false)
@@ -216,6 +216,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       document.title = site
     }
   }, [name])
+  const [was] = useState(() => (source ? undefined : keptPage(id)?.was))
   const [selected, setSelected] = useState(initialSelected)
   const [drawing, setDrawing] = useState<Drawing>()
   /** The panel that lists the areas without words is open, so the page shows them. */
@@ -896,6 +897,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     tab,
     selected,
     onSelect: select,
+    was,
+    onPhotos: (id) => {
+      select(id)
+      openTab('photos')
+    },
     uploads,
     pages: pageActions,
     folder,

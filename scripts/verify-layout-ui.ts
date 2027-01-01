@@ -2183,6 +2183,56 @@ try {
     await ok('a page with entrances opens on a frame where all of it is there')
   })
 
+  await part('a remixed poster has all its words in one list', 25, async () => {
+    await echoPage()
+    await page.goto(`${url}#/library?poster=${encodeURIComponent('christmas/mind-the-tree')}`)
+    await page.getByRole('dialog').getByRole('button', { name: 'Remix' }).click()
+    const fields = page.locator('.copy-field textarea')
+    const left = page.locator('.library-panel > [role=status]')
+    await fields.first().waitFor()
+    await typeOnRoles(page, 'the list of words')
+    const listed = await fields.count()
+    assert.ok((await left.innerText()).startsWith(`${listed} `), `${listed} places are listed and the note says: ${await left.innerText()}`)
+    const values = () => fields.evaluateAll((all) => all.map((field) => (field as HTMLTextAreaElement).value))
+    const title = (await values()).indexOf('MIND THE TREE')
+    // Typed one after the other, each stays where it is, and Chinese typed over Latin is drawn.
+    await fields.nth(title).fill('')
+    await page.keyboard.type('河边')
+    assert.equal((await values())[title], '河边')
+    assert.equal(await fields.nth(title).evaluate((field) => field === document.activeElement), true, 'the field loses the hand')
+    await page.waitForFunction((count) => document.querySelector('.library-panel > [role=status]')!.textContent!.startsWith(`${count} `), listed - 1)
+    await page.locator('.layout-notices').getByText(/^This typeface has no/).waitFor({ state: 'detached' })
+    const kept = () => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith('axis-studio:page:')).map(([, value]) => JSON.parse(value)).find(({ was }) => was))
+    // A mark typed first does not take the field away.
+    await fields.nth(title).fill('')
+    await page.keyboard.type('¥50')
+    assert.equal((await values())[title], '¥50')
+    // Emptied and left, a field has its words back.
+    await fields.nth(0).fill('')
+    await fields.nth(0).blur()
+    assert.ok((await values())[0], 'a field is left empty')
+    // A sticker without its words goes, and an undo brings it back to its place.
+    const before = await values()
+    const sticker = page.locator('.copy-field').filter({ has: page.getByRole('textbox', { name: /最后一棵/ }) })
+    const stickers = (await kept()).page.elements.filter((element: { tool?: string }) => element.tool === 'sticker').length
+    await sticker.getByRole('button').click()
+    await page.locator('.copy-field').filter({ has: page.getByRole('textbox', { name: /LAST ONE/ }) }).getByRole('button').click()
+    await page.waitForFunction((count) => document.querySelectorAll('.copy-field').length === count, listed - 2)
+    assert.equal((await kept()).page.elements.filter((element: { tool?: string }) => element.tool === 'sticker').length, stickers - 1, 'an empty sticker stays on the page')
+    await button('Undo').click()
+    await button('Undo').click()
+    await page.waitForFunction((count) => document.querySelectorAll('.copy-field').length === count, listed)
+    assert.deepEqual(await values(), before)
+    // What the poster said is still known when the page is opened again.
+    await page.reload()
+    await fields.first().waitFor()
+    assert.ok((await left.innerText()).startsWith(`${listed - 1} `), `after a reload the note says: ${await left.innerText()}`)
+    // A photo leads to the photos, for the picture it is in.
+    await page.getByRole('region', { name: 'Photos', exact: true }).getByRole('button', { name: 'Original' }).first().click()
+    await page.getByText(/^Click to change the photo in/).waitFor()
+    await ok('a remixed poster has all its words in one list')
+  })
+
   await part('words are held by themselves, photos stay whole, and an export is one file', 20, async () => {
     // A line in a frame far larger than it is, and one whose frame runs off the page, as posters are made.
     const poster = {

@@ -84,12 +84,12 @@ export function configPage(config: AxisConfig, carried?: Carried): AxisPage | un
 export function savePage(id: string, page: AxisPage): boolean {
   const kept = keptPage(id)
   if (kept && !pageContent(kept)) {
-    const { name, made, at, page: old } = kept
-    if (!writePage(newPageId(), { ...(name ? { name } : {}), made, at, page: old })) return false
+    const { name, made, at, was, page: old } = kept
+    if (!writePage(newPageId(), { ...(name ? { name } : {}), made, at, ...(was ? { was } : {}), page: old })) return false
   }
-  const { name, made } = kept ?? {}
+  const { name, made, was } = kept ?? {}
   const at = Date.now()
-  return writePage(id, { ...(name ? { name } : {}), made: made ?? at, at, page })
+  return writePage(id, { ...(name ? { name } : {}), made: made ?? at, at, ...(was ? { was } : {}), page })
 }
 
 /** Puts a tool's picture on the page changed last, over what is there; the editor opens with it. */

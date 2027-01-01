@@ -71,6 +71,37 @@
   padding-block-start: 0;
 }
 
+.copy-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-item);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.copy-field {
+  display: flex;
+  align-items: start;
+  gap: var(--a63-spacing-tight);
+}
+
+.copy-field__box {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+/* One line until there is more to say. */
+.copy-field textarea {
+  min-block-size: 1lh;
+  resize: none;
+}
+
+/* Words of the poster this page was made from, until they are written over. */
+.copy-field[data-old] .copy-field__words {
+  color: var(--a63-text-secondary);
+}
+
 .library-section__header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

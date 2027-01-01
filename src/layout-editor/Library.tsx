@@ -2,6 +2,7 @@ import { Button, MediaTile, ScrollArea, SearchField } from '@atom63/ui-react'
 import { PanelLeftClose, Plus, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SliderField } from '../components/fields'
+import { CopyPanel } from './CopyPanel'
 import { FieldRows } from '../components/fieldRows'
 import { Hint } from '../components/Hint'
 import { PresetCard, type PresetStatus } from '../components/PresetGrid'
@@ -64,6 +65,10 @@ export interface LibraryProps {
   tab: LibraryTab
   selected?: string
   onSelect: (id: string) => void
+  /** What the poster this page was made from said and showed. */
+  was?: readonly string[]
+  /** Opens the photos for the one in this element. */
+  onPhotos: (id: string) => void
   uploads: Uploads
   /** Puts something new on the page. */
   onAdd: (item: LibraryItem) => void
@@ -110,6 +115,7 @@ export function LibraryPart(props: LibraryProps) {
   return (
     <FieldRows value>
       {tab === 'pages' ? (props.folder ?? <PagesPanel id={editor.id} page={page} actions={props.pages} kept={editor.kept} />) : null}
+      {tab === 'copy' ? <CopyPanel editor={editor} was={props.was} selected={selected} onSelect={onSelect} onPhotos={props.onPhotos} /> : null}
       {/* Another graphic, or another tool asked for, starts its section anew. */}
       {tab === 'graphics' ? <GraphicsPanel key={props.tool} {...props} graphic={graphic} /> : null}
       {tab === 'text' ? <TextsPanel onAdd={props.onAdd} /> : null}

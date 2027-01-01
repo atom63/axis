@@ -30,6 +30,7 @@ import {
   Palette,
   PanelsTopLeft,
   Pencil,
+  PencilLine,
   Play,
   Ratio,
   Redo2,
@@ -77,7 +78,7 @@ import { CurvePart, ElementMotion, LengthPart, LoopBar, OrderPart } from './Moti
 import { enterAll, partOf, stillPage, travelOf, wayOf, type End, type MotionPart } from './phoneMotion'
 import { photoHolder } from './photo'
 import { PhotoCut } from './PhotoCut'
-import { BOARDS, CARDS, isAct, PAPERS, staysAt, STEP_TOOLS, STEPS, stepOf, STICKERS, toolAfter, toolsFor, type Act, type ElementTool, type PageTool, type PhoneTool, type Step } from './phoneSteps'
+import { BOARDS, CARDS, isAct, isList, PAPERS, staysAt, STEP_TOOLS, STEPS, stepOf, STICKERS, toolAfter, toolsFor, type Act, type ElementTool, type PageTool, type PhoneTool, type Step } from './phoneSteps'
 import type { Playhead } from './playhead'
 import { regrid } from './regrid'
 import { SeparationPanel } from './SeparationPanel'
@@ -92,6 +93,7 @@ import { WordsField } from './WordsField'
 
 const PAGE_ICONS: Record<PageTool, LucideIcon> = {
   draw: Dices,
+  copy: PencilLine,
   drawn: ListChecks,
   ratio: Ratio,
   palettes: Palette,
@@ -188,7 +190,9 @@ export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosi
     const next = open && toolAfter(open.tool, chosen, root)
     // What was only just put on the page goes again with the cross.
     const added = open && chosen && !open.before.elements.some(({ id }) => id === chosen.id)
-    if (open) setOpen(next && { tool: next, element: chosen?.id, before: added || next === 'layers' ? open.before : root })
+    // A photo opened from a list goes back to it.
+    const back = next === open?.tool && open?.back && isList(open.back.tool) ? open.back : undefined
+    if (open) setOpen(next && { tool: next, back, element: isList(next) ? undefined : chosen?.id, before: added || isList(next) ? open.before : root })
   }
   if (wording && element?.kind === 'text' && open?.tool !== 'words') setOpen({ tool: 'words', element: element.id, before: open?.before ?? root })
   const worded = useRef(onWorded)
@@ -238,7 +242,7 @@ export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosi
       setEnd('from')
     }
     loop.pause()
-    setOpen({ tool, element: chosen?.id, before: root })
+    setOpen({ tool, element: isList(tool) ? undefined : chosen?.id, before: root })
   }
   /** From the settings of a kind back to the kinds, and from a tool back to where it was opened. */
   const leave = () => setOpen(open?.settings ? { ...open, settings: undefined } : open?.back)
@@ -255,6 +259,11 @@ export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosi
       setOpen({ tool: 'motion', before: root })
       onSelect(id)
     }
+  }
+  /** The photos for an element, from the list of all the words. */
+  function openPhotos(id: string) {
+    setOpen({ tool: 'photos', element: id, before: root, back: open })
+    if (id !== chosen?.id) onSelect(id)
   }
   const sweeps = !!timeline && !!findTrack(timeline, LIGHT_TARGET)
   function act(what: Act) {
@@ -396,7 +405,7 @@ export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosi
                         onPosing={onPosing}
                       />
                     ) : (
-                      <ToolPart card={card} tool={open.tool} library={library} element={element} playhead={playhead} loop={loop} span={curveSpan()} onMotion={openMotion} />
+                      <ToolPart card={card} tool={open.tool} library={library} element={element} playhead={playhead} loop={loop} span={curveSpan()} onMotion={openMotion} onPhotos={openPhotos} />
                     )}
                   </KindLayerContext>
                 </FieldRows>
@@ -527,7 +536,7 @@ function LayerTools({ editor: { page, inside, edit }, selected, onDuplicate, onR
   )
 }
 
-function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion }: { card: Draw; tool: PhoneTool; library: LibraryProps; element?: ResolvedElement; playhead: Playhead; loop: PhoneLoop; span?: readonly [number, number]; onMotion: (id: string, part?: MotionPart) => void }) {
+function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion, onPhotos }: { card: Draw; tool: PhoneTool; library: LibraryProps; element?: ResolvedElement; playhead: Playhead; loop: PhoneLoop; span?: readonly [number, number]; onMotion: (id: string, part?: MotionPart) => void; onPhotos: (id: string) => void }) {
   const { editor, uploads, onSelect } = library
   switch (tool) {
     case 'words':
@@ -551,6 +560,8 @@ function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion
         </>
       )
     }
+    case 'copy':
+      return <LibraryPart {...library} tab={tool} onPhotos={onPhotos} />
     case 'graphics':
     case 'text':
       return <LibraryPart {...library} tab={tool} />

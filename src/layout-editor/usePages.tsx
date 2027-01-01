@@ -39,16 +39,16 @@ export function usePages(open?: { id: string; page: AxisPage }) {
   }
 
   /** Keeps something as a page of its own, with the picture it already has. Undefined when the browser would not keep it. */
-  function keep(page: AxisPage, name?: string, picture?: string) {
-    const added = addPage(page, name)
+  function keep(page: AxisPage, name?: string, picture?: string, was?: string[]) {
+    const added = addPage(page, name, was)
     if (!added) refuse()
     else if (picture) writePagePicture(added, picture)
     return added
   }
 
   /** Keeps something as a page of its own and opens it; the open page stays as it is. */
-  function openNew(page: AxisPage, name?: string, picture?: string) {
-    const added = keep(page, name, picture)
+  function openNew(page: AxisPage, name?: string, picture?: string, was?: string[]) {
+    const added = keep(page, name, picture, was)
     if (added) show(added)
     return !!added
   }
@@ -59,7 +59,7 @@ export function usePages(open?: { id: string; page: AxisPage }) {
     rename: setRenaming,
     copy: (id) => {
       const content = contentOf(id)
-      if (content) (open ? openNew : keep)(content, t('page.copyName', { name: nameOf(id) }), pagePicture(id))
+      if (content) (open ? openNew : keep)(content, t('page.copyName', { name: nameOf(id) }), pagePicture(id), keptPage(id)?.was)
     },
     remove: (id) => {
       const kept = keptPage(id)
@@ -73,7 +73,7 @@ export function usePages(open?: { id: string; page: AxisPage }) {
         action: {
           label: t('page.undo'),
           onClick: () => {
-            if (!writePage(id, { name: kept.name, made: kept.made, at: kept.at, page: kept.page })) return
+            if (!writePage(id, { name: kept.name, made: kept.made, at: kept.at, ...(kept.was ? { was: kept.was } : {}), page: kept.page })) return
             if (picture) writePagePicture(id, picture)
             if (open) show(id)
           },
@@ -82,11 +82,11 @@ export function usePages(open?: { id: string; page: AxisPage }) {
     },
   }
 
-  /** Opens a page that carries its photos as a page of its own; `picture` shows it until it is drawn. False when the browser would not keep it. */
-  async function openPage(carried: AxisPage, name?: string, picture?: string) {
-    const { keepPhotos, takePhotos } = await import('./photoFiles')
+  /** Opens a page that carries its photos as a page of its own; `picture` shows it until it is drawn. A poster `remixed` is remembered for what it said. False when the browser would not keep it. */
+  async function openPage(carried: AxisPage, name?: string, picture?: string, remixed = false) {
+    const [{ keepPhotos, takePhotos }, { contentOf: said }] = await Promise.all([import('./photoFiles'), import('./copy')])
     const { page, photos, missing } = await takePhotos(carried)
-    const added = keep(page, name, picture)
+    const added = keep(page, name, picture, remixed ? said(page) : undefined)
     if (!added) return false
     await keepPhotos(photos)
     if (missing.length) toast.warning(t('page.photosMissing', { photos: missing.join(', ') }))
