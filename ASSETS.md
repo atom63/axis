@@ -11,7 +11,7 @@ passed on as a collection or sold.
 | Small objects | `public/objects/` | Photos made the same way, the paper pieces cut out by `scripts/samples/cut_objects.py`. |
 | Drawings | `public/drawings/` | Made with an image generation model; the first were cut out of a white ground. |
 | Material plates | `public/materials/` | Rendered or computed by the scripts in `scripts/materials/`. |
-| Poster library | `public/library/` | Posters by ATOM63, all rights reserved. You may open them in the studio and change them for yourself; to publish or sell one, or a version close to it, ask first. The pictures in them were made with image generation models or drawn by scripts. |
+| Poster library | `public/library/` | Posters by ATOM63, all rights reserved. You may remix one in the studio and use the result for any purpose, paid work included. You may not sell one, or a remix of one, as a template. To publish or sell one as it is, ask first. [NOTICE](./NOTICE) has the full terms. The pictures in them were made with image generation models or drawn by scripts. |
 | Example pages | `public/pages/` | Pictures of pages made with this studio. |
 | The Atom63 name, logo and marks | `public/favicons/`, `public/og.png`, wherever they appear | Not licensed for use in other products. |
 
