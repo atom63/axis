@@ -13,7 +13,8 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useI18n } from '../i18n/context'
 import { credited } from '../credit/credit'
 import { canvasPng } from '../engine/rasterize'
-import { downloadBlob, exportSvgBundle, markedPng } from '../io/export'
+import { exportSvgBundle, markedPng } from '../io/export'
+import { saveOut } from '../io/saveOut'
 import { encodeLoop, videoExportSupported } from '../io/video'
 import { PageBar } from '../layout-editor/PageBar'
 import { isPagePart } from '../layout-editor/libraryTabs'
@@ -543,9 +544,9 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   /** What a file system takes of the page's name. */
   const fileName = name.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60)
 
-  /** Exports are downloads, and beside the page when it is a file. */
-  async function saved(save: (keep: (blob: Blob, filename: string) => unknown) => Promise<unknown>) {
-    if (!source) return save(downloadBlob)
+  /** Exports go to the person, who hears `done`, and beside the page when it is a file. */
+  async function saved(save: (keep: (blob: Blob, filename: string) => unknown) => Promise<unknown>, done: string) {
+    if (!source) return saveOut(save, t, done)
     const paths: string[] = []
     const keep = async (blob: Blob, filename: string) => {
       const path = await source.writeOut(filename, blob)
@@ -567,10 +568,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       const back = whole.fold && (await backCanvas({ ...whole, t: at }, pictures, scale))
       // The file carries its photos, so it opens on any computer; in the workspace the page is a file already.
       const file = source ? undefined : await carryPhotos({ ...page, t: (pageMoves(whole) && at) || undefined, output: { ...page.output, png: { scale }, svg: true } })
-      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, at, finishes, acrylics), pageSeparation(whole, scale), print, back, mark, save, !source && !withSources))
+      // Beside a page that is a file, `saved` says where it went.
+      const done = t(withSources ? 'export.done' : 'export.done.png', { width: Math.round(width * scale), height: Math.round(height * scale) })
+      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, at, finishes, acrylics), pageSeparation(whole, scale), print, back, mark, save, !source && !withSources), done)
       countExport('still')
-      // Beside a page that is a file, `saved` has said where it went.
-      if (!source) toast.success(t(withSources ? 'export.done' : 'export.done.png', { width: Math.round(width * scale), height: Math.round(height * scale) }))
     } catch (caught) {
       toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
     } finally {
@@ -597,9 +598,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
         files[`${fileName}-${versionName(index)}.png`] = new Uint8Array(await (await credited(mark ? await markedPng(png) : png)).arrayBuffer())
       }
       // A PNG is packed already.
-      await saved(async (save) => save(new Blob([zipSync(files, { level: 0 }) as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), `${fileName}.zip`))
+      await saved(async (save) => save(new Blob([zipSync(files, { level: 0 }) as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), `${fileName}.zip`), t('export.versions.done', { count: Object.keys(files).length }))
       countExport('still')
-      if (!source) toast.success(t('export.versions.done', { count: Object.keys(files).length }))
     } catch (caught) {
       toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
     } finally {
@@ -642,11 +642,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
         back,
         mark,
       })
-      await saved(async (save) => save(blob, `${fileName}.${extension}`))
-      countExport('video')
       const message = t('loop.done', { format: extension.toUpperCase(), codec, ...size, size: (blob.size / 1024 / 1024).toFixed(1) })
+      await saved(async (save) => save(blob, `${fileName}.${extension}`), message)
+      countExport('video')
       setVideo({ message })
-      toast.success(message)
+      if (source) toast.success(message)
     } catch (caught) {
       const message = isAbort(caught) ? t('loop.cancelled') : t('loop.failed', { error: caught instanceof Error ? caught.message : String(caught) })
       setVideo({ message })
