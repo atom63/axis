@@ -198,7 +198,8 @@ the code, [NOTICE](./NOTICE) those for the studio and what you export.
 | You want to | Terms |
 | --- | --- |
 | Use the studio at tools.atom63.io, for paid work too | Allowed, free for now. These terms may change later |
-| Use the pictures and videos you export, for paid work too | Allowed, without asking and without a credit. ATOM63 claims no rights in them, and a later change of terms does not touch what you exported before it |
+| Use the pictures and videos you export, for paid work too | Allowed, without asking and without a credit. ATOM63 claims no rights in them, and a later change of terms does not touch what you exported before it. Library posters have the terms in the next row |
+| Remix a poster from the library, for paid work too | Allowed, without asking and without a credit. Selling a poster or a remix of it as a template is not, and to publish or sell one as it is, ask first |
 | Read this code on GitHub, or fork it there | Allowed |
 | Run, copy, change, pass on or sell this code, or use it in a product or service | Needs written permission from ATOM63 first: open an issue |
 
