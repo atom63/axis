@@ -108,7 +108,7 @@ engine; this file is the short version for coding agents.
   taken apart do not go in here, nor into a commit or a pull request. This repository holds the tool and what a person needs to run it.
 - `npm run verify:leaks` looks for secrets and local paths in the tracked files, and fails for a new file in a folder that
   holds such knowledge (`.claude/skills/`, `scripts/samples/`, `docs/`) until `scripts/fixtures/public-knowledge.json` names it.
-- The code is under PolyForm Noncommercial, not an open source licence: take in no code whose licence forbids that (GPL, AGPL),
+- The code is all rights reserved (`LICENSE`), not open source: take in no code whose licence forbids that (GPL, AGPL),
   and take no outside contribution without the author's written agreement that ATOM63 may license it.
 
 ## Pull requests
