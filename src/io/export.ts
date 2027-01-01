@@ -8,7 +8,12 @@ import { markSvg, withMark } from '../credit/mark'
 
 /** Saves a file to the downloads, with the credit in its metadata. */
 export async function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(await credited(blob))
+  downloadFile(await credited(blob), filename)
+}
+
+/** Saves a file to the downloads as it is. */
+export function downloadFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.download = filename

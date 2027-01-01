@@ -1,7 +1,8 @@
 import { toast } from '@atom63/ui-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ParameterValue } from '../engine/parameterSchema'
-import { downloadBlob, exportSvgBundle } from '../io/export'
+import { exportSvgBundle } from '../io/export'
+import { saveOut } from '../io/saveOut'
 import { encodeLoop } from '../io/video'
 import { useI18n } from '../i18n/context'
 import { renderOutput } from '../render/outputs'
@@ -490,10 +491,11 @@ export function useToolSession({ initialToolId, initialSeed, initialPreset, onTo
         toast.success(tr('workspace.exported', { paths: written.path }))
         return
       }
-      await downloadBlob(video.blob, `${base}.${video.extension}`)
       const sidecar = exportConfig(tool, { seed, t: 0, inputs: state.inputs, parameters: state.parameters, timeline, ratio }, { preset: lastPresetId, output: { png: false, video: { format: 'mp4' }, separation } })
-      await downloadBlob(new Blob([JSON.stringify(sidecar, null, 2)], { type: 'application/json;charset=utf-8' }), `${base}.json`)
-      toast.success(done)
+      await saveOut(async (save) => {
+        await save(video.blob, `${base}.${video.extension}`)
+        await save(new Blob([JSON.stringify(sidecar, null, 2)], { type: 'application/json;charset=utf-8' }), `${base}.json`)
+      }, tr, done)
     } catch (error) {
       if (isAbort(error)) {
         setLoopMessage(tr('loop.cancelled'))
@@ -544,8 +546,8 @@ export function useToolSession({ initialToolId, initialSeed, initialPreset, onTo
       const seedPart = request.seedBlend ? `${request.seed}-${request.seedBlend.to}-${Math.min(99, Math.max(1, Math.round(request.seedBlend.amount * 100)))}` : String(request.seed)
       const name = `tool_${tool.id}_${label || 'x'}_${seedPart}${exportScale === 2 ? '' : `@${exportScale}x`}`
       const svg = applyCamera(output.svg, current.camera)
-      await exportSvgBundle(name, svg, output.width, output.height, sidecar, exportScale, undefined, separationOptions(exportScale), svg, undefined, mark)
-      toast.success(tr('export.done', { width: Math.round(output.width * exportScale), height: Math.round(output.height * exportScale) }))
+      const done = tr('export.done', { width: Math.round(output.width * exportScale), height: Math.round(output.height * exportScale) })
+      await saveOut((save) => exportSvgBundle(name, svg, output.width, output.height, sidecar, exportScale, undefined, separationOptions(exportScale), svg, undefined, mark, save), tr, done)
     } catch (error) {
       toast.error(tr('workspace.exportFailed', { name: configPath ? configName(configPath) : tool.name, error: error instanceof Error ? error.message : String(error) }))
     } finally {

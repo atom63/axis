@@ -475,6 +475,39 @@ try {
   if ((await order()).length !== 2) throw new Error('the cross should take away what was just added')
   await page.getByRole('button', { name: '导出', exact: true }).click()
   await page.locator('.tool-export--sheet').waitFor()
+  // An iPhone keeps a download in Files: a picture goes to the share sheet, which can save it to Photos.
+  await page.evaluate(() => {
+    const shared: string[] = []
+    let late = false
+    Object.assign(window, { shared, tooLate: () => (late = true) })
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async ({ files }: { files: File[] }) => {
+        if (late) {
+          late = false
+          throw new DOMException('no tap', 'NotAllowedError')
+        }
+        shared.push(files.map(({ name, type }) => `${name.split('.').pop()} ${type}`).join())
+      },
+    })
+  })
+  const downloads: string[] = []
+  page.on('download', (download) => downloads.push(download.suggestedFilename()))
+  const sharedAre = (count: number) => page.waitForFunction((n) => (window as unknown as { shared: string[] }).shared.length === n, count)
+  const exportStill = page.locator('.tool-export--sheet').getByRole('button', { name: /^导出 PNG/ })
+  await exportStill.tap()
+  await sharedAre(1)
+  // A picture that took too long for the sheet to open by itself waits for a tap.
+  await page.evaluate(() => (window as unknown as { tooLate: () => void }).tooLate())
+  await exportStill.tap()
+  const toPhotos = page.getByRole('button', { name: '存到相册' })
+  await toPhotos.waitFor()
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  await toPhotos.tap()
+  await sharedAre(2)
+  const shared = await page.evaluate(() => (window as unknown as { shared: string[] }).shared)
+  if (shared.some((files) => files !== 'png image/png')) throw new Error(`the share sheet should get the one picture: ${JSON.stringify(shared)}`)
+  if (downloads.length) throw new Error(`a shared picture should not be downloaded too: ${downloads.join(', ')}`)
   await page.keyboard.press('Escape')
   await page.locator('.tool-export--sheet').waitFor({ state: 'detached' })
 
