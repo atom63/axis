@@ -192,17 +192,17 @@ After `npm install`, use `npx atom63 component <name>` / `npx atom63 token <name
 
 ## License
 
-The source is public, under the [PolyForm Noncommercial License 1.0.0](./LICENSE). It is not an open source licence.
+The source is public to read, but it is not open source: all rights are reserved. [LICENSE](./LICENSE) has the terms for
+the code, [NOTICE](./NOTICE) those for the studio and what you export.
 
 | You want to | Terms |
 | --- | --- |
-| Use the studio at tools.atom63.io, for paid work too | Allowed, free |
-| Use the pictures and videos you export, for paid work too | Allowed, without asking and without a credit. ATOM63 claims no rights in them |
-| Read, run or change this code for yourself, study or research | Allowed |
-| Pass the code or a changed version on, not for money | Allowed, with the licence and the lines in [NOTICE](./NOTICE) |
-| Use this code in a product, a service or other commercial work | Needs a separate licence from ATOM63: open an issue |
+| Use the studio at tools.atom63.io, for paid work too | Allowed, free for now. These terms may change later |
+| Use the pictures and videos you export, for paid work too | Allowed, without asking and without a credit. ATOM63 claims no rights in them, and a later change of terms does not touch what you exported before it |
+| Read this code on GitHub, or fork it there | Allowed |
+| Run, copy, change, pass on or sell this code, or use it in a product or service | Needs written permission from ATOM63 first: open an issue |
 
-Versions published before this change were under the MIT License and stay so. Fonts, pictures, the posters in the
+Copies published earlier under the MIT License or the PolyForm Noncommercial License keep those terms. Fonts, pictures, the posters in the
 library and the Atom63 name and logo have terms of their own: see [ASSETS.md](./ASSETS.md).
 
 Exported files name the program that made them in their metadata (`src/credit/credit.ts`). The credit mark in the

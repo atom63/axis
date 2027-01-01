@@ -83,8 +83,13 @@ try {
 
   await check('each version gets its own verdict, a no its reasons; the filter keeps what is judged under it', async () => {
     const stored = (name: string) => {
-      const file = join(root, '.axis', `${name}.verdict.json`)
-      return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { verdict: string; reasons?: string[] }) : undefined
+      // Read it straight away: the server may remove the file between a look for it and the read.
+      try {
+        return JSON.parse(readFileSync(join(root, '.axis', `${name}.verdict.json`), 'utf8')) as { verdict: string; reasons?: string[] }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+        throw error
+      }
     }
     const until = async (what: string, test: () => boolean) => {
       for (let i = 0; i < 50 && !test(); i += 1) await page.waitForTimeout(100)

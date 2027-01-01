@@ -1,6 +1,6 @@
 # Assets and their terms
 
-The code in this repository is under the [PolyForm Noncommercial License 1.0.0](./LICENSE). That licence does not cover the assets below.
+The code in this repository is all rights reserved: see [LICENSE](./LICENSE). Those terms do not cover the assets below.
 What you export from the studio is yours to use, the sample photos, objects, drawings and materials in it included. The files themselves may not be
 passed on as a collection or sold.
 
