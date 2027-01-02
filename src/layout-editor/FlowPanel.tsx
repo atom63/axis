@@ -1,15 +1,13 @@
 import { Button, MediaTile, ScrollArea, SegmentedControl } from '@atom63/ui-react'
-import { ArrowUpRight, Trash2, Upload, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowUpRight, Trash2, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { TextareaField } from '../components/fields'
 import { useI18n } from '../i18n/context'
-import { UPLOAD_ACCEPT } from '../lib/imageUpload'
 import { PAPER_AMOUNT, PAPER_KINDS, PAPER_SEED } from '../paper/paper'
 import type { PageVersion } from '../page/types'
 import { sameText } from '../page/versions'
 import { tools } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
-import { SAMPLE_IMAGES } from '../tools/image/store'
 import { RATIO_SIZES } from '../tools/ratios'
 import { arrangeAlone } from './arrangeAlone'
 import { arrangedAs, mainGraphic, photoOf, pictureAlone, unfinished, versionName, withGraphic, withPaper, withPhoto, wordFields, type Flow, type FlowNode, type Words } from './flow'
@@ -18,6 +16,7 @@ import { picturePresets } from './libraryTabs'
 import { PageThumb } from './PageThumb'
 import { PanelHead } from './PanelHead'
 import { photoKey } from './photo'
+import { PhotoLibrary } from './PhotoLibrary'
 import type { Uploads } from './PhotoPicker'
 import { stablePage } from './stablePage'
 
@@ -110,43 +109,9 @@ interface OptionsProps {
 }
 
 function PhotoOptions({ version, uploads, onChoose }: OptionsProps & { uploads: Uploads }) {
-  const { t, sample: sampleName } = useI18n()
-  const picker = useRef<HTMLInputElement>(null)
   const main = mainGraphic(version)
   const shown = main && photoOf(main)
-  const current = shown && photoKey(shown.photo)
-  const photos = [...uploads.list, ...SAMPLE_IMAGES.map(({ key, label, thumb }) => ({ key, label: sampleName(key, label), href: `${import.meta.env.BASE_URL}${thumb}` }))]
-  const choose = (key: string) => onChoose({ change: (one) => withPhoto(one, key), picture: true })
-  return (
-    <>
-      <Button variant="secondary" size="sm" loading={uploads.busy} onClick={() => picker.current?.click()}>
-        <Upload aria-hidden />
-        {t('page.library.upload')}
-      </Button>
-      {/* eslint-disable-next-line atom63/no-raw-control -- the browser's file picker; the button above opens it */}
-      <input
-        ref={picker}
-        type="file"
-        hidden
-        accept={UPLOAD_ACCEPT}
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0]
-          event.currentTarget.value = ''
-          if (file) void uploads.add(file).then((key) => key && choose(key))
-        }}
-      />
-      {uploads.error ? (
-        <p className="library-none" role="alert">
-          {t('upload.failed', { error: uploads.error })}
-        </p>
-      ) : null}
-      <div className="library-grid">
-        {photos.map(({ key, label, href }) => (
-          <MediaTile key={key} size="sm" media={<img src={href} alt="" loading="lazy" draggable={false} />} label={label} pressed={key === current} onPressedChange={() => choose(key)} />
-        ))}
-      </div>
-    </>
-  )
+  return <PhotoLibrary uploads={uploads} current={shown && photoKey(shown.photo)} onChoose={(key) => onChoose({ change: (one) => withPhoto(one, key), picture: true })} />
 }
 
 function WordOptions({ fields, mode, busy, onChoose }: { fields: Words[]; mode: FlowMode; busy: boolean; onChoose: OptionsProps['onChoose'] }) {

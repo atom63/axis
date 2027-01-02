@@ -2,10 +2,7 @@
 // side margin and its ink top on the top margin; it is a quarter turn (taller than wide, as wide as small
 // text is high); it keeps a section step from the lockup's ink; and the lockup is the type-only poster's own for
 // the text it keeps, not moved. `--out <dir>` writes poster + overlay pairs.
-import { chromium } from 'playwright'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { findTool } from '../src/tools'
+import { readFileSync } from 'node:fs'
 import { layoutQa } from '../src/tools/layout/layer'
 import { TURNS, TURN_TEXTS, turnedParts, typeLayouts, type TypePoster } from '../src/tools/layout/type'
 import { TOL } from '../src/tools/layout/type/common'
@@ -13,10 +10,9 @@ import { TypeDrawer, type TypeRun } from '../src/tools/layout/type/setter'
 import { typeText } from '../src/tools/layout/type/text'
 import { buildToolRequest } from '../src/tools/request'
 import type { RatioId } from '../src/tools/ratios'
+import { anyFailed, fail, measured, outDir, readyTool, saveImage } from './posterCheck'
 import { readToolAsset } from './toolAssets'
 
-const outArg = process.argv.indexOf('--out')
-const outDir = outArg > 0 ? process.argv[outArg + 1] : undefined
 // `--cases <file.json>` sets other copy (review sheets); the checks are the same.
 const casesArg = process.argv.indexOf('--cases')
 const OWN_CASES = [
@@ -30,15 +26,11 @@ const RATIOS: RatioId[] = ['4:5', '1:1']
 const M = 48
 const SECTION = 48
 
-const tool = findTool('contour')
-if (!tool) throw new Error('no contour tool')
-await tool.prepare?.(readToolAsset)
+const tool = await readyTool('contour')
 
 const svgOf = (runs: TypeRun[], W: number, H: number) => { const d = new TypeDrawer(); const body = runs.map((run) => d.draw({ ...run, outline: false }, '#000')).join(''); return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${d.defsSvg()}</defs>${body}</svg>` }
 interface Case { id: string; side: string; W: number; H: number; poster: string; line: string; lock: string; foot: string }
 const cases: Case[] = []
-let ok = true
-const fail = (message: string) => { console.log(`FAIL ${message}`); ok = false }
 for (const item of CASES) for (const ratio of RATIOS) for (const side of TURNS) for (const reads of TURN_TEXTS) {
   const parameters = { 'layout.mode': 'avoid', 'layout.solver': 'interlock', 'layout.turn': side, 'layout.turnText': reads, 'palette.preset': item.palette }
   const inputs = { 'layout.title': item.title, 'layout.subtitle': item.subtitle, 'layout.body': '', 'layout.meta': item.meta }
@@ -67,19 +59,14 @@ for (const item of CASES) for (const ratio of RATIOS) for (const side of TURNS) 
   cases.push({ id, side, W, H, poster: output.svg.replace(/^\s*<svg ([^>]*?)width="\d+" height="\d+"/, `<svg $1width="${W}" height="${H}"`), line: svgOf(line, W, H), lock: svgOf(lock, W, H), foot: flat.length ? svgOf(flat, W, H) : '' })
 }
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
-const tab = await browser.newPage()
-await tab.addInitScript('globalThis.__name = (f) => f')
-await tab.goto('about:blank')
-const results = await tab.evaluate(async ({ cases, wantImages, M }) => {
-  const load = (svg: string) => new Promise<HTMLImageElement>((done, failed) => { const im = new Image(); im.onload = () => done(im); im.onerror = failed; im.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` })
+const results = await measured({ cases, wantImages: Boolean(outDir), M }, async ({ cases, wantImages, M }) => {
   const out = []
   for (const c of cases) {
     const [W, H] = [c.W, c.H]
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H
     const cx = cv.getContext('2d', { willReadFrequently: true })!
     const box = async (svg: string) => {
-      cx.clearRect(0, 0, W, H); cx.drawImage(await load(svg), 0, 0, W, H)
+      cx.clearRect(0, 0, W, H); cx.drawImage(await loadSvg(svg), 0, 0, W, H)
       const d = cx.getImageData(0, 0, W, H).data
       let [l, r, t, b] = [1e9, -1, 1e9, -1]
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] < 128) continue; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y }
@@ -92,8 +79,8 @@ const results = await tab.evaluate(async ({ cases, wantImages, M }) => {
       const pair = document.createElement('canvas'); pair.width = 2 * W + 16; pair.height = H
       const px = pair.getContext('2d')!
       px.fillStyle = '#888'; px.fillRect(0, 0, pair.width, H)
-      px.drawImage(await load(c.poster), 0, 0, W, H)
-      px.globalAlpha = 0.35; px.drawImage(await load(c.poster), W + 16, 0, W, H); px.globalAlpha = 1
+      px.drawImage(await loadSvg(c.poster), 0, 0, W, H)
+      px.globalAlpha = 0.35; px.drawImage(await loadSvg(c.poster), W + 16, 0, W, H); px.globalAlpha = 1
       px.save(); px.translate(W + 16, 0)
       px.strokeStyle = '#0a84ff'; px.lineWidth = 1; px.setLineDash([6, 4]); px.strokeRect(M + 0.5, M + 0.5, W - 2 * M - 1, H - 2 * M - 1); px.setLineDash([])
       px.strokeStyle = '#e62878'; px.strokeRect(lock.l + 0.5, lock.t + 0.5, lock.r - lock.l - 1, lock.b - lock.t - 1); px.strokeRect(line.l + 0.5, line.t + 0.5, line.r - line.l - 1, line.b - line.t - 1)
@@ -111,10 +98,8 @@ const results = await tab.evaluate(async ({ cases, wantImages, M }) => {
     out.push({ id: c.id, line, lock, foot, image })
   }
   return out
-}, { cases, wantImages: Boolean(outDir), M })
-await browser.close()
+})
 
-if (outDir) mkdirSync(outDir, { recursive: true })
 for (const r of results) {
   const c = cases.find((x) => x.id === r.id)!
   const { line, lock } = r
@@ -136,7 +121,7 @@ for (const r of results) {
     if (foot.t - line.b < SECTION - TOL && (c.side === 'right' ? line.l - foot.r : foot.l - line.r) < SECTION - TOL) fail(`${r.id}: the foot line is ${c.side === 'right' ? line.l - foot.r : foot.l - line.r} px from the turned line`)
   }
   console.log(`${r.id}: line ${line.r - line.l} x ${line.b - line.t} px, side ${side}, head ${line.t}, lockup to line ${gap} px, lockup L ${lock.l} R ${c.W - lock.r} T ${lock.t} B ${c.H - lock.b}; foot line ${foot ? `${foot.r - foot.l} px, ${foot.t - lock.b} under the lockup` : 'none'}`)
-  if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
+  saveImage(r.id, r.image)
 }
-if (!ok || !results.length) { console.log('verify:turn-posters FAILED'); process.exit(1) }
+if (anyFailed() || !results.length) { console.log('verify:turn-posters FAILED'); process.exit(1) }
 console.log('verify:turn-posters ok')

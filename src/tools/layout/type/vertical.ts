@@ -1,6 +1,6 @@
 import { abs, rng, STEP, union, type Relation, type TypeLayout } from './common'
 import type { FaceName } from '../face'
-import { titlePieces } from '../poster'
+import { titlePieces } from '../titlePieces'
 import { baselineInk, inkOf, type TypeRun } from './setter'
 import type { TypeText } from './text'
 

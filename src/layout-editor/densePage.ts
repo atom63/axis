@@ -7,7 +7,7 @@ import { drawChart, HALF, type Kind } from '../tools/data-chart/layouts'
 import { readRows } from '../tools/data-chart/rows'
 import { VOICES, type Voice } from '../tools/data-chart/type'
 import type { FaceName } from '../tools/layout/face'
-import { contrastRatio } from '../tools/layout/layer'
+import { contrastRatio } from '../tools/layout/contrast'
 import { opticalSize, type ArtInk } from '../tools/layout/type/picture'
 import { han, kindsOf, titleLines, type DenseWords } from './denseWords'
 

@@ -18,11 +18,7 @@
 // In all of them the section step is measured from the picture's ink, and the picture looks no larger than `OPTICAL`.
 // `--cases <file>` reads other cases; with `--out`, `<id>-blocks.jpg` shows the page with
 // the picture as a grey block.
-import { chromium } from 'playwright'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { findTool } from '../src/tools'
-import { loadAllSampleImages } from '../src/tools/image/store'
+import { readFileSync } from 'node:fs'
 import { layoutQa } from '../src/tools/layout/layer'
 import type { ArtInk, PictureType } from '../src/tools/layout/type'
 import { STEP, TOL } from '../src/tools/layout/type/common'
@@ -30,10 +26,9 @@ import { EDGE_CELL, EDGE_PICTURE_MIN, OPTICAL, PICTURE_MIN } from '../src/tools/
 import { TypeDrawer } from '../src/tools/layout/type/setter'
 import { buildToolRequest } from '../src/tools/request'
 import type { RatioId } from '../src/tools/ratios'
+import { anyFailed, cutoutTool, fail, measured, outDir, saveImage } from './posterCheck'
 import { readToolAsset } from './toolAssets'
 
-const outArg = process.argv.indexOf('--out')
-const outDir = outArg > 0 ? process.argv[outArg + 1] : undefined
 const casesArg = process.argv.indexOf('--cases')
 const OWN = [
   { sample: 'table-lamp', palette: 'ref-black-white', title: '山城有光', subtitle: 'Light in the Hill City', meta: '个展 · 03.08—04.12 · 南岸旧仓库', body: '七盏灯 · 一间暗房 · 每晚六点亮 · 策展 周一 · 灯光 何以安' },
@@ -46,16 +41,10 @@ const RATIOS: RatioId[] = ['4:5', '3:4', '1:1', '9:16']
 const PLACES = { on: 'within', half: 'corner', edge: 'edge', diagonal: 'diagonal', curve: 'curve' } as const
 const NAMES = { on: 'surround', half: 'half', edge: 'edge', diagonal: 'diagonal', curve: 'curve' } as const
 
-const tool = findTool('subject-mask')
-if (!tool) throw new Error('no subject-mask tool')
-await tool.prepare?.(readToolAsset)
-await loadAllSampleImages(readToolAsset)
-const preset = tool.presets.find((p) => p.id === 'cutout')
+const { tool, preset } = await cutoutTool()
 
 interface Case { mode: 'on' | 'half' | 'edge' | 'diagonal' | 'curve'; id: string; width: number; height: number; margin: number; poster: string; art: string; runs: { svg: string; role: string; group: string }[] }
 const cases: Case[] = []
-let ok = true
-const fail = (message: string) => { console.log(`FAIL ${message}`); ok = false }
 for (const mode of ['on', 'half', 'edge', 'diagonal', 'curve'] as const) for (const item of CASES) for (const ratio of RATIOS) {
   const parameters = { ...preset?.parameters, 'layout.mode': 'avoid', 'layout.solver': 'picture', 'layout.surround': mode, 'palette.preset': item.palette }
   const inputs = { ...preset?.inputs, subject: `sample:${item.sample}`, 'layout.title': item.title, 'layout.subtitle': item.subtitle, 'layout.body': item.body, 'layout.meta': item.meta }
@@ -80,19 +69,14 @@ for (const mode of ['on', 'half', 'edge', 'diagonal', 'curve'] as const) for (co
   })
 }
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
-const tab = await browser.newPage()
-await tab.addInitScript('globalThis.__name = (f) => f')
-await tab.goto('about:blank')
-const results = await tab.evaluate(async ({ cases, wantImages }) => {
-  const load = (svg: string) => new Promise<HTMLImageElement>((done, failed) => { const im = new Image(); im.onload = () => done(im); im.onerror = failed; im.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` })
+const results = await measured({ cases, wantImages: Boolean(outDir) }, async ({ cases, wantImages }) => {
   const out = []
   for (const c of cases) {
     const [W, H, M] = [c.width, c.height, c.margin]
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H
     const cx = cv.getContext('2d', { willReadFrequently: true })!
     const scan = async (svg: string) => {
-      cx.clearRect(0, 0, W, H); cx.drawImage(await load(svg), 0, 0, W, H)
+      cx.clearRect(0, 0, W, H); cx.drawImage(await loadSvg(svg), 0, 0, W, H)
       const d = cx.getImageData(0, 0, W, H).data
       const on = new Uint8Array(W * H)
       let [l, r, t, b, mx, my, n] = [1e9, -1, 1e9, -1, 0, 0, 0]
@@ -115,8 +99,8 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
       const pair = document.createElement('canvas'); pair.width = 2 * W + 16; pair.height = H
       const px = pair.getContext('2d')!
       px.fillStyle = '#888'; px.fillRect(0, 0, pair.width, H)
-      px.drawImage(await load(c.poster), 0, 0, W, H)
-      px.globalAlpha = 0.35; px.drawImage(await load(c.poster), W + 16, 0, W, H); px.globalAlpha = 1
+      px.drawImage(await loadSvg(c.poster), 0, 0, W, H)
+      px.globalAlpha = 0.35; px.drawImage(await loadSvg(c.poster), W + 16, 0, W, H); px.globalAlpha = 1
       px.save(); px.translate(W + 16, 0)
       px.strokeStyle = '#0a84ff'; px.lineWidth = 1; px.setLineDash([6, 4]); px.strokeRect(M + 0.5, M + 0.5, W - 2 * M - 1, H - 2 * M - 1)
       px.beginPath(); px.moveTo(W / 2 + 0.5, 0); px.lineTo(W / 2 + 0.5, H); px.stroke(); px.setLineDash([])
@@ -133,16 +117,14 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
       const fx = flat.getContext('2d')!
       fx.fillStyle = '#f4f3ef'; fx.fillRect(0, 0, W, H)
       fx.fillStyle = '#bcbab4'; fx.fillRect(A.l, A.t, A.r - A.l, A.b - A.t)
-      for (const run of c.runs) fx.drawImage(await load(run.svg), 0, 0, W, H)
+      for (const run of c.runs) fx.drawImage(await loadSvg(run.svg), 0, 0, W, H)
       blocks = flat.toDataURL('image/jpeg', 0.9)
     }
     out.push({ id: c.id, art: A, runs, overlap, image, blocks })
   }
   return out
-}, { cases, wantImages: Boolean(outDir) })
-await browser.close()
+})
 
-if (outDir) mkdirSync(outDir, { recursive: true })
 for (const r of results) {
   const c = cases.find((x) => x.id === r.id)!
   const [W, H, M] = [c.width, c.height, c.margin]
@@ -157,7 +139,7 @@ for (const r of results) {
     const off = ((start + end) / 2 + mass) / 2 - (from + to) / 2
     if (Math.abs(off) > 0.1 * (to - from) + TOL && start > from + TOL && end < to - TOL) fail(`${r.id}: the picture's optical centre is ${off.toFixed(0)} px off the middle, ${what}`)
   }
-  if (outDir && r.blocks) writeFileSync(join(outDir, `${r.id}-blocks.jpg`), Buffer.from(r.blocks.split(',')[1], 'base64'))
+  saveImage(`${r.id}-blocks`, r.blocks)
   if (c.mode === 'curve') {
     const [title, latin, foot, notes] = [of('title')[0], of('latin')[0], of('foot')[0], of('notes')]
     if (!title || !latin || !foot || !notes.length) { fail(`${r.id}: a block is empty`); continue }
@@ -175,7 +157,7 @@ for (const r of results) {
     if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
     if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
     console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px, picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), ${A.t - Math.max(title.b, latin.b)} px under the title block, ${rows[0].t - A.b} px over the notes, ${notes.length} notes`)
-    if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
+    saveImage(r.id, r.image)
     continue
   }
   if (c.mode === 'diagonal') {
@@ -196,7 +178,7 @@ for (const r of results) {
     if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
     if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
     console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px, picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), nearest type ${near} px, ${notes.length} notes`)
-    if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
+    saveImage(r.id, r.image)
     continue
   }
   if (c.mode === 'edge') {
@@ -219,7 +201,7 @@ for (const r of results) {
     if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
     if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
     console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px, picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), nearest type ${near} px, ${notes.length} notes`)
-    if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
+    saveImage(r.id, r.image)
     continue
   }
   if (c.mode === 'half') {
@@ -243,7 +225,7 @@ for (const r of results) {
     if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
     if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
     console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px (${(((title.r - title.l) / (W - 2 * M)) * 100).toFixed(0)}% of the type area), Latin ${latin.r - latin.l} px wide, picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height, ${(((A.r - A.l) / (W - 2 * M)) * 100).toFixed(0)}% of the type area wide), nearest type ${near} px`)
-    if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
+    saveImage(r.id, r.image)
     continue
   }
   const [title, foot, side, turned] = [of('title')[0], of('foot')[0], of('side')[0], of('turn')[0]]
@@ -272,7 +254,7 @@ for (const r of results) {
   middle('up or down', band.t, band.b, A.t, A.b, A.cy)
   if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
   console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px (${(((title.r - title.l) / (W - 2 * M)) * 100).toFixed(0)}% of the type area), picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), nearest type ${near} px, turned line ${turned.r - turned.l} x ${turned.b - turned.t} px, notes ${of('notes').length} + credits ${of('credits').length} lines`)
-  if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
+  saveImage(r.id, r.image)
 }
-if (!ok || !results.length) { console.log('verify:surround-posters FAILED'); process.exit(1) }
+if (anyFailed() || !results.length) { console.log('verify:surround-posters FAILED'); process.exit(1) }
 console.log('verify:surround-posters ok')

@@ -4,6 +4,8 @@ import { TextKit, type QaRecord } from '../micrographics/text'
 import { createOccupancy, stampRect, type Occupancy } from '../occupancy'
 import { formOf } from '../forms'
 import type { PageMark, ToolDefinition, ToolInputDefinition, ToolOutput, ToolParameterValues, ToolPreset, ToolRunRequest } from '../types'
+import { artInk, artMask } from './artInk'
+import { contrastRatio, rgb } from './contrast'
 import { drawLayoutText } from './draw'
 import { getFace, loadFaces, type FaceName } from './face'
 import { loadPhrases } from './phrases'
@@ -207,28 +209,6 @@ export interface PosterQa {
 
 /** Set by the artwork checks (scripts/verify-layout-solver.ts, scripts/bench-layout.ts) to collect what the layer sets. */
 export const layoutQa: { records?: QaRecord[]; poster?: (qa: PosterQa) => void; type?: (qa: { kind: TypePosterKind; k: number; poster: TypePoster }) => void; over?: (qa: { k: number; over: OverType; artSvg: string; field?: Occupancy }) => void; picture?: (qa: { k: number; picture: PictureType; ink: ArtInk; fine: boolean; artSvg: string }) => void; cut?: (qa: { k: number; cut: CutType; ink: ArtInk; mask: ArtMask; fine: boolean; artSvg: string }) => void } = {}
-
-function rgb(value: string) {
-  const m = /^#([0-9a-f]{6})$/i.exec(value.trim())
-  if (!m) return undefined
-  const n = parseInt(m[1], 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-
-/** WCAG 2.2 contrast ratio of two #rrggbb colours (undefined for any other notation). */
-export function contrastRatio(a: string, b: string) {
-  const [ca, cb] = [rgb(a), rgb(b)]
-  if (!ca || !cb) return undefined
-  const lum = (c: number[]) => {
-    const [r, g, b] = c.map((v) => {
-      const s = v / 255
-      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-    })
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-  }
-  const [x, y] = [lum(ca), lum(cb)].sort((p, q) => q - p)
-  return (x + 0.05) / (y + 0.05)
-}
 
 /**
  * The accent as type may use it: titles in the accent need 3:1 on the ground (WCAG 2.2, large text), so an
@@ -746,71 +726,6 @@ ${front ? `${typeSvg}\n${artSvg}` : `${artSvg}\n${typeSvg}`}
 }
 
 /**
- * The art's silhouette on the page (poster px, PAGE on the short side): each column's first and last inked
- * row. From the tool's fine coverage where it has one (within a pixel), otherwise from the grid's cells.
- */
-export function artInk(occupancy: Occupancy, canvas: { width: number; height: number }): ArtInk | undefined {
-  const c = Math.min(canvas.width, canvas.height) / PAGE
-  const [W, H] = [Math.round(canvas.width / c), Math.round(canvas.height / c)]
-  const { cols, rows, cell, data, fine } = occupancy
-  const top = new Float32Array(W).fill(-1)
-  const bottom = new Float32Array(W).fill(-1)
-  let [l, r, t, b, n, mx, my] = [Infinity, -Infinity, Infinity, -Infinity, 0, 0, 0]
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      const v = data[row * cols + col]
-      if (v <= 0) continue
-      n += v
-      mx += v * (col + 0.5)
-      my += v * (row + 0.5)
-    }
-  }
-  if (n <= 0) return undefined
-  const inked = (x: number, y: number) => (fine ? fine(x * c, y * c, (x + 1) * c, (y + 1) * c) >= 0.5 : false)
-  for (let x = 0; x < W; x += 1) {
-    const c0 = Math.max(0, Math.floor((x * c) / cell))
-    const c1 = Math.min(cols - 1, Math.floor(((x + 1) * c - 1e-6) / cell))
-    let [r0, r1] = [-1, -1]
-    for (let row = 0; row < rows; row += 1) {
-      let any = false
-      for (let col = c0; col <= c1; col += 1) if (data[row * cols + col] > 0) any = true
-      if (!any) continue
-      if (r0 < 0) r0 = row
-      r1 = row
-    }
-    if (r0 < 0) continue
-    let [y0, y1] = [(r0 * cell) / c, Math.min(H, ((r1 + 1) * cell) / c)]
-    if (fine) {
-      // Inside the grid's first and last inked cells, the first and last inked page row of this column.
-      let [first, last] = [-1, -1]
-      for (let y = Math.floor(y0); y < Math.ceil(y1); y += 1) {
-        if (!inked(x, y)) continue
-        if (first < 0) first = y
-        last = y
-      }
-      if (first < 0) continue
-      ;[y0, y1] = [first, last + 1]
-    }
-    top[x] = y0
-    bottom[x] = y1
-    l = Math.min(l, x)
-    r = Math.max(r, x + 1)
-    t = Math.min(t, y0)
-    b = Math.max(b, y1)
-  }
-  if (!Number.isFinite(l)) return undefined
-  const inks = ({ l: x0, r: x1, t: y0, b: y1 }: { l: number; r: number; t: number; b: number }) => {
-    if (x1 <= l || x0 >= r || y1 <= t || y0 >= b) return false
-    if (fine) return fine(x0 * c, y0 * c, x1 * c, y1 * c) > 0
-    for (let row = Math.max(0, Math.floor((y0 * c) / cell)); row < Math.min(rows, Math.ceil((y1 * c) / cell)); row += 1) {
-      for (let col = Math.max(0, Math.floor((x0 * c) / cell)); col < Math.min(cols, Math.ceil((x1 * c) / cell)); col += 1) if (data[row * cols + col] > 0) return true
-    }
-    return false
-  }
-  return { l, r, t, b, top, bottom, n: (n * cell * cell) / (c * c), mx: ((mx / n) * cell) / c, my: ((my / n) * cell) / c, inks }
-}
-
-/**
  * A picture poster (type/picture.ts): the tool's art and an interlocked lockup set against
  * the paper. The lockup is solved at the type area's width and the art grows until the pair fills the type
  * area, a section step between their nearest facing ink. Nothing when the page leaves the pair no room.
@@ -932,25 +847,6 @@ ${over.svg}</g>
       layoutSolver: SOLVER_CODES.over,
     },
   }
-}
-
-/** The picture's coverage in 2 px cells of the page at scale 1 (cut.ts): from the tool's fine coverage, else its grid. */
-export function artMask(occupancy: Occupancy, canvas: { width: number; height: number }, ink: ArtInk): ArtMask {
-  const c = Math.min(canvas.width, canvas.height) / PAGE
-  const cell = 2
-  const [cols, rows] = [Math.ceil(canvas.width / c / cell), Math.ceil(canvas.height / c / cell)]
-  const data = new Uint8Array(cols * rows)
-  const { fine } = occupancy
-  for (let row = Math.max(0, Math.floor(ink.t / cell)); row < Math.min(rows, Math.ceil(ink.b / cell)); row += 1) {
-    for (let col = Math.max(0, Math.floor(ink.l / cell)); col < Math.min(cols, Math.ceil(ink.r / cell)); col += 1) {
-      const [x0, y0] = [col * cell * c, row * cell * c]
-      const value = fine
-        ? fine(x0, y0, x0 + cell * c, y0 + cell * c)
-        : occupancy.data[Math.min(occupancy.rows - 1, Math.floor((y0 + (cell * c) / 2) / occupancy.cell)) * occupancy.cols + Math.min(occupancy.cols - 1, Math.floor((x0 + (cell * c) / 2) / occupancy.cell))]
-      data[row * cols + col] = Math.round(255 * Math.min(1, Math.max(0, value)))
-    }
-  }
-  return { cell, cols, rows, data }
 }
 
 /**

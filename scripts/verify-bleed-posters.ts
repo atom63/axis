@@ -3,20 +3,15 @@
 // stands inside the type area; a long title's ink stands on both side margins, a stacked short title's column on
 // the page's axis; the foot line stands on the bottom margin under the lockup's left ink edge.
 // `--out <dir>` writes poster + overlay pairs.
-import { chromium } from 'playwright'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { findTool } from '../src/tools'
 import { layoutQa } from '../src/tools/layout/layer'
 import { CUT_MOST, TITLE_FRAMES, type TitleFrame, type TypePoster } from '../src/tools/layout/type'
 import { abs, TOL, union } from '../src/tools/layout/type/common'
 import { TypeDrawer, type TypeRun } from '../src/tools/layout/type/setter'
 import { buildToolRequest } from '../src/tools/request'
 import type { RatioId } from '../src/tools/ratios'
+import { anyFailed, fail, measured, outDir, readyTool, saveImage } from './posterCheck'
 import { readToolAsset } from './toolAssets'
 
-const outArg = process.argv.indexOf('--out')
-const outDir = outArg > 0 ? process.argv[outArg + 1] : undefined
 const CASES = [
   { id: 'city', palette: 'studio-white', title: '城市更新计划', subtitle: 'Urban Renewal', meta: '旧城改造提案展 · 12.20—01.18 · 南岸美术馆' },
   { id: 'herbarium', palette: 'paper-moss', title: '植物志', subtitle: 'Herbarium', meta: '第二卷 · 热带 · 03.08' },
@@ -28,15 +23,11 @@ const M = 48
 /** Room above the page on the measuring canvas, for the ink the head of the page cuts. */
 const OVER = 240
 
-const tool = findTool('contour')
-if (!tool) throw new Error('no contour tool')
-await tool.prepare?.(readToolAsset)
+const tool = await readyTool('contour')
 
 const svgOf = (runs: TypeRun[], W: number, H: number, dy = 0) => { const d = new TypeDrawer(); const body = runs.map((run) => d.draw({ ...run, outline: false }, '#000')).join(''); return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${d.defsSvg()}</defs><g transform="translate(0 ${dy})">${body}</g></svg>` }
 interface Case { id: string; top: number; stack: boolean; W: number; H: number; poster: string; head: string; title: string; rest: string; foot: string; lock: string }
 const cases: Case[] = []
-let ok = true
-const fail = (message: string) => { console.log(`FAIL ${message}`); ok = false }
 for (const item of CASES) for (const ratio of RATIOS) for (const frame of Object.keys(TITLE_FRAMES) as TitleFrame[]) {
   const parameters = { 'layout.mode': 'avoid', 'layout.solver': 'interlock', 'layout.titleFrame': frame, 'palette.preset': item.palette }
   const inputs = { 'layout.title': item.title, 'layout.subtitle': item.subtitle, 'layout.body': '', 'layout.meta': item.meta }
@@ -66,12 +57,7 @@ for (const item of CASES) for (const ratio of RATIOS) for (const frame of Object
   })
 }
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
-const tab = await browser.newPage()
-await tab.addInitScript('globalThis.__name = (f) => f')
-await tab.goto('about:blank')
-const results = await tab.evaluate(async ({ cases, wantImages, OVER, M }) => {
-  const load = (svg: string) => new Promise<HTMLImageElement>((done, failed) => { const im = new Image(); im.onload = () => done(im); im.onerror = failed; im.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` })
+const results = await measured({ cases, wantImages: Boolean(outDir), OVER, M }, async ({ cases, wantImages, OVER, M }) => {
   const out = []
   for (const c of cases) {
     const [W, H] = [c.W, c.H + OVER]
@@ -79,7 +65,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, OVER, M }) => {
     const cx = cv.getContext('2d', { willReadFrequently: true })!
     // The ink box of a layer, in page px (y 0 is the head of the page); undefined for an empty layer.
     const box = async (svg: string) => {
-      cx.clearRect(0, 0, W, H); cx.drawImage(await load(svg), 0, 0, W, H)
+      cx.clearRect(0, 0, W, H); cx.drawImage(await loadSvg(svg), 0, 0, W, H)
       const d = cx.getImageData(0, 0, W, H).data
       let [l, r, t, b] = [1e9, -1, 1e9, -1]
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] < 128) continue; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y }
@@ -91,8 +77,8 @@ const results = await tab.evaluate(async ({ cases, wantImages, OVER, M }) => {
       const pair = document.createElement('canvas'); pair.width = 2 * W + 16; pair.height = c.H
       const px = pair.getContext('2d')!
       px.fillStyle = '#888'; px.fillRect(0, 0, pair.width, c.H)
-      px.drawImage(await load(c.poster), 0, 0, W, c.H)
-      px.globalAlpha = 0.35; px.drawImage(await load(c.poster), W + 16, 0, W, c.H); px.globalAlpha = 1
+      px.drawImage(await loadSvg(c.poster), 0, 0, W, c.H)
+      px.globalAlpha = 0.35; px.drawImage(await loadSvg(c.poster), W + 16, 0, W, c.H); px.globalAlpha = 1
       px.save(); px.translate(W + 16, 0)
       px.strokeStyle = '#0a84ff'; px.lineWidth = 1; px.setLineDash([6, 4]); px.strokeRect(M + 0.5, M + 0.5, W - 2 * M - 1, c.H - 2 * M - 1); px.setLineDash([])
       if (head && head.t < 0) { px.fillStyle = 'rgba(230,40,120,0.5)'; px.fillRect(head.l, 0, head.r - head.l, 6) }
@@ -108,10 +94,8 @@ const results = await tab.evaluate(async ({ cases, wantImages, OVER, M }) => {
     out.push({ id: c.id, head, title, rest, foot, lock, image })
   }
   return out
-}, { cases, wantImages: Boolean(outDir), OVER, M })
-await browser.close()
+})
 
-if (outDir) mkdirSync(outDir, { recursive: true })
 for (const r of results) {
   const c = cases.find((x) => x.id === r.id)!
   const { head, title, rest, foot, lock } = r
@@ -125,7 +109,7 @@ for (const r of results) {
   if (foot && foot.t - lock.b < 48 - TOL) fail(`${r.id}: the foot line is ${foot.t - lock.b} px under the lockup`)
   const gap = foot ? foot.t - lock.b : c.H - M - lock.b
   console.log(`${r.id}:${c.stack ? ' stacked,' : ''} first row ${head.b - head.t} px, cut ${Math.max(0, -head.t)} px, lockup L ${lock.l} R ${c.W - lock.r}, ends at ${Math.round((lock.b / c.H) * 100)}%, empty to the foot line ${gap} px (${Math.round((gap / c.H) * 100)}%)`)
-  if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
+  saveImage(r.id, r.image)
 }
-if (!ok || !results.length) { console.log('verify:bleed-posters FAILED'); process.exit(1) }
+if (anyFailed() || !results.length) { console.log('verify:bleed-posters FAILED'); process.exit(1) }
 console.log('verify:bleed-posters ok')

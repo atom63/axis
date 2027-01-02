@@ -4,7 +4,8 @@ import type { ResolvedSubject } from '../mask'
 import { createOccupancy, stampRect } from '../occupancy'
 import { mix } from '../sign-wall/colours'
 import type { ToolLoop, ToolOutput, ToolPreset, ToolRunRequest } from '../types'
-import { landform, soften, terrainNoise } from './field'
+import { landform, terrainNoise } from './field'
+import { soften } from '../soften'
 import { above, clamp, FORM } from './form'
 
 /* A model cut from board: sheet on sheet, seen from the side, with the photo itself on the ones the subject is made of. */

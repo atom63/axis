@@ -4,7 +4,6 @@ import { TextKit, type LabelFaces } from '../micrographics/text'
 import type { TextMeasure } from './solver/types'
 
 export type TitleFace = 'hei' | 'song'
-export const TITLE_FACES: TitleFace[] = ['hei', 'song']
 
 /** Faces by script (docs/ARTWORK_QA.md): Latin and digits in M PLUS 1 Code; display Han in 黑体 or the heavy Song; small Han in Noto Sans SC. */
 export function facesFor(titleFace: TitleFace): FaceName[] {

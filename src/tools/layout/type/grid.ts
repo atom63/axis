@@ -1,5 +1,5 @@
 import { abs, rng, STEP, union, type Relation, type TypeLayout } from './common'
-import { titlePieces } from '../poster'
+import { titlePieces } from '../titlePieces'
 import { inkOf, type TypeRun } from './setter'
 import type { TypeText } from './text'
 

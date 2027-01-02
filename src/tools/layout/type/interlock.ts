@@ -1,5 +1,5 @@
 import type { FaceName } from '../face'
-import { titlePieces } from '../poster'
+import { titlePieces } from '../titlePieces'
 import { abs, baselineStep, offLadder, centre, clear, opticalBottom, rng, STEP, TOL, union, type Relation, type TypeLayout } from './common'
 import { baselineInk, symbolContext, charInk, inkOf, missingIn, type TypeRun } from './setter'
 import type { TypeText } from './text'

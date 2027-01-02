@@ -35,8 +35,6 @@ export const OPTICAL = {
   heart: 0.94, smile: 1.06, check: 0.92,
 }
 export type SymbolShape = keyof typeof OPTICAL
-/** The first nine shapes exactly as tall as the text: the geometric control of the optical sizes. */
-export const GEOMETRIC: Record<SymbolShape, number> = { ...OPTICAL, ring: 1, disc: 1, square: 1, box: 1, triangle: 1, star: 1, diagonal: 1, arrow: 1, number: 1 }
 
 let optics: Record<SymbolShape, number> = OPTICAL
 let shaped = true

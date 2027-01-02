@@ -1,4 +1,4 @@
-import { titlePieces } from '../poster'
+import { titlePieces } from '../titlePieces'
 import { interlockLockups, INTERLOCK_FACES, latinSize, type InterlockFaces } from './interlock'
 import { abs, hash, rank, STEP, union, type Box } from './common'
 import type { ArtInk } from './picture'

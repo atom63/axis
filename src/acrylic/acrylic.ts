@@ -27,7 +27,6 @@ export const ACRYLIC = {
   seed: { min: 1, max: 9999, step: 1 },
 } as const
 export type AcrylicNumber = keyof typeof ACRYLIC
-export const ACRYLIC_NUMBERS = Object.keys(ACRYLIC) as AcrylicNumber[]
 type AcrylicFields = Record<AcrylicNumber, number> & { touch: Touch }
 
 const NEW: AcrylicFields = { frost: 0, gap: 0.3, tint: 0, thick: 1, scratches: 0.3, prints: 0.2, shine: 1, seed: 1, touch: 'none' }

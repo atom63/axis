@@ -5,7 +5,7 @@ import { LAYOUT_LOOKS, LAYOUT_TEXTS, type AxisPage, type LayoutText, type PageLa
 import { sameText } from '../page/versions'
 import { tools } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
-import { contrastRatio } from '../tools/layout/layer'
+import { contrastRatio } from '../tools/layout/contrast'
 import { without } from './document'
 import { mainGraphic, photoOf, withGraphic, withPaper } from './flow'
 import type { Generated } from './generate'

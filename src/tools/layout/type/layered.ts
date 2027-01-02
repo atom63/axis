@@ -1,5 +1,5 @@
 import type { FaceName } from '../face'
-import { titlePieces } from '../poster'
+import { titlePieces } from '../titlePieces'
 import type { InterlockFaces } from './interlock'
 import { abs, rank, STEP, TOL, union, type Box, type TypeLayout } from './common'
 import { baselineInk, charInk, inkOf, type TypeRun } from './setter'

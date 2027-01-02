@@ -12,10 +12,6 @@
 // A wall of signs gives no line field: it keeps to a band of the page and the lockup stands on paper (BAND_CASES).
 // The contour map's filled styles are a sheet in the band's box. `--out <dir>`
 // writes poster + overlay pairs.
-import { chromium } from 'playwright'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { findTool } from '../src/tools'
 import { loadAllSampleImages } from '../src/tools/image/store'
 import { layoutQa } from '../src/tools/layout/layer'
 import { HALO, type OverType } from '../src/tools/layout/type'
@@ -25,10 +21,9 @@ import { TypeDrawer } from '../src/tools/layout/type/setter'
 import { buildToolRequest } from '../src/tools/request'
 import type { Occupancy } from '../src/tools/occupancy'
 import type { RatioId } from '../src/tools/ratios'
+import { anyFailed, fail, measured, outDir, readyTool, saveImage } from './posterCheck'
 import { readToolAsset } from './toolAssets'
 
-const outArg = process.argv.indexOf('--out')
-const outDir = outArg > 0 ? process.argv[outArg + 1] : undefined
 const CASES = [
   { sample: 'chair', palette: 'studio-white', title: '城市更新计划', subtitle: 'Urban Renewal', meta: '旧城改造提案展 · 12.20—01.18 · 南岸美术馆' },
   { sample: 'monstera', palette: 'paper-moss', title: '植物志', subtitle: 'Herbarium', meta: '第二卷 · 热带' },
@@ -52,13 +47,9 @@ const BAND_CASES = [
 ]
 const SIGN_LAYOUTS = ['split', 'front', 'fill']
 
-const contour = findTool('contour')
-const signs = findTool('sign-wall')
-const micro = findTool('micrographics')
-if (!contour || !signs || !micro) throw new Error('no contour, sign-wall or micrographics tool')
-await contour.prepare?.(readToolAsset)
-await signs.prepare?.(readToolAsset)
-await micro.prepare?.(readToolAsset)
+const contour = await readyTool('contour')
+const signs = await readyTool('sign-wall')
+const micro = await readyTool('micrographics')
 await loadAllSampleImages(readToolAsset)
 const RUNS = [
   ...CASES.flatMap((item) => RATIOS.flatMap((ratio) => [1, 2].map((pick) => ({ tool: contour, item, ratio, pick, extra: {} as Record<string, string>, tag: 'over' })))),
@@ -71,8 +62,6 @@ const RUNS = [
 
 interface Case { id: string; band: boolean; bleeds: boolean; under: boolean; empty: number; width: number; height: number; margin: number; ground: string; poster: string; art: string; type: string; boxes: { l: number; r: number; t: number; b: number }[]; place: string; covered: number }
 const cases: Case[] = []
-let ok = true
-const fail = (message: string) => { console.log(`FAIL ${message}`); ok = false }
 for (const { tool, item, ratio, pick, extra, tag } of RUNS) {
   {
     {
@@ -121,12 +110,7 @@ for (const { tool, item, ratio, pick, extra, tag } of RUNS) {
   }
 }
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
-const tab = await browser.newPage()
-await tab.addInitScript('globalThis.__name = (f) => f')
-await tab.goto('about:blank')
-const results = await tab.evaluate(async ({ cases, wantImages, HALO, TOL }) => {
-  const load = (svg: string) => new Promise<HTMLImageElement>((done, failed) => { const im = new Image(); im.onload = () => done(im); im.onerror = failed; im.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` })
+const results = await measured({ cases, wantImages: Boolean(outDir), HALO, TOL }, async ({ cases, wantImages, HALO, TOL }) => {
   // Squared distance to the nearest set pixel (two passes of the 1D lower envelope).
   const edt = (on: Uint8Array, W: number, H: number) => {
     const INF = 1e12, n = Math.max(W, H)
@@ -150,7 +134,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, HALO, TOL }) => {
     const [W, H, M] = [c.width, c.height, c.margin]
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H
     const cx = cv.getContext('2d', { willReadFrequently: true })!
-    const pixels = async (svg: string) => { cx.clearRect(0, 0, W, H); cx.drawImage(await load(svg), 0, 0, W, H); return cx.getImageData(0, 0, W, H).data }
+    const pixels = async (svg: string) => { cx.clearRect(0, 0, W, H); cx.drawImage(await loadSvg(svg), 0, 0, W, H); return cx.getImageData(0, 0, W, H).data }
     const type = await pixels(c.type)
     const art = await pixels(c.art)
     const poster = await pixels(c.poster)
@@ -185,8 +169,8 @@ const results = await tab.evaluate(async ({ cases, wantImages, HALO, TOL }) => {
       const pair = document.createElement('canvas'); pair.width = 2 * W + 16; pair.height = H
       const px = pair.getContext('2d')!
       px.fillStyle = '#888'; px.fillRect(0, 0, pair.width, H)
-      px.drawImage(await load(c.poster), 0, 0, W, H)
-      px.globalAlpha = 0.35; px.drawImage(await load(c.poster), W + 16, 0, W, H); px.globalAlpha = 1
+      px.drawImage(await loadSvg(c.poster), 0, 0, W, H)
+      px.globalAlpha = 0.35; px.drawImage(await loadSvg(c.poster), W + 16, 0, W, H); px.globalAlpha = 1
       px.save(); px.translate(W + 16, 0)
       // The halo's reach around the glyphs, the type area, and the lockup's ink box.
       const ring = px.createImageData(W, H)
@@ -204,10 +188,8 @@ const results = await tab.evaluate(async ({ cases, wantImages, HALO, TOL }) => {
     out.push({ id: c.id, gap, end, sides, inRing, changed, lines, l, r, t, b, W, H, M, across, down, image })
   }
   return out
-}, { cases, wantImages: Boolean(outDir), HALO, TOL })
-await browser.close()
+})
 
-if (outDir) mkdirSync(outDir, { recursive: true })
 for (const r of results) {
   const c = cases.find((x) => x.id === r.id)!
   if (r.inRing > 0) fail(`${r.id}: ${r.inRing} px of the picture stand inside the halo`)
@@ -226,7 +208,7 @@ for (const r of results) {
   if (r.across > TOL) fail(`${r.id}: the lockup hangs on no line across (${r.across.toFixed(1)} px off)`)
   if (r.down > TOL) fail(`${r.id}: the lockup hangs on no line down (${r.down.toFixed(1)} px off)`)
   console.log(c.band ? `${r.id}: ${c.place}, lockup to picture ${r.gap}, far end ${r.end}, sides ${r.sides}, lockup ${Math.round(((r.r - r.l) / r.W) * 100)}% x ${Math.round(((r.b - r.t) / r.H) * 100)}% of the page` : `${r.id}: ${c.place}, covers ${(c.covered * 100).toFixed(1)}% of the lines' field, cleared ${r.lines} px of lines, far end empty ${(c.empty * 100).toFixed(0)}%, lockup ${Math.round(((r.r - r.l) / r.W) * 100)}% × ${Math.round(((r.b - r.t) / r.H) * 100)}% of the page, margins L ${r.l} R ${r.W - r.r} T ${r.t} B ${r.H - r.b}`)
-  if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
+  saveImage(r.id, r.image)
 }
-if (!ok || !results.length) { console.log('verify:over-posters FAILED'); process.exit(1) }
+if (anyFailed() || !results.length) { console.log('verify:over-posters FAILED'); process.exit(1) }
 console.log('verify:over-posters ok')
