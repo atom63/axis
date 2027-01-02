@@ -33,6 +33,20 @@ export const referencePalettes: ToolPalettePreset[] = [
 ]
 
 /**
+ * Three-colour schemes: two fields of near lightness and far hue (`background` and `secondary`), and type far
+ * from both in lightness. The second field is for a fade, a picture in one ink or a large shape, not for type.
+ */
+export const threeColorPalettes: ToolPalettePreset[] = [
+  { id: 'tri-mist', label: '粉雾蓝 · 青梨绿 · 朱砂 Mist, Pear & Vermilion', roles: { background: '#a6c3e4', ink: '#a93a25', accent: '#a93a25', secondary: '#cfd69c' } },
+  { id: 'tri-pool', label: '橘 · 泳池蓝 · 炭灰 Orange, Pool & Charcoal', roles: { background: '#f7661b', ink: '#2b2a2a', accent: '#2b2a2a', secondary: '#53d8f6' } },
+  { id: 'tri-gum', label: '柠檬黄 · 糖果粉 · 群青 Lemon, Candy & Ultramarine', roles: { background: '#fcf875', ink: '#180e9c', accent: '#180e9c', secondary: '#f19ccb' } },
+  { id: 'tri-marker', label: '蜜桃粉 · 鼠尾草 · 荧光黄 Peach, Sage & Marker', roles: { background: '#f48990', ink: '#1f3a2a', accent: '#e7f01c', secondary: '#82ac86' } },
+  { id: 'tri-postcard', label: '海洋蓝 · 夕阳橙 · 珊瑚 Ocean, Sunset & Coral', roles: { background: '#18549f', ink: '#fda39e', accent: '#ddf58a', secondary: '#e46d3e' } },
+  { id: 'tri-thaw', label: '冰川蓝 · 草甸绿 · 墨灰 Glacier, Meadow & Ink', roles: { background: '#92d9eb', ink: '#2c3a3a', accent: '#2c3a3a', secondary: '#83c494' } },
+  { id: 'tri-graphite', label: '石墨 · 樱花粉 · 酸橙 Graphite, Sakura & Lime', roles: { background: '#3c3a38', ink: '#d9e86a', accent: '#e8aece', secondary: '#8895a3' } },
+]
+
+/**
  * Palettes for photo tools. The subject keeps its own colours, so these only set the
  * ground, the ink used for overlays, and an accent for labels.
  */
@@ -58,5 +72,6 @@ export const photoPalettes: ToolPalettePreset[] = [
     roles: { background: '#2B4BD8', ink: '#F4F1EA', accent: '#FFB23F', secondary: '#9DB0F5' },
   },
   ...referencePalettes,
+  ...threeColorPalettes,
   ...atom63Palettes,
 ]
