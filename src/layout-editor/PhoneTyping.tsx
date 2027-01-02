@@ -33,6 +33,7 @@ interface PhoneTypingProps {
   element: Text
   /** The words were tapped twice: the keyboard comes, also where this is open already. */
   asked: boolean
+  onTyping: (typing: boolean) => void
   onDone: () => void
 }
 
@@ -40,7 +41,7 @@ interface PhoneTypingProps {
  * The words of a text on a phone. They are typed in a bar that stands on the keyboard, and the page over it shows them as
  * they come. When the keyboard goes, a panel as high with what they look like takes its place, and the bar stays where it is.
  */
-export function PhoneTyping({ editor, element, asked, onDone }: PhoneTypingProps) {
+export function PhoneTyping({ editor, element, asked, onTyping, onDone }: PhoneTypingProps) {
   const { t } = useI18n()
   const field = useRef<HTMLTextAreaElement>(null)
   const [height, setHeight] = useState(keyboard)
@@ -86,7 +87,7 @@ export function PhoneTyping({ editor, element, asked, onDone }: PhoneTypingProps
       // eslint-disable-next-line atom63/no-inline-style -- the height of the keyboard, as a custom property
       style={{ '--keyboard': `${height}px` } as CSSProperties}
     >
-      <Words key={element.id} editor={editor} element={element} field={field} part={part} onPart={setPart} onDone={onDone} />
+      <Words key={element.id} editor={editor} element={element} field={field} part={part} onPart={setPart} onTyping={onTyping} onDone={onDone} />
     </section>
   )
 }
@@ -97,11 +98,17 @@ interface WordsProps extends Omit<PhoneTypingProps, 'asked'> {
   onPart: (part: Part) => void
 }
 
-function Words({ editor, element, field, part, onPart, onDone }: WordsProps) {
+function Words({ editor, element, field, part, onPart, onTyping, onDone }: WordsProps) {
   const { t } = useI18n()
   const words = useWords(editor, element.id)
   const typed = useComposedText<HTMLTextAreaElement>(words.emptied ? '' : words.text, words.write)
   const [typing, setTyping] = useState(false)
+  const tell = useEffectEvent(onTyping)
+  useEffect(() => {
+    if (!typing) return
+    tell(true)
+    return () => tell(false)
+  }, [typing])
   return (
     <>
       <div className="phone-typing__bar">

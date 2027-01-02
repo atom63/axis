@@ -59,6 +59,8 @@ interface LayoutCanvasProps {
   /** The text that is typed in where it stands. */
   typing?: string
   onTyped: () => void
+  /** Words are typed in a field beside the canvas. */
+  writing?: boolean
   /** Shown over an empty page. */
   empty?: ReactNode
   /** What an agent is at on the page: marked where it is. */
@@ -226,7 +228,7 @@ let openedOnce = false
 const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows: [1, grid.rows] })
 
 /** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
-export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, snapping, drawing, clear, pulling, onDraw, onOpen, typing, onTyped, empty, work, bar, zoomSlot, touch }: LayoutCanvasProps) {
+export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, snapping, drawing, clear, pulling, onDraw, onOpen, typing, onTyped, writing, empty, work, bar, zoomSlot, touch }: LayoutCanvasProps) {
   const { t } = useI18n()
   const { resolved: all, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
   const end = touch?.end
@@ -619,7 +621,10 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   // What is on the other side of the page shows only through its folds.
   const redrawn = new Set([...editor.waiting.filter((id) => folded || resolved.elements.some((element) => element.id === id)), ...framesWaiting])
   /** The page is not yet what its settings ask for. While it plays or a hand drags, what moves says enough. */
-  const waits = opening || !!editor.arranging || (!playing && !editor.dragging && (redrawn.size > 0 || editor.typing || (effects && painted !== resting)))
+  const draws = opening || !!editor.arranging || (!playing && !editor.dragging && (redrawn.size > 0 || editor.typing))
+  /** All is there but the effects over it. */
+  const repaints = !draws && !playing && !editor.dragging && !!effects && painted !== resting
+  const waits = draws || repaints
   const late = opening ? [] : targets.filter((target) => redrawn.has(target.id) || (editor.typing && missing.includes(target) && !loose(target)))
 
   return (
@@ -787,7 +792,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       ) : null}
       {size.w > 0 ? (
         <CanvasWait
-          waits={waits}
+          // Words that are typed are on the page before its effects are: nothing covers them until then.
+          waits={draws || (repaints && !writing)}
           hurried={playing || editor.dragging}
           opening={opening}
           arranging={!!editor.arranging}

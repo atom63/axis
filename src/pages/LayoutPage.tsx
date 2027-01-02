@@ -241,6 +241,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   const [wording, setWording] = useState(false)
   /** The text that is typed in on the page itself. */
   const [typing, setTyping] = useState<string>()
+  /** It is typed in, in the bar of a phone. */
+  const [writing, setWriting] = useState(false)
   /** The page shows as the steps it is made of, not as its canvas. */
   const [inFlow, setInFlow] = useState(false)
   // The agent's versions stand in its place until one is chosen.
@@ -851,6 +853,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       // An undo may have taken it away.
       typing={page.elements.some(({ id }) => id === typing) ? typing : undefined}
       onTyped={() => setTyping(undefined)}
+      writing={writing}
       onOpen={(id) => {
         setSelected(id)
         const element = page.elements.find((item) => item.id === id)
@@ -949,6 +952,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
         opened={opened}
         wording={wording}
         onWorded={() => setWording(false)}
+        onWriting={setWriting}
         onUndo={editor.canUndo ? editor.undo : undefined}
         onRedo={editor.canRedo ? editor.redo : undefined}
         onDuplicate={duplicate}
