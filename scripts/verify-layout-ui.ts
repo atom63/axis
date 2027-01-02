@@ -2613,11 +2613,17 @@ try {
       await other.mouse.move(x + 90, y + 60, { steps: 5 })
       await other.mouse.up()
       await other.waitForFunction((from) => document.querySelector('.layout-canvas__svg [data-element="future-parts"]')!.getBoundingClientRect().x > from + 40, before.x)
+      // By whole columns and rows, as a photo goes.
+      await other.waitForFunction(() => Object.keys(localStorage).some((key) => {
+        const held = /^axis-studio:page:/.test(key) && JSON.parse(localStorage.getItem(key)!).page
+        const frame = held && (held.overrides?.['future-parts']?.frame ?? held.elements[0]?.frame)
+        return frame?.columns && frame.columns[0] - 1 !== 12 - frame.columns[1]
+      }))
       await other.locator('.library').getByRole('region', { name: 'Future Parts', exact: true }).locator('.library-grid').getByRole('button').nth(1).click()
       await part('future-parts-2').waitFor({ state: 'attached' })
       assert.equal(await part('future-parts').count(), 1, 'the second part took the place of the first')
       await other.context().close()
-      await ok('a part opened from its tool is moved by hand, and the next one joins it')
+      await ok('a part opened from its tool is moved by hand from cell to cell, and the next one joins it')
     }
 
     // Construction lines lie over the whole page: a press goes to what they are drawn on, and they follow it as it is dragged.

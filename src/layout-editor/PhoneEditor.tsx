@@ -23,6 +23,7 @@ import {
   ImagePlus,
   Images,
   Layers,
+  Magnet,
   ListChecks,
   LayoutTemplate,
   Lock,
@@ -151,6 +152,8 @@ interface PhoneEditorProps {
   onSelect: (id: string | undefined) => void
   guides: boolean
   onGuides: (on: boolean) => void
+  snapping: boolean
+  onSnapping: (on: boolean) => void
   /** The page as it was when it was opened. */
   opened: AxisPage
   /** The chosen words are asked for by a double tap. */
@@ -181,7 +184,7 @@ interface Open {
  * The layout editor on a phone: the page, under it the tools of the step it is at, or of what is chosen on it, and
  * the steps a poster is made in. A tool opens in their place and ends with a cross, which undoes it, or a tick.
  */
-export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosing, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, opened, wording, onWorded, onWriting, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
+export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosing, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, snapping, onSnapping, opened, wording, onWorded, onWriting, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
   const { t } = useI18n()
   const { editor } = library
   const { root, preview, backTo, resolved } = editor
@@ -379,6 +382,9 @@ export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosi
             <span className="phone-strip__looks">
               <Button variant="ghost" tone={guides ? undefined : 'muted'} size="icon" aria-label={t('page.guides')} aria-pressed={guides} onClick={() => showGuides(!guides)}>
                 <Grid3x3 aria-hidden />
+              </Button>
+              <Button variant="ghost" tone={snapping ? undefined : 'muted'} size="icon" aria-label={t('page.snapping')} aria-pressed={snapping} onClick={() => onSnapping(!snapping)}>
+                <Magnet aria-hidden />
               </Button>
               <CompareButton disabled={root === opened} onHold={(on) => (on ? preview(() => opened) : preview())} />
               <Button variant="ghost" tone={layering ? undefined : 'muted'} size="icon" aria-label={t('page.layers')} aria-pressed={layering} disabled={!root.elements.length} onClick={() => (layering ? setOpen(undefined) : start('layers'))}>

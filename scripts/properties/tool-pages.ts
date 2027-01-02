@@ -3,6 +3,7 @@ import { toolPage } from '../../src/layout-editor/document'
 import { CONFIG_FORMAT } from '../../src/config/types'
 import { ownName } from '../../src/layout-editor/pageStore'
 import { configPage } from '../../src/layout-editor/storage'
+import { frameRect } from '../../src/page/grid'
 import { elementRequest } from '../../src/page/render'
 import { resolvePage } from '../../src/page/resolve'
 import { tools } from '../../src/tools'
@@ -103,8 +104,9 @@ export const properties: Property[] = [
           const read = resolvePage(toolPage(tool, { preset: preset.id }), tools)
           const frame = read.elements.find(({ id }) => id === tool.id)?.frame
           const { width, height } = RATIO_SIZES[read.canvas]
-          assert(frame && 'x' in frame, `${tool.id}/${preset.id} lies over the whole page`)
-          assert(Math.min(frame.x, frame.y, width - frame.x - frame.w, height - frame.y - frame.h) >= 0.1 * width, `${tool.id}/${preset.id} has no room to be moved`)
+          assert(frame && 'columns' in frame, `${tool.id}/${preset.id} lies over the whole page or beside its grid`)
+          const { x, y, w, h } = frameRect(read.grid, frame)
+          assert(Math.min(x, y, width - x - w, height - y - h) >= 0.1 * width, `${tool.id}/${preset.id} has no room to be moved`)
         }
       }
     },

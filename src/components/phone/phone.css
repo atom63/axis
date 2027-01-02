@@ -87,7 +87,7 @@
     pointer-events: auto;
   }
 
-  .phone-strip__looks {
+  .phone-view[data-narrow] > .phone-strip .phone-strip__looks {
     flex-direction: column;
   }
 }

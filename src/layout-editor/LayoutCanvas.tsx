@@ -139,7 +139,7 @@ const ZOOM = { min: 0.05, max: 8, step: 1.25 }
 /** Screen px the hand moves before a press is a drag. */
 const SLOP = 3
 /** The same for a finger, which is never quite still; how far beside a small thing it still meets it; and how near a line a drag catches on it. */
-const FINGER = { slop: 6, miss: 12, catch: 6 }
+const FINGER = { slop: 6, miss: 12, catch: 6, cells: 10 }
 /** Screen px from a line of the grid at which a free frame catches on it under the mouse. */
 const CATCH = 8
 /** Screen px: a handle's side, the area that takes the pointer, and how far the turning handle stands off. */
@@ -499,14 +499,14 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     const { id, frame, rotate, shift, zoom } = current.target
     const middle = middleOf(current.target)
     /** Alt turns the switch round while it is held. */
-    const snaps = !touch && snapping !== event.altKey
+    const snaps = snapping !== event.altKey
     // On the grid a frame goes by whole columns and rows, which needs no catching.
     const stepped = snaps && (!frame || onGrid(frame)) && (current.kind !== 'move' || !keys(timeline, id, 'position') || onSteps(grid, shift))
     let met: { by: Point; caught: Caught[] } = { by, caught: [] }
     if (current.kind === 'move' && !stepped && (touch || snaps)) {
       // By its ink, which is what is seen to stand on a line.
       const box = standsAt(current.target)
-      if (box) met = catchDrag(grid, canvas, box, by, (touch ? FINGER.catch : CATCH) * px, snaps)
+      if (box) met = catchDrag(grid, canvas, box, by, (touch ? (snaps ? FINGER.cells : FINGER.catch) : CATCH) * px, snaps)
     } else if (current.kind === 'resize' && snaps && !stepped && !rotate && zoom === 1 && !isMoving(timeline, id, 'scale')) {
       const { rect } = current.target
       // A corner of words sizes them, which no line of the page has a say in.
@@ -743,7 +743,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
               return over(<Fragment key={id}>{cut(body)}</Fragment>)
             }, null)}
           </g>
-          {(guides && !playing) || drawing === true || (editor.dragging && !touch) ? (
+          {(guides && !playing) || drawing === true || (editor.dragging && (!touch || snapping)) ? (
             <g className="layout-canvas__grid">
               {Array.from({ length: grid.columns * grid.rows }, (_, i) => {
                 const [column, row] = [(i % grid.columns) + 1, Math.floor(i / grid.columns) + 1]
