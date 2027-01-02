@@ -125,7 +125,8 @@ export function elementRequest(page: ResolvedPage, element: Graphic, inputs: Too
     const { frame = element.frame, rotate = 0 } = page.overrides[element.id] ?? {}
     // In steps, so a drag does not draw it anew for every px.
     const { w, h } = frame && (piece.cut || piece.printed) ? frameRect(page.grid, frame) : { w: 0, h: 0 }
-    const step = (value: number) => Math.max(4, Math.round(value / 4) * 4)
+    const unit = piece.exact ? 1 : 4
+    const step = (value: number) => Math.max(4, Math.round(value / unit) * unit)
     request.place = { turn: Math.round(rotate), ...(w && h ? { w: step(w), h: step(h) } : {}) }
   }
   return ownPalette ? request : { ...request, palette: page.palette.roles }

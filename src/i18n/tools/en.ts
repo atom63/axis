@@ -1921,6 +1921,107 @@ export const enTools: ToolTexts = {
         "metal-wisteria": "Liquid metal · Wisteria"
       }
     },
+    "future-parts": {
+      "name": "Future Parts",
+      "description": "Thirty small parts for a page that looks forward from the past: thorns of liquid metal, rooms of lines, made-up instruments and frames. Each can be denser and each moves; most can also be heavier, or quite another one.",
+      "inputs": {},
+      "params": {
+        "future.kind": {
+          "label": "Part",
+          "options": {
+            "corner": "Thorn corner",
+            "crest": "Thorn crest",
+            "wreath": "Thorn ring",
+            "flare": "Flare",
+            "joints": "Liquid joints",
+            "blaze": "Blaze wheel",
+            "tunnel": "Tunnel",
+            "horizon": "Horizon",
+            "terrain": "Terrain",
+            "ball": "Striped ball",
+            "ripple": "Slipped rings",
+            "globe": "Globe",
+            "twist": "Twist",
+            "chain": "Coil",
+            "flow": "Flow",
+            "orbit": "Orbits",
+            "phases": "Moon phases",
+            "scope": "Scope",
+            "ruler": "Scale",
+            "circuit": "Circuit",
+            "finger": "Fingerprint",
+            "matrix": "Lamps",
+            "platter": "Disc",
+            "burst": "Dot burst",
+            "speed": "Speed bars",
+            "plate": "Title frame",
+            "pod": "Capsule window",
+            "form": "Node form",
+            "desktop": "Old window",
+            "girder": "Girder"
+          }
+        },
+        "future.look": {
+          "label": "Surface",
+          "options": {
+            "metal": "Liquid metal",
+            "flat": "Flat"
+          }
+        },
+        "future.dense": {
+          "label": "Density",
+          "hint": "To the right: more lines, cells and thorns."
+        },
+        "future.line": {
+          "label": "Weight",
+          "hint": "How thick the lines are, in pixels of the picture, however large the part is. On metal it is the thorns, which grow with the part."
+        },
+        "future.run": {
+          "label": "Motion",
+          "hint": "One round of turning, flowing or blinking. 1 is the same picture as 0, so it loops without a seam."
+        },
+        "future.colour": {
+          "label": "Colour",
+          "options": {
+            "ink": "Ink",
+            "accent": "Accent",
+            "secondary": "Second"
+          }
+        }
+      },
+      "presets": {
+        "corner": "Thorn corner",
+        "crest": "Thorn crest",
+        "wreath": "Thorn ring",
+        "flare": "Flare",
+        "joints": "Liquid joints",
+        "blaze": "Blaze wheel",
+        "tunnel": "Tunnel",
+        "horizon": "Horizon",
+        "terrain": "Terrain",
+        "ball": "Striped ball",
+        "ripple": "Slipped rings",
+        "globe": "Globe",
+        "twist": "Twist",
+        "chain": "Coil",
+        "flow": "Flow",
+        "orbit": "Orbits",
+        "phases": "Moon phases",
+        "scope": "Scope",
+        "ruler": "Scale",
+        "circuit": "Circuit",
+        "finger": "Fingerprint",
+        "matrix": "Lamps",
+        "platter": "Disc",
+        "burst": "Dot burst",
+        "speed": "Speed bars",
+        "plate": "Title frame",
+        "pod": "Capsule window",
+        "form": "Node form",
+        "desktop": "Old window",
+        "girder": "Girder"
+      }
+    },
     "barrier-grid": {
       "name": "Barrier Grid",
       "description": "A few pictures cut into strips and printed as one, under a clear card with stripes on it. The card slides by a strip and the picture changes: words that take turns, a figure that moves, or your own photo.",

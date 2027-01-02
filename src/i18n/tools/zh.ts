@@ -1921,6 +1921,107 @@ export const zhTools: ToolTexts = {
         "metal-wisteria": "液态金属 · 紫藤"
       }
     },
+    "future-parts": {
+      "name": "复古未来元素",
+      "description": "液态金属荆棘、线框空间、假仪表和信息框，三十种画好的小元素。都能换疏密，大多还能换粗细和样子，也都能动。",
+      "inputs": {},
+      "params": {
+        "future.kind": {
+          "label": "元素",
+          "options": {
+            "corner": "荆棘角",
+            "crest": "荆棘横饰",
+            "wreath": "荆棘环",
+            "flare": "长芒星",
+            "joints": "黏连线",
+            "blaze": "焰轮",
+            "tunnel": "透视隧道",
+            "horizon": "地平线",
+            "terrain": "线框山",
+            "ball": "条纹球",
+            "ripple": "错位波纹",
+            "globe": "经纬球",
+            "twist": "旋转方阵",
+            "chain": "环链",
+            "flow": "流纹",
+            "orbit": "轨道图",
+            "phases": "月相",
+            "scope": "示波格",
+            "ruler": "标尺",
+            "circuit": "电路走线",
+            "finger": "指纹",
+            "matrix": "点阵带",
+            "platter": "光盘",
+            "burst": "点阵爆",
+            "speed": "速度条",
+            "plate": "切角标题框",
+            "pod": "胶囊窗",
+            "form": "节点表格",
+            "desktop": "旧系统窗口",
+            "girder": "机械纹"
+          }
+        },
+        "future.look": {
+          "label": "质地",
+          "options": {
+            "metal": "液态金属",
+            "flat": "平涂"
+          }
+        },
+        "future.dense": {
+          "label": "疏密",
+          "hint": "往右，线、格子和枝杈更多。"
+        },
+        "future.line": {
+          "label": "粗细",
+          "hint": "线有多粗，画面像素，放大元素线也不变粗。金属是枝杈的粗细，跟着元素一起放大。"
+        },
+        "future.run": {
+          "label": "动",
+          "hint": "转、流动或闪一轮。1 和 0 是同一张，能无缝循环。"
+        },
+        "future.colour": {
+          "label": "颜色",
+          "options": {
+            "ink": "字色",
+            "accent": "强调色",
+            "secondary": "第二色"
+          }
+        }
+      },
+      "presets": {
+        "corner": "荆棘角",
+        "crest": "荆棘横饰",
+        "wreath": "荆棘环",
+        "flare": "长芒星",
+        "joints": "黏连线",
+        "blaze": "焰轮",
+        "tunnel": "透视隧道",
+        "horizon": "地平线",
+        "terrain": "线框山",
+        "ball": "条纹球",
+        "ripple": "错位波纹",
+        "globe": "经纬球",
+        "twist": "旋转方阵",
+        "chain": "环链",
+        "flow": "流纹",
+        "orbit": "轨道图",
+        "phases": "月相",
+        "scope": "示波格",
+        "ruler": "标尺",
+        "circuit": "电路走线",
+        "finger": "指纹",
+        "matrix": "点阵带",
+        "platter": "光盘",
+        "burst": "点阵爆",
+        "speed": "速度条",
+        "plate": "切角标题框",
+        "pod": "胶囊窗",
+        "form": "节点表格",
+        "desktop": "旧系统窗口",
+        "girder": "机械纹"
+      }
+    },
     "barrier-grid": {
       "name": "光栅动画",
       "description": "几个画面切成细条，交错印在一起，上面盖一张印着条纹的透明卡片。卡片滑一格，画面就换一个：可以换字、做动作，也可以让你自己的照片动起来。",

@@ -48,6 +48,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'gradient', number: 30, preview: { parameterId: 'gradient.flow', to: 1 } },
   { toolId: 'texture', number: 31, preview: { parameterId: 'texture.slide', to: 1 } },
   { toolId: 'barrier-grid', number: 32, preview: { parameterId: 'grid.slide', to: 1 } },
+  { toolId: 'future-parts', number: 33, preview: { parameterId: 'future.run', to: 1 } },
 ]
 
 /** Home's lists, the newest first. */

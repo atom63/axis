@@ -571,6 +571,7 @@ export const zh = {
   'index.line.tracing-paper': '盖一张硫酸纸，一层一层变雾',
   'index.line.gradient': '六种形状的渐变底',
   'index.line.barrier-grid': '条纹卡片滑一格，画面就动一下',
+  'index.line.future-parts': '金属荆棘、线框空间、假仪表',
   'index.line.texture': '同一张图，十种质感',
   'index.line.every-version': '一百种排法印在一张纸上',
   'appearance.mode': '颜色',
