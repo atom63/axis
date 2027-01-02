@@ -1,5 +1,5 @@
-/* A page as a vinyl record: the picture in its frame, what moves it under that, and its settings beside it. */
-.record-view {
+/* A page as a mockup: the picture in its frame, what moves it under that, and its settings beside it. */
+.mockup-view {
   display: grid;
   grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   gap: var(--a63-spacing-group);
@@ -8,15 +8,15 @@
   background: var(--a63-surface-page);
 }
 
-.record-view__room {
-  container: record-room / size;
+.mockup-view__room {
+  container: mockup-room / size;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 /* As large as the room lets it be in its own proportion. */
-.record-view__frame {
+.mockup-view__frame {
   position: relative;
   inline-size: min(100cqi, 100cqb * var(--frame));
   aspect-ratio: var(--frame);
@@ -25,7 +25,7 @@
   background: var(--a63-surface-muted);
 }
 
-.record-stage {
+.mockup-stage {
   display: block;
   inline-size: 100%;
   block-size: 100%;
@@ -37,16 +37,16 @@
   -webkit-touch-callout: none;
 }
 
-.record-stage:active {
+.mockup-stage:active {
   cursor: grabbing;
 }
 
-.record-stage:focus-visible {
+.mockup-stage:focus-visible {
   outline: 2px solid var(--a63-focus-ring);
   outline-offset: -4px;
 }
 
-.record-view__note {
+.mockup-view__note {
   position: absolute;
   inset: 0;
   display: flex;
@@ -60,13 +60,13 @@
   @apply text-subhead;
 }
 
-.record-view__back {
+.mockup-view__back {
   position: absolute;
   inset-block-start: var(--a63-spacing-item);
   inset-inline-end: var(--a63-spacing-item);
 }
 
-.record-dock {
+.mockup-dock {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -74,7 +74,7 @@
   gap: var(--a63-spacing-item) var(--a63-spacing-section);
 }
 
-.record-dock__pull {
+.mockup-dock__pull {
   display: flex;
   align-items: center;
   gap: var(--a63-spacing-item);
@@ -83,15 +83,15 @@
   @apply text-footnote;
 }
 
-.record-dock__pull > [data-slot='slider'] {
+.mockup-dock__pull > [data-slot='slider'] {
   inline-size: --spacing(36);
 }
 
-.record-dock__pull > button {
+.mockup-dock__pull > button {
   margin-inline-start: var(--a63-spacing-item);
 }
 
-.record-saving {
+.mockup-saving {
   display: flex;
   align-items: center;
   gap: var(--a63-spacing-item);
@@ -100,7 +100,7 @@
   @apply text-footnote tabular-nums;
 }
 
-.record-none {
+.mockup-none {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -114,24 +114,24 @@
   @apply text-subhead;
 }
 
-.record-none > p {
+.mockup-none > p {
   margin: 0;
 }
 
-.record-page__settings {
+.mockup-page__settings {
   block-size: 100%;
 }
 
-.record-settings {
+.mockup-settings {
   padding-block-end: var(--a63-spacing-section);
 }
 
-.record-settings > .parameter-panel:first-child {
+.mockup-settings > .parameter-panel:first-child {
   border-block-start: 0;
 }
 
-/* The four sides, next to each other. */
-.record-sides {
+/* The sides, next to each other. */
+.mockup-sides {
   display: grid;
   grid-template-columns: repeat(4, --spacing(14));
   justify-content: space-between;
@@ -140,12 +140,12 @@
 }
 
 /* A picture with its name under it. The button is as tall as both. */
-.record-side {
+.mockup-side {
   block-size: auto;
   padding: 0;
 }
 
-.record-side__both {
+.mockup-side__both {
   display: grid;
   grid-template-columns: --spacing(14);
   gap: var(--a63-spacing-tight);
@@ -153,7 +153,7 @@
   text-align: center;
 }
 
-.record-side__picture {
+.mockup-side__picture {
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
@@ -161,39 +161,50 @@
   background: var(--a63-surface-muted);
 }
 
-.record-side__picture[data-round] {
+.mockup-side__picture[data-round] {
   border-radius: --theme(--radius-full);
 }
 
-.record-side__picture > img,
-.record-pressing > img {
+.mockup-side__picture > img {
+  object-fit: contain;
+}
+
+.mockup-side__picture > img,
+.mockup-pressing > img {
   display: block;
   inline-size: 100%;
   block-size: 100%;
 }
 
-.record-side__name {
+.mockup-side__name {
   font-size: var(--studio-note-text);
   line-height: var(--studio-note-line);
   @apply font-normal;
 }
 
-.record-pressing {
+.mockup-pressing {
   display: block;
   block-size: 100%;
   padding: var(--a63-spacing-tight);
   background: var(--a63-surface-muted);
 }
 
-.record-pressing > img {
+.mockup-pressing > img {
   object-fit: contain;
 }
 
-.record-menu {
+.mockup-kind {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.mockup-menu {
   max-inline-size: --spacing(72);
 }
 
-.record-menu__picture {
+.mockup-menu__picture {
   flex: none;
   inline-size: --spacing(6);
   block-size: --spacing(6);
@@ -202,14 +213,14 @@
   background: var(--a63-surface-muted);
 }
 
-.record-menu__picture > img {
+.mockup-menu__picture > img {
   display: block;
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
 }
 
-.record-menu__name {
+.mockup-menu__name {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -217,55 +228,60 @@
 }
 
 /* The picture, and the settings where they are no aside. */
-.record-page__body {
+.mockup-page__body {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   block-size: 100%;
 }
 
-.record-export {
+.mockup-export {
   display: contents;
 }
 
 /* A window with no room for an aside. */
-.record-page__body[data-beside] {
+.mockup-page__body[data-beside] {
   grid-template-columns: minmax(0, 1fr) --spacing(84);
 }
 
-.record-page__body[data-beside] > .record-page__settings {
+.mockup-page__body[data-beside] > .mockup-page__settings {
   border-inline-start: 1px solid var(--a63-border-subtle);
 }
 
-/* A phone: the record stays in sight over its settings. */
-.record-page--phone [data-slot='app-view-main'] {
+/* A phone: the mockup stays in sight over its settings. */
+.mockup-page--phone [data-slot='app-view-main'] {
   overflow: hidden;
 }
 
-.record-page__title {
+.mockup-page__title {
   margin: 0;
   @apply text-headline;
 }
 
-.record-page--phone .record-page__body {
+.mockup-page--phone .mockup-page__body {
   grid-template-rows: minmax(0, 58fr) minmax(0, 42fr);
 }
 
-.record-page--phone .record-view {
+.mockup-page--phone .mockup-view {
   gap: var(--a63-spacing-item);
   padding: var(--a63-spacing-item) var(--a63-spacing-inset);
 }
 
-.record-page--phone .record-dock__pull {
+.mockup-page--phone .mockup-dock__pull {
   flex: 1 1 100%;
   @apply text-subhead;
 }
 
-.record-page--phone .record-dock__pull > [data-slot='slider'] {
+.mockup-page--phone .mockup-dock__pull > [data-slot='slider'] {
   flex: 1;
   inline-size: auto;
 }
 
-.record-page--phone .record-page__settings {
+.mockup-page--phone .mockup-page__settings {
   border-block-start: 1px solid var(--a63-border-subtle);
   background: var(--a63-surface-panel);
+}
+
+/* The kinds over the pages to choose from: as large as they are beside the picture. */
+.mockup-kinds {
+  max-inline-size: --spacing(84);
 }

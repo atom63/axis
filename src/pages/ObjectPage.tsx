@@ -179,7 +179,7 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
     <span className="object-saving">
       <span role="status">{t('object.progress', { percent: Math.round(progress * 100) })}</span>
       <Button variant="secondary" size="sm" onClick={() => stop.current?.abort()}>
-        {t('record.stop')}
+        {t('mockup.stop')}
       </Button>
     </span>
   ) : (
@@ -220,13 +220,13 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
         </DropdownMenuContent>
       </DropdownMenu>
       {compact ? (
-        <Button variant="ghost" tone="muted" size="icon" aria-label={t('record.export')} disabled={!ready} onClick={() => void save()}>
+        <Button variant="ghost" tone="muted" size="icon" aria-label={t('mockup.export')} disabled={!ready} onClick={() => void save()}>
           <Download aria-hidden />
         </Button>
       ) : (
         <Button variant="primary" size="sm" disabled={!ready} onClick={() => void save()}>
           <Download aria-hidden />
-          {t('record.export')}
+          {t('mockup.export')}
         </Button>
       )}
     </>
@@ -259,8 +259,8 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
           )}
           {turned && !saving ? (
             <div className="object-view__back">
-              <Hint label={t('record.straighten')}>
-                <Button variant="raised" size={compact ? 'icon' : 'icon-sm'} aria-label={t('record.straighten')} onClick={() => jump(upright)}>
+              <Hint label={t('mockup.straighten')}>
+                <Button variant="raised" size={compact ? 'icon' : 'icon-sm'} aria-label={t('mockup.straighten')} onClick={() => jump(upright)}>
                   <RotateCcw aria-hidden />
                 </Button>
               </Hint>

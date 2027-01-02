@@ -12,7 +12,7 @@ export function ImportButton({ onFile }: { onFile: (file: File) => void }) {
     <>
       <Button size="sm" onClick={() => picker.current?.click()}>
         <Import aria-hidden />
-        {t('record.import')}
+        {t('mockup.import')}
       </Button>
       <ImportInput ref={picker} onFile={onFile} />
     </>

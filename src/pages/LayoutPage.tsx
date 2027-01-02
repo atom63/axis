@@ -65,8 +65,8 @@ import { draggingFiles } from '../lib/imageUpload'
 import { countExport } from '../lib/stats'
 import { KEPT_UPLOADS, keepUpload, restoreUploads } from '../lib/keptUploads'
 import { keptPage } from '../lib/keptPages'
-import { recordHref } from '../lib/routes'
-import { recordOf } from '../mockup/look'
+import { mockupHref } from '../lib/routes'
+import { coverOf } from '../mockup/look'
 import { readLibraryClosed, rememberLibraryClosed } from '../lib/libraryFold'
 import { readSnapping, rememberSnapping } from '../lib/snapping'
 import type { PageSample } from '../lib/pageSamples'
@@ -707,7 +707,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     { id: 'action:new', group: 'actions', label: t('page.new'), run: pageActions.create },
     { id: 'action:folded', group: 'actions', label: t('page.folded'), run: () => openPaper('folded') },
     { id: 'action:sheets', group: 'actions', label: t('page.sheets.sample'), run: () => openPaper('sheets') },
-    ...(source || page.elements.length === 0 ? [] : [{ id: 'action:record', group: 'actions' as const, label: t('record.open'), run: showRecord }]),
+    ...(source || page.elements.length === 0 ? [] : [{ id: 'action:mockup', group: 'actions' as const, label: t('mockup.open'), run: showMockup }]),
     { id: 'action:open', group: 'actions', label: t('page.open'), run: () => picker.current?.click() },
     ...pages.filter((item) => item.id !== id).map((item) => ({ id: `page:${item.id}`, group: 'actions' as const, label: nameOf(item.id), path: t('page.library.pages'), run: () => pageActions.show(item.id) })),
     ...TOOL_CATALOG.flatMap(({ toolId }) => {
@@ -717,10 +717,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     ...elements.map((element) => ({ id: `layer:${element.id}`, group: 'steps' as const, label: elementName(element, page.sheets), path: t('page.library.layers'), run: () => showLayer(element.id) })),
   ]
 
-  /** A page that was only opened, or that there was no room for, is not kept yet, and the record is of what is kept. */
-  function showRecord() {
+  /** A page that was only opened, or that there was no room for, is not kept yet, and a mockup is of what is kept. */
+  function showMockup() {
     if (JSON.stringify(keptPage(id)?.page) !== JSON.stringify(editor.root) && !savePage(id, editor.root)) return void toast.error(t('page.notKept'), { id: 'not-kept' })
-    window.location.assign(recordHref(recordOf(id)))
+    window.location.assign(mockupHref(coverOf(id)))
   }
 
   function statusText() {
@@ -816,7 +816,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       sources={source ? undefined : { on: withSources, onChange: setWithSources }}
       onExport={() => void handleExport()}
       versions={count > 1 ? { count, onExport: () => void exportVersions() } : undefined}
-      onRecord={source || page.elements.length === 0 ? undefined : showRecord}
+      onMockup={source || page.elements.length === 0 ? undefined : showMockup}
       toFolder={!!source}
       exporting={exporting}
       disabled={!editor.settled || page.elements.length === 0}

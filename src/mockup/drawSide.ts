@@ -6,10 +6,10 @@ import { resolvePage } from '../page/resolve'
 import type { AxisPage } from '../page/types'
 import { tools } from '../tools'
 import { RATIO_SIZES } from '../tools/ratios'
+import type { Size } from './kind'
 
-/** Px along a side of the sleeve: as fine as the largest picture shows it. */
-export const SLEEVE = 1600
-export const LABEL = 1024
+/** The long side of a print that has its page's own shape, px: as fine as the largest picture shows it. */
+const LONG = 2000
 
 /** The mean colour along the edge of a picture, for the ground it stands on. */
 function edgeColor(picture: HTMLCanvasElement): string {
@@ -28,31 +28,38 @@ function edgeColor(picture: HTMLCanvasElement): string {
   return `rgb(${sum.map((part) => Math.round(part / count)).join(' ')})`
 }
 
-/** A page as its export draws it, on a square. One of another shape is cut to it with `fill`, else it stands whole on a ground of its own colour. */
-export async function drawSide(page: AxisPage, size: number, fill: boolean, signal?: AbortSignal): Promise<HTMLCanvasElement> {
+/** A page as its export draws it, in its own shape or on a print of this size. There one of another shape is cut to it with `fill`, else it stands whole on a ground of its own colour. */
+export async function drawSide(page: AxisPage, size: Size | undefined, fill: boolean, signal?: AbortSignal): Promise<HTMLCanvasElement> {
   await restoreUploads().catch(() => undefined)
   await restoreNamed(JSON.stringify(page))
   signal?.throwIfAborted()
   const resolved = resolvePage(page, tools)
   if (!('elements' in resolved)) throw new Error('This page cannot be drawn')
   const { width, height } = RATIO_SIZES[resolved.canvas]
-  const long = fill ? (size * Math.max(width, height)) / Math.min(width, height) : size
+  const scales = size && [size.width / width, size.height / height]
+  const long = Math.max(width, height) * (scales ? (fill ? Math.max(...scales) : Math.min(...scales)) : LONG / Math.max(width, height))
   const picture = await pageCanvas(atOpening(resolved), await drawPagePictures(resolved, signal), Math.round(long))
   signal?.throwIfAborted()
-  if (picture.width === size && picture.height === size) return picture
-  const square = Object.assign(document.createElement('canvas'), { width: size, height: size })
-  const paint = square.getContext('2d')!
+  if (!size || (picture.width === size.width && picture.height === size.height)) return picture
+  const print = Object.assign(document.createElement('canvas'), size)
+  const paint = print.getContext('2d')!
   paint.fillStyle = edgeColor(picture)
-  paint.fillRect(0, 0, size, size)
-  paint.drawImage(picture, (size - picture.width) / 2, (size - picture.height) / 2)
-  return square
+  paint.fillRect(0, 0, size.width, size.height)
+  paint.drawImage(picture, (size.width - picture.width) / 2, (size.height - picture.height) / 2)
+  return print
 }
 
-/** A small copy, for a tile or to read colours from. */
-export function shrunk(picture: HTMLCanvasElement, size: number): HTMLCanvasElement {
-  const small = Object.assign(document.createElement('canvas'), { width: size, height: size })
+/** A small copy, its long side this many px, for a tile. */
+export function shrunk(picture: HTMLCanvasElement, long: number): HTMLCanvasElement {
+  const scale = long / Math.max(picture.width, picture.height)
+  return drawnAt(picture, Math.max(1, Math.round(picture.width * scale)), Math.max(1, Math.round(picture.height * scale)))
+}
+
+/** All of it in a box of this size, to read colours from. */
+export function drawnAt(picture: HTMLCanvasElement, width: number, height: number): HTMLCanvasElement {
+  const small = Object.assign(document.createElement('canvas'), { width, height })
   const paint = small.getContext('2d', { willReadFrequently: true })!
   paint.imageSmoothingQuality = 'high'
-  paint.drawImage(picture, 0, 0, size, size)
+  paint.drawImage(picture, 0, 0, width, height)
   return small
 }

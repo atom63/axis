@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { StudioFrame, type FramePlace } from '../components/frame/StudioFrame'
 import { WallView } from '../components/frame/WallView'
-import { RecordPlace } from '../components/mockup/RecordPlace'
+import { MockupPlace } from '../components/mockup/MockupPlace'
 import { ObjectPlace } from '../components/object/ObjectPlace'
 import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
@@ -13,8 +13,8 @@ import { pageContent } from '../layout-editor/pageStore'
 import { usePages } from '../layout-editor/usePages'
 import { newPageId, pagePicture } from '../lib/keptPages'
 import { PAGE_SAMPLES } from '../lib/pageSamples'
-import { HOME_HREF, pageHref, recordHref, samplePageHref, type LibrarySearch } from '../lib/routes'
-import { recordOf } from '../mockup/look'
+import { HOME_HREF, pageHref, mockupHref, samplePageHref, type LibrarySearch } from '../lib/routes'
+import { coverOf } from '../mockup/look'
 import { HOME_TOOLS } from '../tools/catalog'
 
 /** The samples with a tile: what a page does that no tool's picture shows. */
@@ -23,13 +23,15 @@ const NOTHING = () => {}
 
 interface HomePageProps {
   place: FramePlace
+  /** The kind of mockup asked for, in their place. */
+  as?: string
   /** What the address asks of the library. */
   search?: LibrarySearch
   onSearch?: (search: LibrarySearch, push?: boolean) => void
 }
 
 /** The studio's places in a window: the finished posters, the pages kept in this browser, the tools a page can start from. */
-export function HomePage({ place, search = {}, onSearch = NOTHING }: HomePageProps) {
+export function HomePage({ place, as, search = {}, onSearch = NOTHING }: HomePageProps) {
   const { t, ago } = useI18n()
   const pages = usePages()
   const [blankId, setBlankId] = useState(newPageId)
@@ -66,7 +68,7 @@ export function HomePage({ place, search = {}, onSearch = NOTHING }: HomePagePro
                   <>
                     <DropdownMenuItem onClick={() => actions.rename(id)}>{t('page.rename')}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => actions.copy(id)}>{t('page.duplicatePage')}</DropdownMenuItem>
-                    <DropdownMenuItem render={<a href={recordHref(recordOf(id))} />}>{t('record.open')}</DropdownMenuItem>
+                    <DropdownMenuItem render={<a href={mockupHref(coverOf(id))} />}>{t('mockup.open')}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => actions.remove(id)}>{t('page.deletePage')}</DropdownMenuItem>
                   </>
                 }
@@ -95,9 +97,9 @@ export function HomePage({ place, search = {}, onSearch = NOTHING }: HomePagePro
     </div>
   )
 
-  const record = (
+  const mockup = (
     <div className="home__content">
-      <RecordPlace pages={pages} heading="h1" />
+      <MockupPlace as={as} pages={pages} heading="h1" />
     </div>
   )
 
@@ -109,7 +111,7 @@ export function HomePage({ place, search = {}, onSearch = NOTHING }: HomePagePro
 
   return (
     <StudioFrame current={place} pages={pages}>
-      {place === 'library' ? <WallView search={search} onSearch={onSearch} openPage={pages.openPage} /> : place === 'mine' ? mine : place === 'record' ? record : place === 'object' ? object : graphics}
+      {place === 'library' ? <WallView search={search} onSearch={onSearch} openPage={pages.openPage} /> : place === 'mine' ? mine : place === 'mockup' ? mockup : place === 'object' ? object : graphics}
     </StudioFrame>
   )
 }

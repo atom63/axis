@@ -5,7 +5,7 @@ import { useCompact } from '../hooks/useCompact'
 import { loadPage } from '../lib/loadPage'
 import { presetNow, retiredTool } from '../tools/retired'
 import { workspaceEnabled } from '../workspace/api'
-import type { LayoutSearch, LibraryCanvasSearch, LibrarySearch, ObjectSearch, RecordSearch, ToolSearch, WorkSearch } from '../lib/routes'
+import type { LayoutSearch, LibraryCanvasSearch, LibrarySearch, MockupSearch, ObjectSearch, ToolSearch, WorkSearch } from '../lib/routes'
 
 /* The route components: each reads its address and hands the page what it needs. */
 
@@ -15,7 +15,7 @@ const LibraryPage = lazy(() => loadPage(() => import('./LibraryPage')).then((mod
 const HomePage = lazy(() => loadPage(() => import('./HomePage')).then((module) => ({ default: module.HomePage })))
 const LibraryCanvasPage = lazy(() => loadPage(() => import('./LibraryCanvasPage')).then((module) => ({ default: module.LibraryCanvasPage })))
 const LayoutPage = lazy(() => loadPage(() => import('./LayoutPage')).then((module) => ({ default: module.LayoutPage })))
-const RecordPage = lazy(() => loadPage(() => import('./RecordPage')).then((module) => ({ default: module.RecordPage })))
+const MockupPage = lazy(() => loadPage(() => import('./MockupPage')).then((module) => ({ default: module.MockupPage })))
 const ObjectPage = lazy(() => loadPage(() => import('./ObjectPage')).then((module) => ({ default: module.ObjectPage })))
 // Only `npm run studio` has a workspace, and with it a page for each tool: the public build folds these away and never emits them.
 // The flag is read inline (not through an import) so the bundler folds it and drops the dead branch.
@@ -52,13 +52,13 @@ export function LayoutRoute() {
   return page ? <LayoutPage id={page} tool={tool} preset={preset} seed={seed} sample={sample} initialSelected={select ?? tool} /> : null
 }
 
-/** `#/record?page=<id>`: a page kept in this browser as a vinyl record; without one, the pages to choose from. */
-export function RecordRoute() {
-  const { page, from } = useSearch({ strict: false }) as RecordSearch
+/** `#/mockup?page=<id>&as=<kind>`: a page kept in this browser as a mockup; without one, the pages to choose from. */
+export function MockupRoute() {
+  const { page, as, from } = useSearch({ strict: false }) as MockupSearch
   const framed = useFramed()
-  if (page) return <RecordPage key={page} id={page} listed={from === 'list'} />
+  if (page) return <MockupPage key={`${page} ${as}`} id={page} as={as} listed={from === 'list'} />
   if (workspaceEnabled) return <Navigate to="/" replace />
-  return framed ? <HomePage place="record" /> : <IndexPage key="record" place="record" />
+  return framed ? <HomePage place="mockup" as={as} /> : <IndexPage key="mockup" place="mockup" as={as} />
 }
 
 /** `#/object?kind=<id>`: a 3D object to turn, dress and save; without one, the objects to choose from. */

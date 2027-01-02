@@ -129,7 +129,8 @@ npm run verify:tool-ui          # tool UI smoke test incl. upload and export, in
 npm run verify:library         # the poster library: its files, and that every page in it is drawn in full
 npm run verify:previews        # the tools' tiles, preset thumbnails and pictured options, drawn ahead by render:previews, are what the tools draw
 npm run verify:library-canvas  # the library canvas: drag, zoom, shapes, a poster opened, phone, no WebGL (Chromium)
-npm run verify:record           # a page as a vinyl record: from the editor, its sides, vinyl and light, a hand on it, the saved picture, phone, no WebGL (Chromium)
+npm run verify:mockup           # a page as a mockup: every kind with its words, views and choices, from the editor, its sides and light, a hand on it, the saved picture, phone, no WebGL (Chromium)
+npm run render:mockup-tiles     # the small pictures of the kinds of mockup and their choices (public/mockups/); with --out, every view large
 npm run verify:object           # the page of 3D objects: from the list, material, colour, light and a hand on it, the saved picture on a clear ground, a page it is put on, phone, no WebGL (Chromium)
 npm run verify:phone-ui         # phone in Chinese: index home, the layout editor's gestures, steps and layers, export, links and back, language switch (Chromium)
 npm run verify:render-worker    # Node, worker and inline renders are byte-identical

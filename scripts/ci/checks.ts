@@ -72,7 +72,7 @@ export const CHECKS: Check[] = [
 
   { scripts: ['verify:ds-tokens'], reads: APP, seconds: 5 },
   { scripts: ['verify:library-canvas'], reads: APP, slots: 2, seconds: 130 },
-  { scripts: ['verify:record'], reads: APP, slots: 2, seconds: 115 },
+  { scripts: ['verify:mockup'], shards: 3, reads: APP, slots: 2, seconds: 150 },
   { scripts: ['verify:object'], shards: 2, reads: APP, slots: 2, seconds: 145 },
   { scripts: ['verify:layout-ui'], shards: 8, core: { shards: 5, seconds: 115 }, reads: [...APP, 'cli'], slots: 2, seconds: 240 },
   { scripts: ['verify:flow-ui'], reads: APP, slots: 2, seconds: 75 },
