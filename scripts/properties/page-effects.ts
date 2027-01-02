@@ -8,6 +8,7 @@ import { effectPass, pageMoves } from '../../src/page/effects'
 import { pageDrawer } from '../../src/page/render'
 import { pagePalettes, resolvePage } from '../../src/page/resolve'
 import { PAPER_KINDS } from '../../src/paper/paper'
+import { DROPS, INK, INK_KINDS, inkDefaults, SLIDE } from '../../src/surface/marks'
 import { FILM, FILM_KINDS, filmDefaults, WEAR } from '../../src/surface/surface'
 import type { ResolvedPage } from '../../src/page/types'
 import { tools } from '../../src/tools'
@@ -109,6 +110,27 @@ export const properties: Property[] = [
     },
   },
   {
+    name: 'page ink, old slide and drops: whatever is asked for, the shader gets numbers in range, it reads back the same, and it lies still',
+    fix: 'no past bug: written with the three layers',
+    check: () => {
+      const numbers = (ranges: Record<string, { min: number; max: number }>) => Object.fromEntries(Object.entries(ranges).map(([name, { min, max }]) => [name, fc.oneof(anything, fc.double({ min, max, noNaN: true }))]))
+      const loose = (ranges: Record<string, { min: number; max: number }>) => fc.record(numbers(ranges), { requiredKeys: [] })
+      const rawInk = fc.record({ kind: fc.oneof(fc.constantFrom(...INK_KINDS), anything), ...numbers(INK) }, { requiredKeys: ['kind'] })
+      return holds(fc.record({ ink: rawInk, slide: loose(SLIDE), drops: loose(DROPS), paper: fc.option(fc.record({ kind: fc.constantFrom(...PAPER_KINDS) }), { nil: undefined }) }), 300, (given) => {
+        const page = read(undefined, given)
+        assert(!!page.slide && !!page.drops && !!page.ink === (INK_KINDS as readonly unknown[]).includes(given.ink.kind), 'a layer that is named is missing, or one is there that is not')
+        for (const [ranges, values] of [[INK, page.ink ?? inkDefaults('rolled')], [SLIDE, page.slide], [DROPS, page.drops]] as [Record<string, { min: number; max: number }>, Record<string, unknown>][])
+          for (const [name, { min, max }] of Object.entries(ranges)) assert((values[name] as number) >= min && (values[name] as number) <= max, `${name} is ${values[name]}`)
+        const { ink, slide, drops } = page
+        const again = read(undefined, { slide, drops, ...(ink ? { ink } : {}) })
+        assert(!again.issues.length && JSON.stringify([again.ink, again.slide, again.drops]) === JSON.stringify([ink, slide, drops]), 'the page does not read back what it holds')
+        const pass = effectPass(page, 0)!
+        assert(pass.steps.length === (ink ? 3 : 2) + Number(!!page.paper) && pass.steps.every(({ uniforms }) => Object.values(uniforms).flat().every(Number.isFinite)), 'the shader is given no number')
+        assert(JSON.stringify(pass) === JSON.stringify(effectPass(page, 0.4)) && !pageMoves(page), 'the sheet moves')
+      })
+    },
+  },
+  {
     name: 'page acrylic: whatever is asked for, each piece is one step with numbers in range, its plate is there, and it reads back the same',
     fix: 'no past bug: written with the acrylic',
     check: () => {
@@ -123,8 +145,9 @@ export const properties: Property[] = [
         for (const item of held) for (const [name, { min, max }] of Object.entries(ACRYLIC)) if (item) assert(item[name as keyof typeof ACRYLIC] >= min && item[name as keyof typeof ACRYLIC] <= max, `${name} is out of range`)
         const again = read(undefined, { canvas, elements: elements.map((element, i) => ({ ...element, acrylic: held[i] })) })
         assert(!again.issues.length && JSON.stringify(again.elements) === JSON.stringify(page.elements), 'the page does not read back what it holds')
-        const { acrylics, print } = pageDrawer(page, {})(0)
-        const steps = effectPass(page, 0, [], acrylics)?.steps ?? []
+        const { print, ...plates } = pageDrawer(page, {})(0)
+        const { acrylics } = plates
+        const steps = effectPass(page, 0, plates)?.steps ?? []
         assert(steps.length === known.filter(Boolean).length && acrylics.length === steps.length, 'a piece has no step of its own')
         assert(steps.every(({ uniforms, plate }) => Object.values(uniforms).flat().every(Number.isFinite) && existsSync(new URL(`../../public/materials/${plate}.jpg`, import.meta.url))), 'the shader is given no number or no plate')
         // Every plain shape is drawn once: on the page, or on the piece it lies on.
@@ -143,12 +166,13 @@ export const properties: Property[] = [
         const page = read(undefined, { elements, finish, light, canvas })
         const again = read(undefined, { elements: elements.map((element, i) => ({ ...element, finish: page.elements[i].finish })), finish: page.finish, light: page.light, canvas })
         assert(!again.issues.length && JSON.stringify([again.elements, again.finish, again.light]) === JSON.stringify([page.elements, page.finish, page.light]), 'the page does not read back what it holds')
-        const plates = pageDrawer(page, {})(0).finishes
+        const drawn = pageDrawer(page, {})(0)
+        const plates = drawn.finishes
         const kinds = page.elements.flatMap(({ finish: one }) => one ?? [])
         const looks = new Set(kinds.map((one) => JSON.stringify(one)))
         assert(new Set(plates.map((plate) => JSON.stringify(plate.finish))).size === looks.size, 'a finish has no plate')
         assert(new Set(plates.map(({ svg, channel }) => `${channel}${svg}`)).size === plates.length, 'two finishes share a plate and a colour')
-        const steps = effectPass(page, 0, plates)?.steps ?? []
+        const steps = effectPass(page, 0, drawn)?.steps ?? []
         const shown = plates.filter((plate) => plate.finish.kind !== 'white').length + (page.finish ? 1 : 0)
         assert(steps.length === shown, `${steps.length} steps for ${shown} finishes`)
         assert(steps.every(({ uniforms, mask }) => [uniforms, ...(mask?.blur.map((run) => run.uniforms) ?? [])].every((given) => Object.values(given).flat().every(Number.isFinite))), 'the shader is given no number')

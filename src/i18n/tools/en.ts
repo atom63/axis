@@ -1921,6 +1921,56 @@ export const enTools: ToolTexts = {
         "metal-wisteria": "Liquid metal · Wisteria"
       }
     },
+    "paint-mark": {
+      "name": "Paint Marks",
+      "description": "Rings, lines, crosses and arrows from a spray can, and ink that was thrown. They lie straight on the page, and each seed is another go.",
+      "inputs": {},
+      "params": {
+        "paint.kind": {
+          "label": "Mark",
+          "options": {
+            "ring": "Sprayed ring",
+            "line": "Sprayed line",
+            "cross": "Sprayed cross",
+            "arrow": "Sprayed arrow",
+            "cloud": "Spray cloud",
+            "blot": "Blot",
+            "splash": "Splash",
+            "streak": "Flicked ink"
+          }
+        },
+        "paint.colour": {
+          "label": "Colour",
+          "options": {
+            "accent": "Accent",
+            "ink": "Ink",
+            "secondary": "Secondary",
+            "background": "Ground"
+          }
+        },
+        "paint.weight": {
+          "label": "Weight",
+          "hint": "How thick the sprayed line is, or how large the blot."
+        },
+        "paint.loose": {
+          "label": "Spatter"
+        },
+        "paint.drips": {
+          "label": "Drips",
+          "hint": "From 0 up the paint runs down the page; it can be keyed."
+        }
+      },
+      "presets": {
+        "ring": "Sprayed ring",
+        "line": "Sprayed line",
+        "cross": "Sprayed cross",
+        "arrow": "Sprayed arrow",
+        "cloud": "Spray cloud",
+        "blot": "Blot",
+        "splash": "Splash",
+        "streak": "Flicked ink"
+      }
+    },
     "future-parts": {
       "name": "Future Parts",
       "description": "Thirty small parts for a page that looks forward from the past: thorns of liquid metal, rooms of lines, made-up instruments and frames. Each can be denser and each moves; most can also be heavier, or quite another one.",

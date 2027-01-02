@@ -288,6 +288,11 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   or eight, so ink cracked along the folds, crumpled, rubbed at the edges and stained. Another `seed` folds it otherwise. `film` is a clear plastic over the whole page, drawn last: `{ "kind", "amount", "shine", "seed" }` with `kind`
   `crumpled`, `sleeve`, `pulled` or `scuffed`. The page under it keeps its size; never shrink a page to show a film.
   Its light can cross small text, so look at the PNG and try another `seed`. Neither is in the SVG.
+- `ink` is how the ink was laid, before the paper: `{ "kind", "amount", "clear", "seed" }` with `kind` `rolled` (a hand roller: laps, and a salt of bare
+  sheet) or `brushed` (a wide dry brush: bristles and ragged ends that leave the sheet bare at the edges). `amount` 0 to 2 is how much stays bare. `slide` is the page as an old
+  photograph: `{ "leak", "dust", "age", "seed" }`, each 0 to 2. `drops` is water standing on the page, over the film: `{ "amount", "size", "clear", "seed" }`. `{}` is
+  enough for the last two. `clear` (0 to 1, default 1) keeps ink and drops off the page's own text up to 72 px; a title that
+  reaches the edge loses a little to `brushed`, so give it room or lower `amount`. None of them is in the SVG.
 - `acrylic` on a shape makes it a piece of plexiglass over the finished page: `{ "id", "shape": [{ "d", "fill" }], "frame", "acrylic": { "kind" } }`. Any shape, any number of
   them, over a part of the page or all of it. What is before it in `elements` shows through; what comes after it is printed on its face and stays sharp, so put the type
   that has to be read there. `kind` is `clear`, `frosted`, `leaning` (frosted, one edge on the page, so the blur grows towards the other), `tinted`,
@@ -324,6 +329,9 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   `scope`, `ruler`, `matrix`, `speed`) fill any `w` and `h`; the others keep their shape. `future.line` is in page px at any size, at most a twelfth of the part's short side (on metal it is how thick the thorns are, and `ball`, `ripple`,
   `flow`, `finger`, `burst` and `speed` have none). Another `seed` is another one, but for `chain`, `phases`, `speed`, `plate`, `pod` and `desktop`. They carry no words:
   set those as text. Key `<id>.parameters.future.run` from 0 to 1, linear, for a loop.
+- `paint-mark` is a mark of paint on the page; `paint.kind` is `ring`, `line`, `cross`, `arrow`, `cloud` (spray) or `blot`, `splash`, `streak` (ink). `paint.colour` is a role of the
+  page's palette: `accent`, `ink`, `secondary` or `background`. A ring round a subject, a line under a word or a cross over a price says more than a mark on its own. Keep it off
+  small text, or put it under the text in `elements`. Key `<id>.parameters.paint.drips` from 0 to 1 to let the paint run.
 - `every-version` lays one copy out `version.count` times and prints them all on one page; the last is on top, left open in the ink. In `facts` a
   line is a block, `/` breaks it and `#` is the number of the version. Another `seed` is another pile, and a lower count shows an earlier version of
   the same pile. Key `<id>.parameters.version.open` from 0 to 1 to take the print apart, or `version.count` from 1 up to watch it being printed.

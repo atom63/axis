@@ -114,9 +114,10 @@ for (const tool of tools) {
   const { sheetWords } = await import('../src/tools/pieces/places')
   const { objectTool } = await import('../src/tools/pieces/objectTool')
   const { drawingTool } = await import('../src/tools/pieces/drawingTool')
+  const { paintTool } = await import('../src/tools/pieces/paintTool')
   const { cardTool } = await import('../src/tools/pieces/cardTool')
   const { glassTool } = await import('../src/tools/pieces/glassTool')
-  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, drawingTool, cardTool, glassTool]) {
+  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, drawingTool, cardTool, glassTool, paintTool]) {
     for (const preset of tool.presets) {
       await tool.prepareFor?.(preset.parameters, readToolAsset, preset.inputs)
       const { ink, width, height, stats } = run(tool, 1, preset.inputs, preset.parameters)

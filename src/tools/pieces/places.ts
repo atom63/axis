@@ -102,6 +102,25 @@ type DrawingKind = keyof typeof DRAWINGS
 export const DRAWING_KINDS = Object.keys(DRAWINGS) as DrawingKind[]
 export const drawingKind = (parameters: ToolParameterValues) => DRAWING_KINDS.find((kind) => kind === parameters[DRAWING_KIND]) ?? 'diver'
 
+/* Paint and ink. */
+
+export const PAINT_KIND = 'paint.kind'
+
+/** Marks of a spray can and of thrown ink, and the room each has on a page 1600 wide, its runs and drops with it. */
+export const PAINTS = {
+  ring: { label: '喷漆圈 Sprayed ring', w: 900, h: 820 },
+  line: { label: '喷漆线 Sprayed line', w: 1060, h: 420 },
+  cross: { label: '喷漆叉 Sprayed cross', w: 780, h: 820 },
+  arrow: { label: '喷漆箭头 Sprayed arrow', w: 1060, h: 620 },
+  cloud: { label: '喷雾 Spray cloud', w: 900, h: 800 },
+  blot: { label: '墨团 Blot', w: 820, h: 860 },
+  splash: { label: '泼墨 Splash', w: 1120, h: 920 },
+  streak: { label: '甩墨 Flicked ink', w: 1240, h: 560 },
+} as const
+export type PaintKind = keyof typeof PAINTS
+export const PAINT_KINDS = Object.keys(PAINTS) as PaintKind[]
+export const paintKind = (parameters: ToolParameterValues) => PAINT_KINDS.find((kind) => kind === parameters[PAINT_KIND]) ?? 'ring'
+
 /* Construction lines. */
 
 /** A layout for the lines to stand on where there is no page, as shares of the canvas: a title, a picture, a turned word and two notes. */
@@ -184,6 +203,7 @@ export const PLACES = {
       return { w: Math.round(w * s), h: Math.round(h * s), turn: 0 }
     },
   },
+  'paint-mark': { size: (parameters) => ({ w: PAINTS[paintKind(parameters)].w, h: PAINTS[paintKind(parameters)].h, turn: 0 }) },
   // Printed, so its lines are as thick as they say however large it is.
   'future-parts': {
     printed: true,

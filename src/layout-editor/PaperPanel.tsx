@@ -15,10 +15,10 @@ export function PaperPanel({ editor }: { editor: LayoutEditor }) {
   const { t } = useI18n()
   const { resolved, edit } = editor
   if (!resolved) return null
-  const { paper } = resolved
+  const { ink, paper } = resolved
   const numbers = { amount: paper?.amount ?? PAPER_AMOUNT.value, seed: paper?.seed ?? PAPER_SEED.value }
   const set = (next: PaperValues | undefined, touched?: string) => edit((now) => without({ ...now, paper: next }), touched)
-  const looks = Object.fromEntries(CHOICES.map((kind) => [kind, kind === 'none' ? {} : { paper: { ...numbers, kind } }])) as Record<Choice, Look>
+  const looks = Object.fromEntries(CHOICES.map((kind) => [kind, kind === 'none' ? { ink } : { ink, paper: { ...numbers, kind } }])) as Record<Choice, Look>
   const amount = paper ? (
     <SliderField
       id="layout-paper-amount"

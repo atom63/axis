@@ -25,7 +25,7 @@ export interface Formula {
   fits: string
   watch?: string
   /** The page keys that make it, where keys alone do. */
-  page?: Partial<Pick<AxisPage, 'paper' | 'effects' | 'wear' | 'film' | 'light'>>
+  page?: Partial<Pick<AxisPage, 'paper' | 'effects' | 'ink' | 'wear' | 'slide' | 'film' | 'drops' | 'light'>>
   /** The finish of the title. */
   title?: Finish
   /** Other words for it that change the finish of the title. */
@@ -151,7 +151,7 @@ export function applyFormulas(page: AxisPage, formulas: Formula[]): AppliedFormu
   const applied = surface.filter((formula) => formula.page || formula.title)
   const next: AxisPage = { ...page }
   if (applied.some((formula) => formula.kind === 'fx')) {
-    for (const key of ['paper', 'effects', 'wear', 'light', 'finish'] as const) delete next[key]
+    for (const key of ['paper', 'effects', 'ink', 'wear', 'slide', 'light', 'finish'] as const) delete next[key]
     next.elements = next.elements.map((element) => {
       if (!('text' in element)) return element
       const plain = { ...element }

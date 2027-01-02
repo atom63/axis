@@ -11,7 +11,7 @@ import type { LayoutEditor } from './useLayoutEditor'
 const SMALL = 360
 const REST = 200
 
-export type Look = Pick<ResolvedPage, 'paper' | 'finish' | 'wear' | 'fold' | 'film'>
+export type Look = Pick<ResolvedPage, 'ink' | 'paper' | 'finish' | 'wear' | 'fold' | 'slide' | 'film' | 'drops'>
 
 /**
  * Draws the page small, once in every look. The canvas of the exports draws them too: each kind of paper is a shader of
@@ -26,7 +26,7 @@ export function useSmallPages<K extends string>({ resolved, pictures, layers, dr
     let cancelled = false
     const timer = setTimeout(async () => {
       const page = { ...resolved, elements: resolved.elements.filter((element) => element.kind !== 'text' || getFace(element.text.face)) }
-      const { print: svg, width, height, finishes, acrylics } = pageDrawer(page, pictures)(page.t)
+      const { print: svg, width, height, ...plates } = pageDrawer({ ...page, ink: page.ink ?? Object.values<Look>(looks).find(({ ink }) => ink)?.ink }, pictures)(page.t)
       const raster = document.createElement('canvas')
       const scale = SMALL / Math.max(width, height)
       raster.width = Math.round(width * scale)
@@ -36,7 +36,7 @@ export function useSmallPages<K extends string>({ resolved, pictures, layers, dr
       for (const [name, look] of Object.entries(JSON.parse(wanted)) as [K, Look][]) {
         const node = nodes.current[name]
         if (!node) continue
-        const pass = effectPass({ ...page, paper: undefined, finish: undefined, wear: undefined, fold: undefined, film: undefined, ...look }, page.t, finishes, acrylics)
+        const pass = effectPass({ ...page, ink: undefined, paper: undefined, finish: undefined, wear: undefined, fold: undefined, slide: undefined, film: undefined, drops: undefined, ...look }, page.t, plates)
         // Without WebGL the tiles stay empty and the panel says why.
         if (pass && !effectsSupported()) return
         const drawn = Object.assign(document.createElement('canvas'), { width: raster.width, height: raster.height })

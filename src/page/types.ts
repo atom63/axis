@@ -5,6 +5,7 @@ import type { FoldValues } from '../fold/fold'
 import type { Acrylic } from '../acrylic/acrylic'
 import type { Finish, SheetFinish } from '../finish/finish'
 import type { PaperValues } from '../paper/paper'
+import type { DropValues, InkValues, SlideValues } from '../surface/marks'
 import type { FilmValues, WearValues } from '../surface/surface'
 import type { ParameterValue } from '../engine/parameterSchema'
 import type { FaceName } from '../tools/layout/face'
@@ -43,6 +44,8 @@ export interface AxisPage {
    * order is always ripple, chromatic, halftone, grain. They are pixels: an SVG is written without them.
    */
   effects?: Partial<Record<EffectId, Record<string, number>>>
+  /** How the ink was laid: rolled on by hand or brushed on, with bare places that show the sheet. It comes before the paper. */
+  ink?: Pick<InkValues, 'kind'> & Partial<InkValues>
   /** The sheet the page is printed on, over the effects. */
   paper?: Pick<PaperValues, 'kind'> & Partial<PaperValues>
   /** A finish of the whole sheet: a metallic or holographic board the page is printed on, or a holographic film over the print. */
@@ -56,8 +59,12 @@ export interface AxisPage {
    * It comes after the paper and its wear, and like the effects it is pixels.
    */
   fold?: Pick<FoldValues, 'lines'> & Partial<FoldValues>
-  /** A clear plastic film over the whole page, drawn last. The page under it keeps its size. */
+  /** The finished sheet as an old slide: leaked light, dust, grain. `{}` is on; it comes after the folds. */
+  slide?: Partial<SlideValues>
+  /** A clear plastic film over the whole page, over all of the sheet. The page under it keeps its size. */
   film?: Pick<FilmValues, 'kind'> & Partial<FilmValues>
+  /** Water standing on the page, over the film. `{}` is on. */
+  drops?: Partial<DropValues>
   /** Folded, it is black on white: the colours of its paper, its dirt and its ink are left out. */
   mono?: boolean
   /** The loop position a still shows, 0 to below 1. Default 0. */
@@ -83,7 +90,7 @@ export interface PageVersions {
  * its other side, placed on that side as it reads once the sheet is turned over top to bottom.
  */
 export type SheetPage = Pick<AxisPage, (typeof SHEET_FIELDS)[number]>
-export const SHEET_FIELDS = ['canvas', 'palette', 'grid', 'elements', 'overrides', 'paper', 'finish', 'light', 'wear', 'fold', 'mono'] as const
+export const SHEET_FIELDS = ['canvas', 'palette', 'grid', 'elements', 'overrides', 'ink', 'paper', 'finish', 'light', 'wear', 'fold', 'mono'] as const
 
 /** One loop. Everything on it moves along one curve. */
 export interface PageTimeline {
@@ -316,12 +323,15 @@ export interface ResolvedPage {
   layout?: PageLayout
   timeline: Timeline
   effects: EffectValues
+  ink?: InkValues
   paper?: PaperValues
   finish?: SheetFinish
   light: number
   wear?: WearValues
   fold?: FoldValues
+  slide?: SlideValues
   film?: FilmValues
+  drops?: DropValues
   mono?: boolean
   t: number
   output: ConfigOutput

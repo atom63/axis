@@ -339,5 +339,15 @@
     "form": "13952b9218",
     "desktop": "2103e177a7",
     "girder": "114fc25d0d"
+  },
+  "paint-mark": {
+    "ring": "73302c5465",
+    "line": "46daf9488e",
+    "cross": "dbeaacf70c",
+    "arrow": "0ad181e5be",
+    "cloud": "e0e68ada02",
+    "blot": "5b09b3d4af",
+    "splash": "0b854cd061",
+    "streak": "4044e9c42c"
   }
 }

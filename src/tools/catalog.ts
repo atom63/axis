@@ -49,6 +49,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'texture', number: 31, preview: { parameterId: 'texture.slide', to: 1 } },
   { toolId: 'barrier-grid', number: 32, preview: { parameterId: 'grid.slide', to: 1 } },
   { toolId: 'future-parts', number: 33, preview: { parameterId: 'future.run', to: 1 } },
+  { toolId: 'paint-mark', number: 35, preview: { parameterId: 'paint.drips', to: 0 } },
 ]
 
 /** Home's lists, the newest first. */

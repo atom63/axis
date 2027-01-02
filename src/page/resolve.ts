@@ -7,14 +7,14 @@ import { GRAIN_PARAMETER, PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition, ToolPalettePreset } from '../tools/types'
 import { CAPTION_INPUT } from '../tools/annotation'
 import { readShape } from '../shape/shape'
-import { readAcrylic, readEffects, readFinish, readFold, readFilm, readLight, readPaper, readSheetFinish, readWear } from './effects'
+import { readAcrylic, readDrops, readEffects, readFinish, readFold, readFilm, readInk, readLight, readPaper, readSheetFinish, readSlide, readWear } from './effects'
 import { GRID_RANGES, pageGrid, type PageGrid } from './grid'
 import { readTimeline } from './motion'
 import { readPhoto } from './photos'
 import { readVersions } from './versions'
 import { ALIGNS, FITS, LAYOUT_LOOKS, LAYOUT_STYLES, LAYOUT_TEXTS, PAGE_FORMAT, SHAPE_FITS, SHEET_FIELDS, TEXT_COLORS, type Align, type ClearArea, type Fit, type Frame, type LayoutLook, type LayoutStyle, type LayoutText, type Override, type PageGridSettings, type PageLayout, type ResolvedElement, type ResolvedPage, type ResolvedText, type ShapeFit } from './types'
 
-const PAGE_KEYS = new Set(['format', 'canvas', 'palette', 'grid', 'elements', 'overrides', 'layout', 'timeline', 'effects', 'paper', 'finish', 'light', 'wear', 'fold', 'film', 't', 'output', 'sheets', 'mono', 'photos', 'versions'])
+const PAGE_KEYS = new Set(['format', 'canvas', 'palette', 'grid', 'elements', 'overrides', 'layout', 'timeline', 'effects', 'ink', 'paper', 'finish', 'light', 'wear', 'fold', 'slide', 'film', 'drops', 't', 'output', 'sheets', 'mono', 'photos', 'versions'])
 /** What a sheet that lies on a page can have. */
 const SHEET_KEYS = new Set<string>(SHEET_FIELDS)
 /** Parts of the format that are planned and not drawn yet: named, so nobody takes silence for support. */
@@ -355,6 +355,9 @@ export function resolvePage(raw: unknown, tools: ToolDefinition[]): ResolvedPage
   const light = readLight(raw.light, issues)
   const wear = readWear(raw.wear, issues)
   const film = readFilm(raw.film, issues)
+  const ink = readInk(raw.ink, issues)
+  const slide = readSlide(raw.slide, issues)
+  const drops = readDrops(raw.drops, issues)
   const still = typeof raw.t === 'number' && raw.t >= 0 && raw.t < 1
   if (raw.t !== undefined && !still) issues.push({ level: 'warning', path: 't', message: 'must be a loop position from 0 to below 1; 0 is used' })
   if (raw.mono !== undefined && typeof raw.mono !== 'boolean') issues.push({ level: 'warning', path: 'mono', message: 'must be true or false; ignored' })
@@ -362,5 +365,5 @@ export function resolvePage(raw: unknown, tools: ToolDefinition[]): ResolvedPage
   const output = readOutput(raw.output, issues)
   const photos = readPhotos(raw.photos, issues)
   if (!palette || !isRatio(canvas) || issues.some((issue) => issue.level === 'error')) return { issues }
-  return { canvas, palette, grid, elements, overrides, ...(layout ? { layout } : {}), timeline, effects, ...(paper ? { paper } : {}), ...(finish ? { finish } : {}), light, ...(wear ? { wear } : {}), ...(fold ? { fold } : {}), ...(film ? { film } : {}), ...(raw.mono === true ? { mono: true } : {}), t: still ? (raw.t as number) : 0, output, photos, issues }
+  return { canvas, palette, grid, elements, overrides, ...(layout ? { layout } : {}), timeline, effects, ...(ink ? { ink } : {}), ...(paper ? { paper } : {}), ...(finish ? { finish } : {}), light, ...(wear ? { wear } : {}), ...(fold ? { fold } : {}), ...(slide ? { slide } : {}), ...(film ? { film } : {}), ...(drops ? { drops } : {}), ...(raw.mono === true ? { mono: true } : {}), t: still ? (raw.t as number) : 0, output, photos, issues }
 }

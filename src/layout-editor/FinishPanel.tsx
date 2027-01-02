@@ -76,10 +76,10 @@ export function SheetFinishPanel({ editor, playhead }: FinishPanelProps) {
   const { t } = useI18n()
   const { resolved, edit } = editor
   if (!resolved) return null
-  const { paper, wear, film, finish } = resolved
+  const { ink, paper, wear, film, finish } = resolved
   const set = (next: SheetFinish | undefined) => edit((now) => dropLostTracks(without({ ...now, finish: next })))
   const under = (kind: SheetChoice) => (kind === 'none' ? undefined : finish?.kind === kind ? finish : sheetFinishDefaults(kind))
-  const looks = Object.fromEntries(SHEET_CHOICES.map((kind) => [kind, { paper, wear, film, finish: under(kind) }])) as Record<SheetChoice, Look>
+  const looks = Object.fromEntries(SHEET_CHOICES.map((kind) => [kind, { ink, paper, wear, film, finish: under(kind) }])) as Record<SheetChoice, Look>
   const lit = shines(resolved)
   return (
     <Section title={t('page.sheetFinish')}>

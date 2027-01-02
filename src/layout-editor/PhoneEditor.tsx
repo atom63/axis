@@ -27,6 +27,7 @@ import {
   LayoutTemplate,
   Lock,
   LockOpen,
+  PaintRoller,
   Palette,
   PanelsTopLeft,
   Pencil,
@@ -52,6 +53,8 @@ import {
   X,
   type LucideIcon,
   Dices,
+  Camera,
+  Droplets,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FitScroll } from '../components/FitScroll'
@@ -66,6 +69,7 @@ import { AcrylicPanel, AcrylicSheets } from './AcrylicPanel'
 import { moveElement, patchOverride } from './document'
 import { EffectsPanel } from './EffectsPanel'
 import { FilmPanel } from './FilmPanel'
+import { DropsPanel, InkPanel, SlidePanel } from './MarkPanels'
 import { FinishPanel, SheetFinishPanel } from './FinishPanel'
 import { FoldPanel } from './FoldPanel'
 import { GeneratePanel } from './parts'
@@ -109,6 +113,8 @@ const PAGE_ICONS: Record<PageTool, LucideIcon> = {
   fold: PanelsTopLeft,
   sheetFinish: Sparkles,
   effects: Blend,
+  ink: PaintRoller,
+  slide: Camera,
   separation: Layers,
   papers: Files,
   boards: SquareStack,
@@ -116,6 +122,7 @@ const PAGE_ICONS: Record<PageTool, LucideIcon> = {
   sheets: PanelsTopLeft,
   stickers: Sticker,
   film: Film,
+  drops: Droplets,
   enter: LogIn,
   sweep: Sun,
   order: ChartNoAxesGantt,
@@ -585,6 +592,10 @@ function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion
       return <SheetFinishPanel editor={editor} playhead={playhead} />
     case 'effects':
       return <EffectsPanel editor={editor} playhead={playhead} />
+    case 'ink':
+      return <InkPanel editor={editor} />
+    case 'slide':
+      return <SlidePanel editor={editor} />
     case 'separation':
       return <SeparationPanel editor={editor} />
     case 'papers':
@@ -599,6 +610,8 @@ function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion
       return <SheetsPanel editor={editor} onAdded={onSelect} />
     case 'film':
       return <FilmPanel editor={editor} />
+    case 'drops':
+      return <DropsPanel editor={editor} />
     case 'order':
       return <OrderPart editor={editor} loop={loop} onOpen={onMotion} />
     case 'curve':

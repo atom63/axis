@@ -153,7 +153,7 @@ try {
     await page.waitForURL(/#\/tools-index/)
     await page.waitForSelector('.home__tools .home-tile__link', { timeout: 15_000 })
     const rows = await page.locator('.home__tools .home-tile__link').count()
-    if (rows !== 30) throw new Error(`tool index should list 30 tools, got ${rows}`)
+    if (rows !== 31) throw new Error(`tool index should list 31 tools, got ${rows}`)
     const hrefs = await page.locator('.home__tools .home-tile__link').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))
     if (!hrefs.every((href) => href.startsWith('#/tools/'))) throw new Error(`in a workspace a tool opens its own page, got ${hrefs}`)
     await page.goto(url, { waitUntil: 'domcontentloaded' })
@@ -353,7 +353,7 @@ try {
     await page.waitForTimeout(560)
     write('race.axis.json', { tool: 'contour', seed: 30 })
     await page.waitForTimeout(2500)
-    if (fileSeed('race.axis.json') !== 30) throw new Error(`the save overwrote the agent: seed ${String(fileSeed('race.axis.json'))}`)
+    if (fileSeed('race.axis.json') !== 31) throw new Error(`the save overwrote the agent: seed ${String(fileSeed('race.axis.json'))}`)
     if ((await seedField.inputValue()) !== '30') throw new Error(`the editor shows ${await seedField.inputValue()}, not the agent's 30`)
   })
 

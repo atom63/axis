@@ -21,6 +21,7 @@ import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { isGraphic } from './document'
 import { AcrylicSheets } from './AcrylicPanel'
 import { FilmPanel } from './FilmPanel'
+import { DropsPanel, InkPanel, SlidePanel } from './MarkPanels'
 import { SheetFinishPanel } from './FinishPanel'
 import { FoldPanel } from './FoldPanel'
 import { EffectsPanel } from './EffectsPanel'
@@ -127,10 +128,18 @@ export function LibraryPart(props: LibraryProps) {
           <PalettesPanel editor={editor} />
         </>
       ) : null}
-      {tab === 'effects' ? <EffectsPanel editor={editor} playhead={props.playhead} /> : null}
+      {tab === 'effects' ? (
+        <>
+          <EffectsPanel editor={editor} playhead={props.playhead} />
+          <InkPanel editor={editor} />
+          {finished ? <SlidePanel editor={editor} /> : null}
+        </>
+      ) : null}
       {tab === 'paper' ? (
         <>
           <PaperPanel editor={editor} />
+          {/* A sheet on the page has no effects of its own, where the page has its inking. */}
+          {finished ? null : <InkPanel editor={editor} />}
           {/* A board has its metal on the front. */}
           {inside.side === 'front' ? <SheetFinishPanel editor={editor} playhead={props.playhead} /> : null}
           <WearPanel editor={editor} />
@@ -141,6 +150,7 @@ export function LibraryPart(props: LibraryProps) {
         <>
           <GraphicsPanel key={`${props.tool} sheets`} {...props} graphic={graphic} only={SHEETS} boards={finished ? (replaces) => <AcrylicSheets editor={editor} replaces={replaces} onAdded={onSelect} /> : undefined} />
           {finished ? <FilmPanel editor={editor} /> : null}
+          {finished ? <DropsPanel editor={editor} /> : null}
           <GraphicsPanel key={`${props.tool} stickers`} {...props} graphic={graphic} only={STICKERS} />
           {finished ? <SheetsPanel editor={editor} onAdded={onSelect} /> : null}
         </>
