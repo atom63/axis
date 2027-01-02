@@ -34,8 +34,11 @@ void dress(inout Hit h,vec3 rd){int i=h.id-2;vec3 p=h.q,n,g;float lod=max(0.,log
   float a=p.x-x0;vec2 e=max(vec2(KIND==0?0.:p.x-HX+.008,abs(p.y)-.992),0.)/.008;n.xy+=vec2(e.x*e.x,sign(p.y)*e.y*e.y)*.7;
   if(KIND==0){n.x+=-.16*smoothstep(.006,0.,abs(a-.075))*sign(a-.075);n.x-=.5*smoothstep(.01,0.,a);} // where it is scored to open
   else{float c=.045,w=.03;float k=clamp((a-c)/w,-1.,1.);n.x+=-sin(k*3.1416)*.42;h.alb*=1.-.3*(1.-k*k)*(1.-k*k);} // the joint
-  if(KIND==2&&a<.1){h.alb=spineAt(vec2(0.,.985),5.)*weave(p.xy,n,vec3(1,0,0),vec3(0,1,0));h.ax=h.ay=.6;}
-  else if(KIND==2)n.x-=.5*smoothstep(.004,0.,a-.1);
+  // all of it in cloth: the back is printed on that, and the whole cover lies on the front as a smaller sheet, let in a little
+  if(KIND==2){float l=x0+.1,hw=(HX-l)*.5-.09,k=hw/HX;vec2 c=vec2((HX+l)*.5,0),d=p.xy-c,b=vec2(hw,k);vec2 m=abs(d)-b;float e=max(m.x,m.y);
+   if(h.face==0&&e<0.)h.alb=lin(textureLod(s_front,d/b*.5+.5,lod).rgb);
+   else{vec3 cloth=h.face==0?spineAt(vec2(0.,.985),5.):h.alb;h.alb=cloth*weave(p.xy,n,vec3(1,0,0),vec3(0,1,0))*(h.face==0?1.-.25*smoothstep(.012,0.,e):1.);h.ax=h.ay=.6;}
+   if(h.face==0){float w=smoothstep(.007,0.,abs(e));n.xy-=(m.x>m.y?vec2(sign(d.x),0):vec2(0,sign(d.y)))*w*.5;}}
   n.xy+=.012*(vec2(vn(p.xy*1.7+3.),vn(p.xy*1.7+20.))-.5)+(ROUGH>.2?.008:.002)*(vec2(vn(p.xy*90.),vn(p.xy*90.+9.))-.5);}
  else if(h.face==2){float u=p.z;if(KIND==0){n=vec3(-1,0,0);float e=smoothstep(TH-.008,TH,abs(p.z));n.z+=sign(p.z)*e*.8;}
   else{vec2 r=vec2(bulge(),TH);n=normalize(vec3((p.x-x0)/(r.x*r.x),0,p.z/(r.y*r.y)));u=asin(clamp(p.z/TH,-1.,1.))/1.5708*TH*1.08;}
@@ -44,7 +47,7 @@ void dress(inout Hit h,vec3 rd){int i=h.id-2;vec3 p=h.q,n,g;float lod=max(0.,log
   float s=n.y!=0.?p.x:p.y,l=vn(vec2(p.z*720.,s*1.5))*.6+vn(vec2(p.z*210.+5.,s*.7))*.4;h.alb=vec3(.8,.76,.67)*(.74+.34*l);if(h.face==6)h.alb=vec3(.8,.77,.7);n.z+=(l-.5)*.5;h.ax=h.ay=.6;
   if(KIND==0&&a.z>TH-.0065)h.alb=lin(textureLod(s_front,vec2(p.x/HX,p.y)*.49+.5,3.).rgb)*.4+.42;}
  else if(h.face==4){n=abs(abs(p.y)-1.)<1e-3?vec3(0,sign(p.y),0):vec3(sign(p.x-x0-.1),0,0);g=n;float s=p.z>0.?1.:-1.;vec2 uv=clamp(vec2(p.x/HX*s,p.y),-.985,.985)*.5+.5;h.alb=lin(s>0.?textureLod(s_front,uv,3.).rgb:textureLod(s_back,uv,3.).rgb);
-  if(p.x<x0||(KIND==2&&p.x-x0<.1))h.alb=spineAt(vec2(0.,.985),5.);if(KIND==2&&p.x-x0<.1)h.ax=h.ay=.6;float e=(abs(p.z)-TH+BOARD*.5)/(BOARD*.5);if(p.x>x0)n.z+=sign(p.z)*e*.6;}
+  if(p.x<x0||KIND==2)h.alb=spineAt(vec2(0.,.985),5.);if(KIND==2)h.ax=h.ay=.6;float e=(abs(p.z)-TH+BOARD*.5)/(BOARD*.5);if(p.x>x0)n.z+=sign(p.z)*e*.6;}
  else{n=g=vec3(0,sign(p.y),0);float k=step(.5,fract(p.z*46.));float ring=length(vec2(p.x-x0,p.z)/vec2(bulge(),TH));h.alb=ring>.5?mix(vec3(.72,.1,.07),vec3(.82,.78,.68),k):vec3(.06);h.ax=h.ay=.6;}
  if(g.y!=0.)h.tan=vec3(1,0,0);
  h.g=g*uR[i];h.n=normalize(n)*uR[i];h.tan=h.tan*uR[i];}
@@ -60,7 +63,7 @@ function arrange({ view, choices, amount: thick, shape: wide }: Setting) {
     lie: () => [lying(0, 0, 12)],
     // The one that shows its back has its spine on the other side.
     both: () => [standing(-wide * 0.98, 0, 20), standing(wide * 1.02, 0.35, -20, true)],
-    stack: () => [91, 84, 97, 88].map((turn, z) => lying([0, 0.05, -0.04, 0.03][z], [0, 0.04, -0.03, 0.06][z], turn, false, z)),
+    stack: () => [91, 88, 93, 89].map((turn, z) => lying([0, 0.03, -0.02, 0.02][z], [0, 0.01, -0.01, 0.01][z], turn, false, z)),
     flat: () => [lying(-wide - 0.14, 0, 0), lying(wide + 0.14, 0, 0, true)],
   }
   return { things: things[view](), numbers: [wide, thick, BINDINGS.indexOf(choices.binding as 'soft'), choices.finish === 'gloss' ? 0.07 : 0.34] }

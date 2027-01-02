@@ -554,7 +554,7 @@ export const zh = {
   'mockup.book.binding': '装帧',
   'mockup.book.binding.soft': '平装',
   'mockup.book.binding.hard': '精装',
-  'mockup.book.binding.cloth': '布脊',
+  'mockup.book.binding.cloth': '布面',
   'mockup.book.finish': '覆膜',
   'mockup.book.finish.matte': '哑光',
   'mockup.book.finish.gloss': '亮光',

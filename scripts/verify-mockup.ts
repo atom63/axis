@@ -12,6 +12,9 @@ import { MESSAGES } from '../src/i18n/messages'
 import type { MockupKind } from '../src/mockup/kind'
 import { mockupKind, MOCKUPS } from '../src/mockup/kinds'
 import { readLook, startLook } from '../src/mockup/look'
+import { tonesOn } from '../src/mockup/sidePages'
+import { contrastRatio } from '../src/tools/layout/layer'
+import { photoPalettes } from '../src/tools/image/palettes'
 import { into, makeScene, STRAIGHT, turnedBy } from '../src/mockup/scene'
 import { cornersShareCentre } from './concentric'
 import { typeOnRoles } from './typeRoles'
@@ -71,6 +74,14 @@ const plain = coverColors(pixels([255, 255, 255]))
 assert.equal(new Set(plain.strong).size, 3, 'a plain cover has too few colours')
 assert.equal(new Set(pressedFrom(plain.strong[1], plain)).size, 3)
 for (const ground of ['auto', 'color', 'deep', 'paper', 'night'] as const) assert.match(groundColor(ground, two), /^#[0-9a-f]{6}$/)
+// A spine and a back can be read whatever the cover's palette and main colour are, and keep that palette where it reads.
+for (const own of photoPalettes)
+  for (const ground of ['#5e0f20', '#808080', '#f4b8c0', '#1a1a1a', '#fafafa', '#2030d0', '#00a060']) {
+    const { palette, tones } = tonesOn([ground, '#ffffff'], { palette: own.id })
+    const { roles } = photoPalettes.find(({ id }) => id === palette)!
+    tones.forEach((tone, at) => assert.ok((contrastRatio(roles[tone], [ground, '#ffffff'][at]) ?? 0) >= 4.5, `a book in ${own.id} on ${ground} cannot be read`))
+  }
+assert.equal(tonesOn([photoPalettes[1].roles.background], { palette: photoPalettes[1].id }).palette, photoPalettes[1].id)
 console.log('ok colours from the cover, and a kept look')
 
 const poster = {
@@ -352,10 +363,16 @@ try {
     const press = async (role: 'radio' | 'button', key: string) => {
       const next = await drawn(other, () => other.getByRole(role, { name: words[`mockup.${kind.id}.${key}`], exact: true }).click())
       assert.ok(change(was, next) > 0.8, `${kind.id} ${key} does not change the picture (${change(was, next).toFixed(2)})`)
+      if (process.env.SHOW_CHANGE) console.log(kind.id, key, change(was, next).toFixed(2))
       was = next
     }
     for (const view of Object.keys(kind.views)) if (view !== kind.start.view) await press('radio', `view.${view}`)
     await press('radio', `view.${kind.start.view}`)
+    // Closer, as a binding is told by its edges.
+    was = await drawn(other, async () => {
+      await other.locator('.mockup-stage').focus()
+      for (let step = 0; step < 3; step += 1) await other.keyboard.press('+')
+    })
     for (const { id, values, tiles } of kind.choices) if (tiles) for (const value of values) if (value !== kind.start.choices[id]) await press('button', `${id}.${value}`)
     await other.context().close()
   }

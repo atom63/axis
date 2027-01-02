@@ -70,11 +70,18 @@ export function sleeveBack(cover: AxisPage, name: string): AxisPage {
 
 const cjk = (text: string) => /[\u2e80-\u9fff\uf900-\ufaff]/.test(text)
 
-/** Which of the palette's colours is read best on this ground. */
-function toneOn(ground: string, { palette }: AxisPage) {
-  const { roles } = photoPalettes.find(({ id }) => id === palette) ?? photoPalettes[0]
-  const reads = (role: 'ink' | 'background') => contrastRatio(roles[role], ground) ?? 0
-  return reads('ink') >= reads('background') ? 'ink' : 'background'
+/** The contrast small text needs. */
+const READS = 4.5
+
+/** The cover's palette, or the first that reads where its own does not, and which of its colours to write with on each of these grounds. */
+export function tonesOn(grounds: readonly string[], { palette }: Pick<AxisPage, 'palette'>) {
+  const own = photoPalettes.find(({ id }) => id === palette) ?? photoPalettes[0]
+  const best = ({ roles }: typeof own, ground: string) => {
+    const [ink, background] = [roles.ink, roles.background].map((color) => contrastRatio(color, ground) ?? 0)
+    return { role: ink >= background ? ('ink' as const) : ('background' as const), contrast: Math.max(ink, background) }
+  }
+  const chosen = [own, ...photoPalettes].find((one) => grounds.every((ground) => best(one, ground).contrast >= READS)) ?? own
+  return { palette: chosen.id, tones: grounds.map((ground) => best(chosen, ground).role) }
 }
 
 /** The page of a spine: as tall as the book, and of its width only a strip down the middle as wide as the book is thick. */
@@ -82,7 +89,7 @@ export const SPINE = RATIO_SIZES['9:16']
 
 /** A spine: the name down its middle, and a mark at the foot. */
 export function spine(cover: AxisPage, name: string, { main }: CoverColors): AxisPage {
-  const color = toneOn(main, cover)
+  const { palette, tones: [color] } = tonesOn([main], cover)
   const ground = main as `#${string}`
   const { width: w, height: h } = SPINE
   // It has to hold on the thinnest book.
@@ -97,7 +104,7 @@ export function spine(cover: AxisPage, name: string, { main }: CoverColors): Axi
   return {
     format: 'axis/2',
     canvas: '9:16',
-    ...(cover.palette ? { palette: cover.palette } : {}),
+    palette,
     elements: [{ id: 'ground', shape: [{ d: `M0 0H${w}V${h}H0Z`, fill: ground }] }, { id: 'mark', shape: [{ d: circle(middle, h - 190, 34), fill: color }] }, title],
     ...(upright ? {} : { overrides: { name: { rotate: 90 } } }),
   }
@@ -121,7 +128,7 @@ const ISBN = '9780000000002'
 
 /** The back of a book: its name again, the cover small, and the number to sell it by. */
 export function bookBack(cover: AxisPage, name: string, { main }: CoverColors): AxisPage {
-  const color = toneOn(main, cover)
+  const { palette, tones: [color, onLabel] } = tonesOn([main, '#ffffff'], cover)
   const canvas = cover.canvas ?? '4:5'
   const { width: w, height: h } = RATIO_SIZES[canvas]
   const margin = 120
@@ -132,7 +139,7 @@ export function bookBack(cover: AxisPage, name: string, { main }: CoverColors): 
   return {
     format: 'axis/2',
     canvas,
-    ...(cover.palette ? { palette: cover.palette } : {}),
+    palette,
     ...(sheet ? { sheets: { cover: sheet } } : {}),
     elements: [
       { id: 'ground', shape: [{ d: `M0 0H${w}V${h}H0Z`, fill: main as `#${string}` }] },
@@ -140,7 +147,7 @@ export function bookBack(cover: AxisPage, name: string, { main }: CoverColors): 
       { id: 'line', shape: [{ d: `M${margin} ${y - 70}H${w - margin}v6H${margin}Z`, fill: color }] },
       ...(sheet ? [{ id: 'cover', sheet: 'cover', frame: { x: margin, y, w: small, h: code.h } }] : []),
       { id: 'label', shape: [{ d: `M${x} ${y}h${code.w}v${code.h}h${-code.w}Z`, fill: '#ffffff' }, { d: bars(ISBN, x + 40, y + 30, code.w - 80, 170), fill: '#111111' }] },
-      { id: 'number', text: 'ISBN 978-0-00-000000-2', face: 'mono', size: 27, leading: 1, color: toneOn('#ffffff', cover), align: 'center', anchor: 'center', frame: { x, y: y + 205, w: code.w, h: 50 } },
+      { id: 'number', text: 'ISBN 978-0-00-000000-2', face: 'mono', size: 27, leading: 1, color: onLabel, align: 'center', anchor: 'center', frame: { x, y: y + 205, w: code.w, h: 50 } },
     ],
   }
 }

@@ -53,7 +53,10 @@ float gobo(vec3 p,vec3 l){if(uGobo==0)return 1.;vec3 q=p+l*((3.2-p.z)/l.z);vec3 
 vec3 env(vec3 d,float k){vec3 c=uSky*(.55+.45*d.z)*mix(1.,.05+.33*smoothstep(-.1,.9,dot(d.xy,normalize(uSun.xy))),k);vec3 b=normalize(vec3(uBox.xy,1.));mat3 m=basis(b);vec3 q=d*m;if(q.z>0.){vec2 a=abs(q.xy/q.z)/uBox.zw;float e=smoothstep(1.05,.85,a.x)*smoothstep(1.05,.85,a.y);c+=uBoxC*e;}return c;}
 vec3 cosd(vec3 n){float a=6.2832*rnd(),z=rnd(),r=sqrt(z);return basis(n)*vec3(r*cos(a),r*sin(a),sqrt(1.-z));}
 vec3 path(vec3 ro,vec3 rd){vec3 L=vec3(0),T=vec3(1);float sp=0.;Hit h;mat3 sb=basis(uSun);
- for(int b=0;b<6;b++){if(!trace(ro,rd,h)){vec3 e=env(rd,sp);L+=T*(b>1?min(e,vec3(5)):e);break;}
+ for(int b=0;b<6;b++){bool hit=trace(ro,rd,h);
+  // a table has no end to be seen: it goes on upwards like the paper behind a photograph
+  if(!hit&&b==0&&uFloor>=0.){ro+=rd*30.;rd=normalize(vec3(rd.xy,-.03-max(ro.z,0.)*.01));hit=trace(ro,rd,h);}
+  if(!hit){vec3 e=env(rd,sp);L+=T*(b>1?min(e,vec3(5)):e);break;}
   vec3 p=ro+rd*h.t,v=-rd;if(dot(h.n,v)<.02)h.n=normalize(h.n+v*(.04-dot(h.n,v)));vec3 pe=p+h.g*2e-4;
   vec3 tx=normalize(h.tan-h.n*dot(h.tan,h.n)),ty=cross(h.n,tx);
   float a=6.2832*rnd(),r=uSunR*sqrt(rnd());vec3 l=normalize(sb*vec3(r*cos(a),r*sin(a),1.));float nl=dot(h.n,l),nv=max(dot(h.n,v),.02);

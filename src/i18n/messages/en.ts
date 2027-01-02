@@ -552,7 +552,7 @@ export const en: Messages = {
   'mockup.book.binding': 'Binding',
   'mockup.book.binding.soft': 'Paperback',
   'mockup.book.binding.hard': 'Hardback',
-  'mockup.book.binding.cloth': 'Cloth spine',
+  'mockup.book.binding.cloth': 'Cloth',
   'mockup.book.finish': 'Finish',
   'mockup.book.finish.matte': 'Matte',
   'mockup.book.finish.gloss': 'Gloss',

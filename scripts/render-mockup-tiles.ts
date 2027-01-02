@@ -3,11 +3,11 @@
  * shown as pictures, in `public/mockups/`. Run it after adding a kind or changing a shape.
  *
  *   npm run render:mockup-tiles -- [--only <kind>]
- *   npm run render:mockup-tiles -- --only book --view lie --out renders/book --cover public/library/<set>/<poster>.axis.json
+ *   npm run render:mockup-tiles -- --only book --view lie --out renders/book --cover <set>/<poster>
  *
- * The second form draws every view (or the one named) of every such value large, to look at.
+ * The second form draws every view (or the one named) of every such value large, to look at, with a poster of the library.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
@@ -16,12 +16,11 @@ import { MOCKUPS } from '../src/mockup/kinds'
 import type { MockupKind } from '../src/mockup/kind'
 
 const { values } = parseArgs({
-  options: { only: { type: 'string' }, out: { type: 'string' }, view: { type: 'string' }, value: { type: 'string' }, light: { type: 'string' }, choices: { type: 'string', default: '{}' }, amount: { type: 'string' }, ground: { type: 'string' }, cover: { type: 'string', default: 'public/library/english/droop.axis.json' }, name: { type: 'string', default: 'Droop' }, samples: { type: 'string', default: '120' }, width: { type: 'string' }, aspect: { type: 'string', default: '1' } },
+  options: { only: { type: 'string' }, out: { type: 'string' }, view: { type: 'string' }, value: { type: 'string' }, light: { type: 'string' }, choices: { type: 'string', default: '{}' }, amount: { type: 'string' }, ground: { type: 'string' }, cover: { type: 'string', default: 'english/droop' }, name: { type: 'string', default: 'Droop' }, samples: { type: 'string', default: '120' }, width: { type: 'string' }, aspect: { type: 'string', default: '1' } },
 })
 const large = !!values.out
 const folder = resolve(values.out ?? 'public/mockups')
 mkdirSync(folder, { recursive: true })
-const cover = JSON.parse(readFileSync(values.cover, 'utf8'))
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' })
 await server.listen()
@@ -46,7 +45,10 @@ try {
         // As text: a function would come with helpers of the bundler that the page does not have.
         `(async () => {
           const [{ mockupKind }, { MockupRenderer, linear }, { makeScene, STRAIGHT }, { drawSide, drawnAt }, { coverColors, groundColor, pressedFrom }] = await Promise.all(['kinds/index', 'renderer', 'scene', 'drawSide', 'colors'].map((name) => import('/src/mockup/' + name + '.ts')))
-          const { id, cover, name, choices, view, amount, light, ground, width, aspect, samples } = ${JSON.stringify({ id: kind.id, cover, name: values.name, choices, view, amount: values.amount, light: values.light, ground: values.ground, width, aspect: Number(values.aspect), samples: Number(values.samples) })}
+          const [{ fetchPosterPage }, { takePhotos }] = await Promise.all([import('/src/library/fetchPage.ts'), import('/src/layout-editor/photoFiles.ts')])
+          const { id, key, name, choices, view, amount, light, ground, width, aspect, samples } = ${JSON.stringify({ id: kind.id, key: values.cover, name: values.name, choices, view, amount: values.amount, light: values.light, ground: values.ground, width, aspect: Number(values.aspect), samples: Number(values.samples) })}
+          const { page: cover, missing } = await takePhotos(await fetchPosterPage({ key }))
+          if (missing.length) throw new Error('not found: ' + missing.join(', '))
           const kind = mockupKind(id)
           const canvas = document.createElement('canvas')
           const renderer = new MockupRenderer(canvas, kind)
