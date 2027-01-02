@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Plugin } from 'vite'
+import { elementOf } from '../src/page/motion'
 import type { AgentEvent, AgentFailure, AgentLine, AgentReady, AgentRequest } from '../src/workspace/agentEvents'
 import { EditStream, type StreamEvent } from './agentEdits'
 import { body, configPath, Refused, writeWhole } from './workspace'
@@ -24,26 +25,78 @@ const program = () => process.env.AXIS_AGENT ?? 'claude'
 type Json = Record<string, unknown>
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-/** `after` with every element locked in `before` as it was there, and the ids of those that had been changed. */
+const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
+const elementsOf = (page: Json) => (Array.isArray(page.elements) ? (page.elements as Json[]) : [])
+const overridesOf = (page: Json) => (page.overrides ?? {}) as Record<string, Json | undefined>
+const sheetsOf = (page: Json) => (isObject(page.sheets) ? (page.sheets as Record<string, Json | undefined>) : {})
+const tracksOf = ({ timeline }: Json) => (isObject(timeline) && Array.isArray(timeline.tracks) ? (timeline.tracks as Json[]) : [])
+/** Whether a track of the timeline moves the element `id`, or something in its picture. */
+const moves = (track: Json | null, id: unknown) => typeof track?.target === 'string' && elementOf(track.target) === id
+
+/** What is locked on a page: the ids of its elements, and `<sheet>/<id>` for those on the sheets that lie on it. */
+export function lockedOn(page: Json): string[] {
+  const own = elementsOf(page).map(({ id }) => String(id)).filter((id) => overridesOf(page)[id]?.locked)
+  return [...own, ...Object.entries(sheetsOf(page)).flatMap(([name, sheet]) => (isObject(sheet) ? lockedOn(sheet).map((id) => `${name}/${id}`) : []))]
+}
+
+/**
+ * `after` with every element locked in `before` as it was there, with what moves it and also on the sheets, and those
+ * that had been changed, as `lockedOn` names them.
+ */
 export function keepLocked(before: Json, after: Json): { page: Json; kept: string[] } {
   // No page at all: the check after this says so, and putting elements into it would hide that.
   if (!Array.isArray(after.elements)) return { page: after, kept: [] }
-  const elements = (page: Json) => (Array.isArray(page.elements) ? (page.elements as Json[]) : [])
-  const overrides = (page: Json) => (page.overrides ?? {}) as Record<string, Json | undefined>
-  const next = [...elements(after)]
-  const set = { ...overrides(after) }
+  const next = [...elementsOf(after)]
+  const set = { ...overridesOf(after) }
+  let tracks = tracksOf(after)
+  const sheets = { ...sheetsOf(after) }
   const kept: string[] = []
-  elements(before).forEach((element, index) => {
+  const movesOf = (list: Json[], id: unknown) => list.filter((track) => moves(track, id))
+  const putBack = (element: Json, index: number) => {
     const id = String(element.id)
-    if (!overrides(before)[id]?.locked) return
     const at = next.findIndex((other) => other.id === id)
-    if (at >= 0 && same(next[at], element) && same(set[id], overrides(before)[id])) return
-    kept.push(id)
     if (at >= 0) next[at] = element
     else next.splice(index, 0, element)
-    set[id] = overrides(before)[id]
+    const own = overridesOf(before)[id]
+    if (own) set[id] = own
+    else delete set[id]
+    const moved = movesOf(tracksOf(before), id)
+    if (!same(movesOf(tracks, id), moved)) tracks = [...tracks.filter((track) => !moves(track, id)), ...moved]
+  }
+  elementsOf(before).forEach((element, index) => {
+    const id = String(element.id)
+    const own = overridesOf(before)[id]
+    if (!own?.locked) return
+    // A sheet that lies there shows nothing without the page it names.
+    const shown = String(element.sheet)
+    const gone = !!sheetsOf(before)[shown] && !sheets[shown]
+    if (!gone && same(next.find((other) => other.id === id), element) && same(set[id], own) && same(movesOf(tracks, id), movesOf(tracksOf(before), id))) return
+    kept.push(id)
+    if (gone) sheets[shown] = sheetsOf(before)[shown]
+    putBack(element, index)
   })
-  return { page: kept.length ? { ...after, elements: next, overrides: set } : after, kept }
+  for (const [name, sheet] of Object.entries(sheetsOf(before))) {
+    const locked = isObject(sheet) ? lockedOn(sheet) : []
+    if (!locked.length) continue
+    // A sheet with something locked on it does not go either, nor does what lays it on the page.
+    const lays = elementsOf(before).flatMap((element, index) => (element.sheet === name ? [{ element, index }] : []))
+    const taken = lays.length > 0 && !next.some((element) => element.sheet === name)
+    if (taken) for (const { element, index } of lays) putBack(element, index)
+    const written = sheetsOf(after)[name]
+    const inner = written ? keepLocked(sheet!, written) : { page: sheet!, kept: locked }
+    sheets[name] = inner.page
+    kept.push(...(taken ? locked : inner.kept).map((id) => `${name}/${id}`))
+  }
+  if (!kept.length) return { page: after, kept }
+  const page: Json = { ...after, elements: next }
+  if (page.overrides || Object.keys(set).length) page.overrides = set
+  if (Object.keys(sheets).length) page.sheets = sheets
+  if (!same(tracks, tracksOf(after))) {
+    // Without a track of its own left, a timeline that was not there before says nothing.
+    if (tracks.length || before.timeline) page.timeline = { ...(isObject(after.timeline) ? after.timeline : (before.timeline as Json)), tracks }
+    else delete page.timeline
+  }
+  return { page, kept }
 }
 
 /** The open version of the page `text` alone, which is all the agent gets to see, and what puts the others back beside it. */
@@ -97,15 +150,16 @@ export function lockedIn(answer: string): { text: string; ids: string[] } {
   return { text: answer.slice(0, at).trim(), ids }
 }
 
-/** The page with the locks of `ids` taken off. */
+/** The page with the locks of `ids` taken off, which are as `lockedOn` names them. */
 function unlocked(text: string, ids: string[]): string {
   const page = JSON.parse(text) as Json
-  const overrides = page.overrides as Record<string, Json | undefined> | undefined
-  if (!ids.some((id) => overrides?.[id]?.locked)) return text
-  for (const id of ids) {
-    if (!overrides?.[id]?.locked) continue
-    delete overrides[id].locked
-    if (!Object.keys(overrides[id]).length) delete overrides[id]
+  const open = lockedOn(page).filter((id) => ids.includes(id))
+  if (!open.length) return text
+  for (const name of open) {
+    const [id, sheet] = name.split('/').reverse()
+    const overrides = overridesOf(sheet ? sheetsOf(page)[sheet]! : page)
+    delete overrides[id]!.locked
+    if (!Object.keys(overrides[id]!).length) delete overrides[id]
   }
   return `${JSON.stringify(page, null, 2)}\n`
 }
@@ -127,7 +181,7 @@ function told() {
     if (!accepted.ok) throw new Error(accepted.out)
     return `You change one poster for the person who has it open in the ATOM63 Tools layout editor.
 
-The poster is ${COPY} in the working folder. For every request: read it (it may have changed since you last did), change it with as few edits as the request needs, and stop. Put several changes into one round of Edit calls. Leave everything you were not asked to change as it is. An element whose override says "locked": true was set by hand: never change it. If the request needs a locked element changed, do the rest of it, say so, and end your answer with a line of its own: ${LOCKED} and the ids, separated by commas. You have no other files or tools and cannot see the poster; the studio draws and measures it when you stop, and may come back once with what is wrong.
+The poster is ${COPY} in the working folder. For every request: read it (it may have changed since you last did), change it with as few edits as the request needs, and stop. Put several changes into one round of Edit calls. Leave everything you were not asked to change as it is. An element whose override says "locked": true was set by hand, on a sheet too: never change it or what moves it on the timeline. If the request needs a locked element changed, do the rest of it, say so, and end your answer with a line of its own: ${LOCKED} and the ids, separated by commas. You have no other files or tools and cannot see the poster; the studio draws and measures it when you stop, and may come back once with what is wrong.
 
 Write nothing before or between the edits, and do not think aloud: your answer at the end is all the person reads. Answer in the language the request is written in, also when you refuse (a Chinese request gets a Chinese answer, with full-width punctuation), in one short, plain sentence (two at most) that says what is different now on the poster, without a list of every element (the studio shows one) or a word about what is locked (it asks about that itself), without file names, ids or numbers of canvas pixels. If the request cannot be done in the file, change nothing and say why. If it is a question, answer it and change nothing.
 
@@ -315,8 +369,9 @@ async function work(absolute: string, text: string, request: AgentRequest, befor
 
 /** What `done` says of a run on the page `text`: the elements that are locked there and stood in its way, by its word or by what was put back. */
 function ranOn({ needs, ...ran }: Ran, kept: string[], text: string) {
-  const { overrides } = JSON.parse(text) as { overrides?: Record<string, { locked?: boolean } | undefined> }
-  return { ...ran, kept: [...new Set([...kept, ...needs.filter((id) => overrides?.[id]?.locked)])] }
+  const locked = lockedOn(JSON.parse(text) as Json)
+  // It writes an id as it stands in the file, without the sheet it is on.
+  return { ...ran, kept: [...new Set([...kept, ...needs.flatMap((id) => locked.filter((name) => name === id || name.endsWith(`/${id}`)))])] }
 }
 
 const failure = (error: unknown): AgentEvent => ({ kind: 'error', ...(error instanceof Failure ? { reason: error.reason, resets: error.resets } : { reason: 'failed' as const }), message: error instanceof Error ? error.message : String(error) })
@@ -352,7 +407,6 @@ interface Direction {
   short: (was: Json, now: Json) => string | undefined
 }
 
-const elementsOf = (page: Json) => (Array.isArray(page.elements) ? (page.elements as Json[]) : [])
 /** The elements of `now` that `was` has not, or has with other `keys`; with none, anything about them counts. */
 function changed(was: Json, now: Json, keys?: string[]): Json[] {
   const set = (page: Json, id: unknown) => (page.overrides as Json | undefined)?.[String(id)] as Json | undefined

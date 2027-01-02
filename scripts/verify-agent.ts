@@ -116,6 +116,46 @@ try {
     }
   })
 
+  await check('what moves a locked element is put back with it, and the other tracks stay', async () => {
+    const track = (target: string) => ({ target, keys: [{ t: 0, value: 0 }, { t: 0.5, value: 1 }] })
+    const timeline = (...tracks: object[]) => ({ seconds: 4, fps: 30, tracks })
+    const added = `p.timeline = ${JSON.stringify(timeline(track('small.opacity')))}`
+    const first = (await ask(added)).at(-1)
+    assert.ok(first?.kind === 'done' && first.kept.join() === 'small' && !first.changed, JSON.stringify(first))
+    assert.deepEqual(read(), start, 'a track added to it')
+    await ask(`${added}; p.timeline.tracks.push(${JSON.stringify(track('title.opacity'))})`)
+    assert.deepEqual(read(), { ...start, timeline: timeline(track('title.opacity')) })
+    for (const change of ['delete p.timeline', 'p.timeline.tracks[0].keys[0].value = 0.5']) {
+      const moving = { ...start, timeline: timeline(track('small.opacity')) }
+      writeFileSync(file, `${JSON.stringify(moving, null, 2)}\n`)
+      const done = (await ask(change)).at(-1)
+      assert.ok(done?.kind === 'done' && done.kept.join() === 'small', change)
+      assert.deepEqual(read(), moving, change)
+    }
+  })
+
+  await check('what is locked on a sheet is put back too, and opens by its own name', async () => {
+    const inner = { id: 'small', text: 'Inside', size: 100, frame: { columns: [1, 12], rows: [1, 4] } }
+    const sheeted = { ...start, overrides: {}, elements: [...start.elements, { id: 'paper', sheet: 'card', frame: { columns: [2, 11], rows: [6, 12] } }], sheets: { card: { canvas: '4:5', elements: [inner, { ...inner, id: 'free', frame: { columns: [1, 12], rows: [8, 12] } }], overrides: { small: { locked: true } } } } }
+    const laid = () => writeFileSync(file, `${JSON.stringify(sheeted, null, 2)}\n`)
+    for (const change of ['p.sheets.card.elements[0].size = 10', 'p.sheets.card.elements.shift()', 'p.sheets.card.overrides = {}', 'p.elements.pop(); delete p.sheets', 'p.elements.pop()']) {
+      laid()
+      const done = (await ask(change)).at(-1)
+      assert.ok(done?.kind === 'done' && done.kept.join() === 'card/small', `${change}: ${JSON.stringify(done)}`)
+      assert.deepEqual(read(), sheeted, change)
+    }
+    laid()
+    const free = (await ask('p.sheets.card.elements[1].size = 90')).at(-1)
+    assert.ok(free?.kind === 'done' && free.changed && free.kept.length === 0, 'what is not locked there changes')
+    const named = (await ask('/* needs small */ 0')).at(-1)
+    assert.ok(named?.kind === 'done' && named.kept.join() === 'card/small')
+    const opened = (await ask('p.sheets.card.elements[0].size = 90', { unlock: named.kept })).at(-1)
+    assert.ok(opened?.kind === 'done' && opened.changed && opened.kept.length === 0)
+    const { card } = (read() as typeof sheeted).sheets
+    assert.equal(card.elements[0].size, 90)
+    assert.deepEqual(card.overrides, {})
+  })
+
   await check('what a request needs unlocked is named, and opens on the person’s word alone', async () => {
     assert.deepEqual(lockedIn('Done.\nLOCKED: `a`, b.'), { text: 'Done.', ids: ['a', 'b'] })
     assert.deepEqual(lockedIn('It is LOCKED: no'), { text: 'It is LOCKED: no', ids: [] })
