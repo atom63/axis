@@ -1,12 +1,14 @@
 import { Button, LoadingRegion, SegmentedControl, Slider, toast } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
 import { ArrowLeft, ChevronLeft, Disc3, Download, Pause, RotateCcw } from 'lucide-react'
+import { useShown } from '../hooks/useShown'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { SelectField, SwitchField } from '../components/fields'
 import { FieldRows } from '../components/fieldRows'
 import { FitScroll } from '../components/FitScroll'
 import { Hint } from '../components/Hint'
 import { RecordStage, type RecordCamera } from '../components/mockup/RecordStage'
+import { ImportInput } from '../components/mockup/ImportInput'
 import { SideTile } from '../components/mockup/SideTile'
 import { SwatchRow } from '../components/mockup/SwatchRow'
 import { Opening } from '../components/Opening'
@@ -22,11 +24,11 @@ import { addPage, pageContent } from '../layout-editor/pageStore'
 import { Section } from '../layout-editor/rows'
 import { usePages } from '../layout-editor/usePages'
 import '../layout-editor/storage'
-import { MINE_HREF, pageHref } from '../lib/routes'
+import { MINE_HREF, pageHref, RECORD_HREF, recordHref } from '../lib/routes'
 import { countExport } from '../lib/stats'
 import { groundColor, pressedFrom } from '../mockup/colors'
-import { GROUNDS, keepLook, keepSideOf, keptLook, type OtherSide, type RecordLook } from '../mockup/look'
-import { pressingSwatch, PRESSINGS, SIDES } from '../mockup/renderer'
+import { GROUNDS, keepLook, keepSideOf, keptLook, recordOf, type OtherSide, type RecordLook } from '../mockup/look'
+import { pressingSwatch, PRESSINGS, SIDES, type SideId } from '../mockup/renderer'
 import { FRAMES, LIGHTS, PULL_MAX, PULLED, VIEWS, type View } from '../mockup/scenes'
 import { madeSide } from '../mockup/sidePages'
 import { useSides } from '../mockup/useSides'
@@ -41,21 +43,23 @@ function useSame(page: AxisPage | undefined): AxisPage | undefined {
 }
 
 /** A page of this browser as a vinyl record: it is the cover, and the rest is made from it until a hand puts something else there. */
-export function RecordPage({ id }: { id: string }) {
+export function RecordPage({ id, listed }: { id: string; listed: boolean }) {
   const { t } = useI18n()
   const compact = useCompact()
   // AppView has an aside from there on; in a smaller window the settings stand beside the picture in the main region.
   const wide = useMediaQuery('(min-width: 64rem)')
-  const { pages, nameOf, actions } = usePages()
+  const { pages, nameOf, importFile, actions } = usePages()
   const kept = pages.find((page) => page.id === id)
   const cover = useSame(kept && pageContent(kept))
   const name = cover ? nameOf(id) : ''
 
   const [look, setLook] = useState<RecordLook>(() => keptLook(id))
+  // A file may still be on its way in when something else changes.
+  const latest = useRef(look)
   function change(next: Partial<RecordLook>) {
-    const changed = { ...look, ...next }
-    setLook(changed)
-    keepLook(id, changed)
+    latest.current = { ...latest.current, ...next }
+    setLook(latest.current)
+    keepLook(id, latest.current)
   }
 
   const contentOf = (page: string | undefined) => {
@@ -121,6 +125,23 @@ export function RecordPage({ id }: { id: string }) {
     }
   }
 
+  const picker = useRef<HTMLInputElement>(null)
+  /** The side a file is being chosen for. */
+  const importing = useRef<SideId>('front')
+  const shown = useShown()
+  function bring(file: File) {
+    // Another side may be chosen while this file is read.
+    const side = importing.current
+    void importFile(file, (page) => {
+      if (shown.current) put(side, page)
+    })
+  }
+  /** Another cover is another record, with a look of its own. */
+  function put(side: SideId, page: string | undefined) {
+    if (side !== 'front') change({ [side]: page })
+    else if (page) window.location.assign(recordHref(page, listed))
+  }
+
   /** To the page that is on a side; one made from the cover becomes a page of its own first. */
   function edit(side: OtherSide) {
     const own = look[side]
@@ -145,6 +166,8 @@ export function RecordPage({ id }: { id: string }) {
     )
 
   const others = pages.filter((page) => page.id !== id && pageContent(page)).sort((one, other) => other.at - one.at).map((page) => ({ id: page.id, name: nameOf(page.id) }))
+  // A page made as a side is seen on its own cover's record.
+  const covers = others.filter((page) => recordOf(page.id) === page.id)
   const ready = works && !!prints && !failed
   const frame = RATIO_SIZES[look.frame]
 
@@ -237,12 +260,17 @@ export function RecordPage({ id }: { id: string }) {
                 picture={tiles[side]}
                 round={side === 'a' || side === 'b'}
                 onEdit={() => (side === 'front' ? actions.show(id) : edit(side))}
-                pages={others}
+                pages={side === 'front' ? covers : others}
                 page={side === 'front' ? undefined : look[side]}
-                onPage={side === 'front' ? undefined : (page) => change({ [side]: page })}
+                onPage={(page) => put(side, page)}
+                onImport={() => {
+                  importing.current = side
+                  picker.current?.click()
+                }}
               />
             ))}
           </div>
+          <ImportInput ref={picker} onFile={bring} />
           {square ? null : <SwitchField id="record-fill" label={t('record.fill')} checked={!!look.fill} onChange={(fill) => change({ fill: fill || undefined })} />}
         </Section>
         <Section title={t('record.vinyl')}>
@@ -271,6 +299,7 @@ export function RecordPage({ id }: { id: string }) {
     </FieldRows>
   )
 
+  const back = listed ? { href: RECORD_HREF, label: t('record.return.list') } : { href: pageHref(id), label: t('record.return', { name }) }
   const inside = <FitScroll className="record-page__settings">{settings}</FitScroll>
   const exportButton = (
     <span ref={exportRoom} className="record-export">
@@ -287,7 +316,7 @@ export function RecordPage({ id }: { id: string }) {
       topBar={
         compact ? (
           <div className="phone-bar phone-bar--page">
-            <Button variant="ghost" tone="muted" size="icon" aria-label={t('record.return', { name })} render={<a href={pageHref(id)} />}>
+            <Button variant="ghost" tone="muted" size="icon" aria-label={back.label} render={<a href={back.href} />}>
               <ChevronLeft aria-hidden />
             </Button>
             <h1 className="phone-bar__title record-page__title">{t('record.title')}</h1>
@@ -297,9 +326,9 @@ export function RecordPage({ id }: { id: string }) {
           <TopBar
             heading={`${name} · ${t('record.title')}`}
             crumb={
-              <Button variant="ghost" tone="muted" size="sm" aria-label={t('record.return', { name })} render={<a href={pageHref(id)} />}>
+              <Button variant="ghost" tone="muted" size="sm" aria-label={back.label} render={<a href={back.href} />}>
                 <ArrowLeft aria-hidden />
-                <span className="page-name">{name}</span>
+                <span className="page-name">{listed ? t('record.place') : name}</span>
               </Button>
             }
             action={exportButton}

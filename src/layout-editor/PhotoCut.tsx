@@ -2,10 +2,10 @@ import { SegmentedControl } from '@atom63/ui-react'
 import { useI18n } from '../i18n/context'
 import type { GraphicElement } from '../page/types'
 import { patchElement } from './document'
+import { PHOTO_TOOL } from './photoTool'
 import type { LayoutEditor } from './useLayoutEditor'
 
-/** The tool a photo comes onto the page with, and what it shows of it. */
-export const PHOTO_TOOL = 'subject-mask'
+/** What the photo's tool shows of it. */
 const VIEW = 'mask.view'
 const VIEWS = ['cutout', 'photo'] as const
 

@@ -188,12 +188,115 @@ try {
   await page.context().close()
   console.log('ok it comes back after a lost graphics card, and a small window has its settings too')
 
+  // From the menu: a finished picture becomes the cover, a page file the back.
+  const list = await open('#/library')
+  await list.getByRole('link', { name: 'Mockups' }).click()
+  await list.getByRole('heading', { name: 'Record mockup' }).waitFor()
+  await typeOnRoles(list, 'mockups')
+  assert.equal(await list.locator('.home-tile').count(), 1)
+  const picture = await list.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 500, height: 480 })
+    const paint = canvas.getContext('2d')!
+    paint.fillStyle = '#0a845d'
+    paint.fillRect(0, 0, 500, 480)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  const choose = async (act: () => Promise<unknown>, file: { name: string; mimeType: string; buffer: Buffer }) => {
+    const [chooser] = await Promise.all([list.waitForEvent('filechooser'), act()])
+    await chooser.setFiles(file)
+  }
+  await choose(() => list.getByRole('button', { name: 'Import a file' }).click(), { name: 'Green Hills.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') })
+  await list.waitForURL(/#\/record\?page=[^&]+&from=list$/)
+  await drawn(list)
+  const imported = new URLSearchParams(list.url().split('?')[1]).get('page')!
+  const keptPage = (id: string) => list.evaluate((key) => JSON.parse(localStorage.getItem(key)!), `axis-studio:page:${id}`)
+  const { name: title, page: made2 } = await keptPage(imported)
+  assert.equal(title, 'Green Hills')
+  assert.equal(made2.canvas, '1:1')
+  assert.equal(made2.palette, 'ref-green-yellow', 'the labels are not in the colours of the picture')
+  // The cover is the picture to its edges: nothing of the page shows round it.
+  const corners = await list.locator('.record-side').first().locator('img').evaluate((image: HTMLImageElement) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.naturalWidth, height: image.naturalHeight })
+    const paint = canvas.getContext('2d')!
+    paint.drawImage(image, 0, 0)
+    return [2, 80, image.naturalWidth - 3].flatMap((at) => [[at, 2], [at, image.naturalHeight - 3]]).map(([x, y]) => [...paint.getImageData(x, y, 1, 1).data.slice(0, 3)])
+  })
+  for (const corner of corners) assert.ok(Math.abs(corner[0] - 10) + Math.abs(corner[1] - 132) + Math.abs(corner[2] - 93) < 20, `the imported cover does not fill its sleeve: ${corner}`)
+  await list.locator('.record-side').filter({ hasText: 'Back' }).click()
+  await choose(() => list.getByRole('menuitem', { name: 'Import a file' }).click(), { name: 'Their Back.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(poster)) })
+  await list.waitForFunction((id) => JSON.parse(localStorage.getItem(`axis-studio:record:${id}`) ?? '{}').back, imported)
+  assert.ok(list.url().includes(imported), 'a back from a file leaves the record')
+  // A picture that takes its time still lands on the side it was chosen for, and nowhere once the record is left.
+  const green = { name: 'Slow.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') }
+  const keptLook = () => list.evaluate((id) => JSON.parse(localStorage.getItem(`axis-studio:record:${id}`) ?? '{}'), imported)
+  const slowly = async (side: string, meanwhile: () => Promise<unknown>) => {
+    await list.reload()
+    let release = () => {}
+    const held = new Promise<void>((done) => (release = done))
+    const module = /mockup\/picturePage/
+    await list.route(module, async (route) => {
+      await held
+      await route.continue()
+    })
+    const before = await list.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('axis-studio:page:')).length)
+    await list.locator('.record-side').filter({ hasText: side }).click()
+    await choose(() => list.getByRole('menuitem', { name: 'Import a file' }).click(), green)
+    await meanwhile()
+    release()
+    await list.waitForFunction((count) => Object.keys(localStorage).filter((key) => key.startsWith('axis-studio:page:')).length > count, before)
+    await list.unroute(module)
+  }
+  const back = (await keptLook()).back
+  await slowly('Back', async () => {
+    await list.locator('.record-side').filter({ hasText: 'Side A' }).click()
+    await Promise.all([list.waitForEvent('filechooser'), list.getByRole('menuitem', { name: 'Import a file' }).click()])
+  })
+  await list.waitForFunction(([id, was]) => {
+    const look = JSON.parse(localStorage.getItem(`axis-studio:record:${id}`) ?? '{}')
+    return look.a || look.back !== was
+  }, [imported, back])
+  const late = await keptLook()
+  assert.ok(late.back && late.back !== back, 'a slow picture does not reach its side')
+  assert.equal(late.a, undefined, 'a slow picture lands on the side chosen after it')
+  await slowly('Front', () => list.getByRole('link', { name: 'Back to mockups' }).or(list.getByRole('button', { name: 'Back to mockups' })).click())
+  // Its photo is stored after the page; only then would the record open.
+  await list.waitForTimeout(1500)
+  assert.match(list.url(), /#\/record$/, 'a slow picture opens its record after the page was left')
+  assert.deepEqual(await keptLook(), late)
+  await list.goto(`${home}#/record?page=${imported}&from=list`)
+  // A page made as a side is not offered as a cover.
+  await list.evaluate((cover) => {
+    localStorage.setItem('axis-studio:page:side', localStorage.getItem('axis-studio:page:cover')!.replace('Last Ferry', 'Made Side'))
+    localStorage.setItem('axis-studio:record-side:side', cover)
+    const look = `axis-studio:record:${cover}`
+    localStorage.setItem(look, JSON.stringify({ ...JSON.parse(localStorage.getItem(look)!), back: 'side' }))
+  }, imported)
+  await list.reload()
+  await list.locator('.record-side').filter({ hasText: 'Front' }).click()
+  await list.getByRole('menuitem', { name: 'Last Ferry' }).waitFor()
+  assert.equal(await list.getByRole('menuitem', { name: 'Made Side' }).count(), 0, 'a side is offered as a cover')
+  await list.keyboard.press('Escape')
+  // Another cover is another record.
+  await list.locator('.record-side').filter({ hasText: 'Front' }).click()
+  await list.getByRole('menuitem', { name: 'Last Ferry' }).click()
+  await list.waitForURL(/page=cover&from=list$/)
+  await list.getByRole('link', { name: 'Back to mockups' }).or(list.getByRole('button', { name: 'Back to mockups' })).click()
+  await list.getByRole('heading', { name: 'Record mockup' }).waitFor()
+  await choose(() => list.getByRole('button', { name: 'Import a file' }).click(), { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('nothing') })
+  await list.getByText('this file does not open').waitFor()
+  await list.context().close()
+  console.log('ok the menu leads to the mockups, and a cover and a back come from files')
+
   const phone = await open('#/record?page=cover', { ...devices['iPhone 13'] })
   await drawn(phone)
   await typeOnRoles(phone, 'record on a phone')
   await cornersShareCentre(phone, 'record on a phone')
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the phone')
   for (const part of ['.record-dock', '.record-sides']) assert.ok(await phone.locator(part).evaluate((element) => element.scrollWidth <= element.clientWidth), `${part} is cut off on a phone`)
+  await phone.goto(`${home}#/record`)
+  await phone.getByRole('button', { name: 'Import a file' }).waitFor()
+  await typeOnRoles(phone, 'mockups on a phone')
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the mockups are wider than the phone')
   await phone.context().close()
   console.log('ok a phone')
 

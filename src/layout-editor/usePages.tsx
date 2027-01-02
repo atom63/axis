@@ -47,9 +47,9 @@ export function usePages(open?: { id: string; page: AxisPage }) {
   }
 
   /** Keeps something as a page of its own and opens it; the open page stays as it is. */
-  function openNew(page: AxisPage, name?: string, picture?: string, was?: string[]) {
+  function openNew(page: AxisPage, name?: string, picture?: string, was?: string[], then = show) {
     const added = keep(page, name, picture, was)
-    if (added) show(added)
+    if (added) then(added)
     return !!added
   }
 
@@ -83,14 +83,14 @@ export function usePages(open?: { id: string; page: AxisPage }) {
   }
 
   /** Opens a page that carries its photos as a page of its own; `picture` shows it until it is drawn. A poster `remixed` is remembered for what it said. False when the browser would not keep it. */
-  async function openPage(carried: AxisPage, name?: string, picture?: string, remixed = false) {
+  async function openPage(carried: AxisPage, name?: string, picture?: string, remixed = false, then = show) {
     const [{ keepPhotos, takePhotos }, { contentOf: said }] = await Promise.all([import('./photoFiles'), import('./copy')])
     const { page, photos, missing } = await takePhotos(carried)
     const added = keep(page, name, picture, remixed ? said(page) : undefined)
     if (!added) return false
     await keepPhotos(photos)
     if (missing.length) toast.warning(t('page.photosMissing', { photos: missing.join(', ') }))
-    show(added)
+    then(added)
     return true
   }
 
@@ -98,16 +98,16 @@ export function usePages(open?: { id: string; page: AxisPage }) {
    * Opens a file as a page of its own. A tool's configuration without type is a picture: the editor takes it
    * onto its page (`onPicture`, false when it cannot be drawn), the home page opens a new page with it.
    */
-  async function openFile(file: File, onPicture?: (config: AxisConfig) => boolean) {
+  async function openFile(file: File, onPicture?: (config: AxisConfig) => boolean, then = show) {
     const ended = slowToast(t('page.opening'))
     try {
-      await readFile(file, ended, onPicture)
+      await readFile(file, ended, onPicture, then)
     } finally {
       ended()
     }
   }
 
-  async function readFile(file: File, ended: () => void, onPicture?: (config: AxisConfig) => boolean) {
+  async function readFile(file: File, ended: () => void, onPicture?: (config: AxisConfig) => boolean, then = show) {
     const reader = await Promise.all([import('./openFile'), import('./storage')]).catch(() => undefined)
     if (!reader) {
       toast.error(t('page.openFailed', { name: file.name }))
@@ -116,7 +116,7 @@ export function usePages(open?: { id: string; page: AxisPage }) {
     const [{ readOpenedFile }, { configPage }] = reader
     const opened = await readOpenedFile(file)
     if (opened?.kind === 'page') {
-      await openPage(opened.page, opened.name)
+      await openPage(opened.page, opened.name, undefined, false, then)
       return
     }
     if (opened?.kind === 'typed') {
@@ -128,7 +128,7 @@ export function usePages(open?: { id: string; page: AxisPage }) {
         toast.error(t('page.openFailed', { name: file.name }), { id: 'page-typed' })
         return
       }
-      if (!openNew(arranged)) {
+      if (!openNew(arranged, undefined, undefined, undefined, then)) {
         toast.dismiss('page-typed')
         return
       }
@@ -145,9 +145,24 @@ export function usePages(open?: { id: string; page: AxisPage }) {
       toast.error(t('page.openFailed', { name: file.name }))
       return
     }
-    if (!openNew(page)) return
+    if (!openNew(page, undefined, undefined, undefined, then)) return
     if (opened.lostUpload) toast.warning(t('sidecar.lostUpload'))
     if (opened.stilled) toast.info(t('page.stilled'))
+  }
+
+  /** Keeps a page file, or a finished picture as a page of its own, and says which page it is; the editor stays closed. */
+  async function importFile(file: File, then: (id: string) => void) {
+    // Some systems do not say what a file is.
+    if (/json/.test(file.type) || /\.json$/i.test(file.name)) return openFile(file, undefined, then)
+    const ended = slowToast(t('upload.reading'))
+    try {
+      const { page, picture } = await (await import('../mockup/picturePage')).picturePage(file)
+      await openPage(page, file.name.replace(/\.[^.]+$/, ''), picture, false, then)
+    } catch {
+      toast.error(t('upload.unreadable'))
+    } finally {
+      ended()
+    }
   }
 
   const dialog = (
@@ -160,5 +175,5 @@ export function usePages(open?: { id: string; page: AxisPage }) {
       }}
     />
   )
-  return { pages, nameOf, openNew, openFile, openPage, actions, dialog }
+  return { pages, nameOf, openNew, openFile, importFile, openPage, actions, dialog }
 }
