@@ -57,8 +57,7 @@ async function open(address: string, options: Parameters<typeof browser.newConte
     if (!localStorage.getItem('axis-studio:page:cover')) localStorage.setItem('axis-studio:page:cover', kept)
   }, JSON.stringify({ made: 1, at: 1, page: poster }))
   const page = await context.newPage()
-  // A busy machine without a graphics card can take a minute over the first picture.
-  page.setDefaultTimeout(120_000)
+  page.setDefaultTimeout(30_000)
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
   page.on('pageerror', (error) => errors.push(error.message))
   // A processor draws here what a graphics card does: a few samples of a small picture say as much.
