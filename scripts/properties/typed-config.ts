@@ -114,7 +114,7 @@ export const properties: Property[] = [
           seconds,
           fps: 30,
           tracks: [
-            { target: parameter.id, keys: keyed((at) => parameter.min + ((parameter.max - parameter.min) * shares[at]) / 4) },
+            { target: parameter.id, keys: keyed((at) => Math.min(parameter.max, parameter.min + ((parameter.max - parameter.min) * shares[at]) / 4)) },
             { target: SEED_TRACK, keys: keyed((at) => seeds[at]) },
             ...(camera ? [{ target: CAMERA_TRACK, keys: keyed((at) => `${1 + at / 4}|0.5|0.5`) }] : []),
           ],
