@@ -341,13 +341,25 @@
     "girder": "114fc25d0d"
   },
   "object-3d": {
-    "ring": "d71ee59d70",
-    "knot": "8aa6a80af9",
-    "burr": "e84145add3",
-    "flare": "79bf751399",
-    "corner": "8c4d69a481",
-    "crest": "8d057c1e9a",
-    "frame": "1c369a19ea",
-    "vine": "e64d30a4ee"
+    "ring": "af7939e818",
+    "bubble": "46fbc20fde",
+    "cherry": "18ef2a36ca",
+    "knot": "2ebc79dde1",
+    "burr": "022b5ba361",
+    "flare": "a91250318e",
+    "corner": "ece1d12f23",
+    "crest": "bac1861bdd",
+    "frame": "6594ca6df6",
+    "vine": "f92ed60ce6",
+    "cursor": "877a107d8d",
+    "star": "101679cc70",
+    "pen": "8416b357a0",
+    "spring": "196b2deea4",
+    "link": "12c168f4dd",
+    "die": "8842f47640",
+    "lock": "43da1f680b",
+    "bell": "5ff43ac559",
+    "bulb": "eecd7c4494",
+    "pin": "255fec1e5d"
   }
 }

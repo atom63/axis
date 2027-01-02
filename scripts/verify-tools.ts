@@ -103,7 +103,8 @@ for (const tool of tools) {
       const values: ParameterValue[] =
         parameter.kind === 'range' ? [parameter.min, parameter.max] : parameter.kind === 'select' ? parameter.options : [true, false]
       for (const value of values) {
-        if (mine(1, true)) assertOutput(tool, run(tool, 7, undefined, { ...form, [parameter.id]: value }), `${parameter.id}=${String(value)}`)
+        // 3D Object draws them as drafts, the same picture smaller: its forms times its options are hundreds.
+        if (mine(1, true)) assertOutput(tool, tool.run({ ...buildToolRequest(tool, { seed: 7, parameters: { ...form, [parameter.id]: value } }), draft: tool.id === 'object-3d' }), `${parameter.id}=${String(value)}`)
       }
     }
   }

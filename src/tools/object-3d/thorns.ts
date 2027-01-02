@@ -1,5 +1,5 @@
 import type { Rng } from '../../engine/rng'
-import type { SolidKind } from './kinds'
+import type { ThornKind } from './kinds'
 import type { Knot, Stroke, Strokes } from './solid'
 
 /* Liquid metal: thorns that grow from a ring, a knot, a ball or a bar. Each is a set of strokes that taper to a point. */
@@ -66,7 +66,7 @@ const moved = (strokes: Stroke[], move: (x: number, y: number, z: number) => Poi
 
 type Grow = (numbers: ThornNumbers & { curl: number; many: (from: number, to: number) => number; grow: (horn: Horn) => Stroke }) => Grown
 
-const GROWN: Record<SolidKind, Grow> = {
+const GROWN: Record<ThornKind, Grow> = {
   corner: ({ rng, long, curl, many, grow }) => {
     const branches = many(1, 4)
     const strokes: Stroke[] = []
@@ -197,7 +197,7 @@ const GROWN: Record<SolidKind, Grow> = {
   },
 }
 
-export function thorns(kind: SolidKind, numbers: ThornNumbers): Strokes {
+export function thorns(kind: ThornKind, numbers: ThornNumbers): Strokes {
   const { rng, dense, weight, steps } = numbers
   // What the panel leaves to the seed: how much they curl, and how deep the thing is.
   const curl = rng.float(0.7, 1.35)
