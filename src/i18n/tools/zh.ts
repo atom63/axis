@@ -1923,7 +1923,7 @@ export const zhTools: ToolTexts = {
     },
     "object-3d": {
       "name": "3D 物件",
-      "description": "液态金属的荆棘环、结、刺球和边框，八种真正的立体形。换种子就长成另一个，能转到任何角度，也能整圈转动。",
+      "description": "八种液态金属，换种子就长成另一个；十二个小物件，光标、挂锁、樱桃，能换材质、颜色和灯光。都能转到任何角度，也能整圈转动。",
       "inputs": {},
       "params": {
         "solid.kind": {
@@ -1936,7 +1936,19 @@ export const zhTools: ToolTexts = {
             "corner": "荆棘角",
             "crest": "荆棘横饰",
             "frame": "荆棘框",
-            "vine": "荆棘条"
+            "vine": "荆棘条",
+            "cursor": "光标",
+            "star": "星号",
+            "pen": "钢笔曲线",
+            "spring": "弹簧",
+            "bubble": "气泡",
+            "link": "链接",
+            "die": "骰子",
+            "cherry": "樱桃",
+            "lock": "挂锁",
+            "bell": "铃铛",
+            "bulb": "灯泡",
+            "pin": "图钉"
           }
         },
         "solid.look": {
@@ -1952,6 +1964,45 @@ export const zhTools: ToolTexts = {
             "colour": "强调色"
           }
         },
+        "solid.finish": {
+          "label": "材质",
+          "hint": "原配是每个物件自己的样子。",
+          "options": {
+            "own": "原配",
+            "gloss": "亮面塑料",
+            "rubber": "软胶配金属",
+            "glaze": "釉面陶瓷",
+            "resin": "透明树脂",
+            "metal": "镜面金属",
+            "satin": "哑光铝",
+            "cord": "灯芯绒",
+            "terrazzo": "水磨石",
+            "stripe": "糖果条纹",
+            "oil": "油膜"
+          }
+        },
+        "solid.colour": {
+          "label": "颜色",
+          "hint": "跟着配色时，用下面选的那套。",
+          "options": {
+            "own": "原配",
+            "palette": "跟着配色",
+            "signal": "信号",
+            "candy": "糖纸",
+            "field": "草场",
+            "mono": "黑白"
+          }
+        },
+        "solid.light": {
+          "label": "灯光",
+          "options": {
+            "own": "原配",
+            "soft": "柔光箱",
+            "hard": "硬光",
+            "window": "窗光",
+            "duo": "冷暖"
+          }
+        },
         "solid.turn": {
           "label": "旋转",
           "hint": "绕竖轴转一整圈。1 和 0 是同一张，能无缝循环。"
@@ -1959,6 +2010,10 @@ export const zhTools: ToolTexts = {
         "solid.tilt": {
           "label": "俯仰",
           "hint": "往右，上边朝你倒过来。"
+        },
+        "solid.lean": {
+          "label": "侧倾",
+          "hint": "在画面里往左或往右歪。"
         },
         "solid.dense": {
           "label": "疏密",
@@ -1979,7 +2034,19 @@ export const zhTools: ToolTexts = {
         "corner": "荆棘角",
         "crest": "荆棘横饰",
         "frame": "荆棘框",
-        "vine": "荆棘条"
+        "vine": "荆棘条",
+        "cursor": "光标",
+        "star": "星号",
+        "pen": "钢笔曲线",
+        "spring": "弹簧",
+        "bubble": "气泡",
+        "link": "链接",
+        "die": "骰子",
+        "cherry": "樱桃",
+        "lock": "挂锁",
+        "bell": "铃铛",
+        "bulb": "灯泡",
+        "pin": "图钉"
       }
     },
     "future-parts": {

@@ -38,6 +38,10 @@ const GROUNDS: Record<string, Ground> = {
   'sticker/sticker.color': { parameters: { 'palette.preset': 'paper-moss' } },
   // Two rows, set as large as they go.
   'data-chart/chart.face': { inputs: { rows: 'Rag\n*字 63' } },
+  // Three parts, and a flat side for a pattern to show on.
+  'object-3d/solid.finish': { preset: 'lock' },
+  'object-3d/solid.colour': { preset: 'lock', parameters: { 'solid.finish': 'gloss' } },
+  'object-3d/solid.light': { preset: 'cherry' },
   // A table runs across; only the others can run down.
   'data-chart/chart.run': { own: { down: { preset: 'lanes' } } },
 }
@@ -66,7 +70,8 @@ export function optionRequest(tool: ToolDefinition, { id, form }: SelectParamete
   const ground = own?.[option] ?? shared
   const start = startOf(tool)
   const preset = tool.presets.find((item) => item.id === ground.preset) ?? start.preset
-  const inForm: ToolParameterValues = form && tool.forms ? { [tool.forms.parameter]: [form].flat()[0] } : {}
+  // A ground with a preset of its own is in a form that has the choice.
+  const inForm: ToolParameterValues = form && tool.forms && !ground.preset ? { [tool.forms.parameter]: [form].flat()[0] } : {}
   return buildToolRequest(tool, {
     seed: 1,
     inputs: { ...uncaptioned(tool, preset?.inputs), ...(ground.preset ? {} : start.inputs), ...ground.inputs, ...photo },

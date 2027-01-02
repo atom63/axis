@@ -152,7 +152,7 @@ export function reader({ data, dim: [nx, ny, nz], from: [x0, y0, z0], cell }: Fi
 const CORNERS = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]
 
 /** Surface nets: one point in each cell that the surface goes through, one square across each edge that it cuts. */
-function surface(field: Field): Omit<Solid, 'field'> {
+export function surface(field: Field): Omit<Solid, 'field'> {
   const { data, dim: [nx, ny, nz], from, cell } = field
   const points: number[] = []
   const faces: number[] = []

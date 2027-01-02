@@ -17,7 +17,7 @@ const problems: string[] = []
 const shown = new Set<string>()
 
 /** About how many seconds a tool's pictures take, for the ones that take more than a few. */
-const SLOW: Record<string, number> = { texture: 90, 'photo-print': 18, 'photo-tiles': 12, 'tracing-paper': 8, 'every-version': 6, gradient: 5 }
+const SLOW: Record<string, number> = { texture: 90, 'object-3d': 60, 'photo-print': 18, 'photo-tiles': 12, 'tracing-paper': 8, 'every-version': 6, gradient: 5 }
 const own = new Set(tools.filter(({ id }) => mine(SLOW[id] ?? 2)).map(({ id }) => id))
 /** The pictures of tools that are gone are the first process's to find. */
 const strays = mine()
