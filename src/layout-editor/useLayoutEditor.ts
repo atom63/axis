@@ -19,7 +19,7 @@ function resolved(page: AxisPage): ResolvedPage | undefined {
 }
 
 /** One side as the canvas shows it: the back has the sheet's paper and wear, and none of what lies over the page. */
-const inView = (page: ResolvedPage | undefined, { side }: Inside) => page && (side === 'front' ? sideOf(page, side) : { ...sideOf(page, side), effects: {}, film: undefined })
+const inView = (page: ResolvedPage | undefined, { side }: Inside) => page && (side === 'front' ? sideOf(page, side) : { ...sideOf(page, side), effects: {}, slide: undefined, film: undefined, drops: undefined })
 
 /** The faces and characters a page's text needs: what `prepareText` has to have loaded. */
 const typeKey = (page: ResolvedPage) => JSON.stringify(textNeeds(page))

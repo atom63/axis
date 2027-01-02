@@ -52,11 +52,11 @@ export async function drawSwatches<K extends string>(kinds: readonly K[], swatch
   for (const kind of kinds) {
     const page = resolvePage(swatch(kind), tools)
     if (!('elements' in page)) continue
-    const { print, finishes, acrylics } = pageDrawer(page, {})(0)
+    const { print, ...plates } = pageDrawer(page, {})(0)
     const raster = document.createElement('canvas')
     raster.width = raster.height = SIZE
     await drawSvg(raster.getContext('2d')!, print, SIZE, SIZE)
-    const pass = effectPass(page, 0, finishes, acrylics)
+    const pass = effectPass(page, 0, plates)
     const done = pass ? await drawThrough(raster, pass, () => glass) : raster
     // The drawing buffer is gone once this turn of the browser is over, so it is read at once.
     if (done) drawn[kind] = done.toDataURL('image/webp', 0.9)

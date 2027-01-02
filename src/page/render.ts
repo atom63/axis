@@ -52,6 +52,8 @@ export interface PageOutput {
   finishes: FinishPlate[]
   /** The pieces of acrylic, back to front, each with its outline and what is printed on it. */
   acrylics: AcrylicPlate[]
+  /** For ink and water, which keep off it: red where small text stands, green where something lies that the page's ink is not on. Only on a page with such a layer. */
+  reading: string | undefined
   width: number
   height: number
   /** Every visible element, back to front, where the layout puts it: its frame and the box its ink takes; and its turn about the frame's centre. */
@@ -277,6 +279,8 @@ export type Layer = {
   zoom: number
   /** Cut off at the frame. */
   clipped: boolean
+  /** It lies on the page and is not printed on it. */
+  lies?: true
   /** Cut in two at a fold: the part below `at` is drawn `gap` px lower. */
   split?: { at: number; gap: number }
   /** How its ink mixes with what is under it. */
@@ -318,7 +322,7 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
       const covers = element.kind === 'graphic' && element.fit === 'cover'
       const scale = Math[covers ? 'max' : 'min'](frame.w / ink.w, frame.h / ink.h)
       const box = { x: frame.x + (frame.w - ink.w * scale) * SHARE[align], y: frame.y + (frame.h - ink.h * scale) * SHARE[anchor], w: ink.w * scale, h: ink.h * scale }
-      layers.push({ kind: 'graphic', id, frame, box, ...extras(box), rotate, opacity, shift: { x: 0, y: 0 }, zoom: 1, clipped: covers, picture, x: box.x - from.x * scale, y: box.y - from.y * scale, scale })
+      layers.push({ kind: 'graphic', id, frame, box, ...extras(box), rotate, opacity, shift: { x: 0, y: 0 }, zoom: 1, clipped: covers, ...(lies ? { lies } : {}), picture, x: box.x - from.x * scale, y: box.y - from.y * scale, scale })
       continue
     }
     if (element.kind === 'shape') {
@@ -399,6 +403,22 @@ function standingOf(layer: Layer): Standing {
   const turn = (rotate * Math.PI) / 180
   const [dx, dy] = [((left + right) / 2 - cx) * zoom, ((top + foot) / 2 - cy) * zoom]
   return { x: cx + shift.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: cy + shift.y + dx * Math.sin(turn) + dy * Math.cos(turn), w: (right - left) * zoom, h: (foot - top) * zoom, turn, ...(layer.kind === 'text' && layer.runs.every(({ size }) => size * zoom <= SMALL_TYPE) ? { small: true } : {}) }
+}
+
+/** Type up to this size is lost under water or where the ink is thin, page px, and how far past its box that is kept off. */
+const READ_TYPE = 72
+const READ_ROOM = 16
+
+/** The boxes of the small text as it stands at one moment, and what lies on the page (`covered`); undefined when there is neither. */
+function readingPlate(layers: Layer[], { width, height }: { width: number; height: number }, covered: string): string | undefined {
+  const boxes = layers.flatMap((layer) => {
+    if (layer.kind !== 'text' || !layer.opacity || !layer.runs.every(({ size }) => size * layer.zoom <= READ_TYPE)) return []
+    return (layer.split ? cutStanding(standingOf(layer), layer.split) : [standingOf(layer)]).map(({ x, y, w, h, turn }) => {
+      const [wide, high] = [w + 2 * READ_ROOM, h + 2 * READ_ROOM]
+      return `<rect x="${fmt(-wide / 2)}" y="${fmt(-high / 2)}" width="${fmt(wide)}" height="${fmt(high)}" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt((turn * 180) / Math.PI)})" />`
+    })
+  })
+  return boxes.length || covered ? `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#000" /><g fill="#f00">${boxes.join('')}</g>${covered && `<g style="mix-blend-mode:screen">${covered}</g>`}</svg>` : undefined
 }
 
 /** How much deeper the blur is where a translucent sheet stands off the page. */
@@ -715,6 +735,15 @@ ${body(writeAll(turns), without)}${options.guides ? `\n${guides(page)}` : ''}
           return `${sheet}<g filter="url(#flat-${color.slice(1)})">${stand(layer, frames[layer.id] ? drawn(layer, frame) : bodies[index])}</g>`
         })
       : []
+    /** What lies on the page, flat in green. */
+    const covered = () => {
+      const body = moved.map((layer, index) => {
+        if (layer.kind !== 'graphic' || !layer.lies) return ''
+        if (layer.picture.plain) return stand(layer, `<rect x="${fmt(layer.box.x)}" y="${fmt(layer.box.y)}" width="${fmt(layer.box.w)}" height="${fmt(layer.box.h)}" fill="#0f0" />`)
+        return `<g filter="url(#flat-0f0)">${stand(layer, frames[layer.id] ? drawn(layer, frames[layer.id]) : bodies[index])}</g>`
+      }).join('')
+      return body && `<defs>${defs}${flatFilter('#0f0', size)}</defs>${body}`
+    }
     const acrylics = pieces.flatMap((at, index): AcrylicPlate[] => {
       const layer = moved[at]
       if (layer.kind !== 'shape' || !layer.acrylic) return []
@@ -730,7 +759,8 @@ ${body(writeAll(turns), without)}${options.guides ? `\n${guides(page)}` : ''}
       return [{ acrylic: layer.acrylic, colour: color[0] === '#' ? color : (page.palette.roles[color as TextColor] ?? page.palette.roles.ink), outline, ...(over ? { over } : {}), box: { x: middle.x - box.w / 2, y: middle.y - box.h / 2, w: box.w, h: box.h }, turn, zoom }]
     })
     const apartFromPage = new Set([...blind, ...moved.slice(pieces[0] ?? moved.length).map(({ id }) => id)])
-    return { svg, print: apartFromPage.size ? write(apartFromPage) : svg, finishes, acrylics, ...size, placed: moved.map(({ id, frame, box, rotate }) => ({ id, frame, box, rotate })), notices }
+    const reading = page.ink || page.drops ? readingPlate(moved, size, page.ink ? covered() : '') : undefined
+    return { svg, print: apartFromPage.size ? write(apartFromPage) : svg, finishes, acrylics, reading, ...size, placed: moved.map(({ id, frame, box, rotate }) => ({ id, frame, box, rotate })), notices }
   }
 }
 

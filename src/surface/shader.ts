@@ -59,6 +59,19 @@ vec2 start(vec3 numbers) {
 }
 `
 
+/** Round, ragged specks: at most one in a cell. */
+export const SPECKS = `float specks(vec2 q, float cell, float share, float least, float most, int salt) {
+  ivec2 c = ivec2(floor(q / cell));
+  vec3 a = hash(c, salt);
+  if (a.x > share) return 0.0;
+  vec3 b = hash(c, salt + 1);
+  float radius = mix(least, most, b.x * b.x * b.x);
+  vec2 centre = (vec2(c) + 0.5) * cell + (a.yz - 0.5) * (cell - 2.0 * radius - 1.0);
+  vec2 off = q - centre;
+  float ragged = radius * (1.0 + 0.35 * noise(q, max(1.0, radius), salt + 2));
+  return 1.0 - smoothstep(-0.5, 0.5, length(off * vec2(1.0, mix(0.6, 1.5, b.y))) - ragged);
+}`
+
 /**
  * Handling: a sheet that was folded, carried and unfolded. A plate says where it was rubbed, how it leans to the light
  * and where grime settled; the grain in which ink comes off is made here, so it stays as fine as the picture is large.
@@ -106,17 +119,7 @@ float scratches(vec2 q, float reach, float share, int salt) {
   return found;
 }
 
-float specks(vec2 q, float cell, float share, float least, float most, int salt) {
-  ivec2 c = ivec2(floor(q / cell));
-  vec3 a = hash(c, salt);
-  if (a.x > share) return 0.0;
-  vec3 b = hash(c, salt + 1);
-  float radius = mix(least, most, b.x * b.x * b.x);
-  vec2 centre = (vec2(c) + 0.5) * cell + (a.yz - 0.5) * (cell - 2.0 * radius - 1.0);
-  vec2 off = q - centre;
-  float ragged = radius * (1.0 + 0.35 * noise(q, max(1.0, radius), salt + 2));
-  return 1.0 - smoothstep(-0.5, 0.5, length(off * vec2(1.0, mix(0.6, 1.5, b.y))) - ragged);
-}
+${SPECKS}
 
 /** The tooth of the paper, about -1 to 1: fibres lie every way, in clumps, and the ink on the high ones goes first. */
 float tooth(vec2 q) {
