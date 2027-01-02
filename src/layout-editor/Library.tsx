@@ -165,8 +165,10 @@ export function GraphicsPanel({ graphic, only, boards, tool: wanted, onAdd, onDr
   const compact = useCompact()
   const { t, tool: localize } = useI18n()
   const [query, setQuery] = useState('')
-  /** Off: the next pick adds a graphic although one is chosen. */
-  const [adding, setAdding] = useState(false)
+  /** Whether the next pick adds a graphic although one is chosen. Of some things a page takes several, so there it does unless asked not to. */
+  const several = !!tools.find(({ id }) => id === graphic?.tool)?.piece?.many
+  const [other, setOther] = useState(false)
+  const adding = several !== other
   const asked = query.trim().toLowerCase()
   /** What lies over the poster has a tab of its own in a window; a search finds it here too. */
   const here = (tool: string) => (only ? only.some(({ tools }) => tools.includes(tool)) : compact || !OVERLAY_TOOLS.includes(tool))
@@ -203,7 +205,7 @@ export function GraphicsPanel({ graphic, only, boards, tool: wanted, onAdd, onDr
       {graphic && graphicTool ? (
         <div className="library-aim">
           <p>{swapping ? t('page.library.swaps', { name: graphicTool.name }) : t('page.library.adds')}</p>
-          <Button variant="ghost" tone="muted" size={compact ? 'sm' : 'xs'} edge="end" onClick={() => setAdding(!adding)}>
+          <Button variant="ghost" tone="muted" size={compact ? 'sm' : 'xs'} edge="end" onClick={() => setOther(!other)}>
             {swapping ? <Plus aria-hidden /> : null}
             {swapping ? t('page.library.add') : t('page.library.swap')}
           </Button>
@@ -222,7 +224,7 @@ export function GraphicsPanel({ graphic, only, boards, tool: wanted, onAdd, onDr
             // A sticker beside a chosen picture is one more thing on the page, not another picture.
             if (swapping && isPiece(swapping.tool) === !!tool.piece) onSwap(tool.id, preset.id)
             else onAdd({ kind: 'graphic', tool: tool.id, preset: preset.id })
-            setAdding(false)
+            setOther(false)
           }}
         />
       ))}

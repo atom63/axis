@@ -2568,6 +2568,27 @@ try {
       await ok('a tape opens the overlays, and a graphic beside it does not replace it')
     }
 
+    // A thing that a page takes several of lies on it like a photo: a hand moves it, and the next pick joins it.
+    {
+      const other = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 980 } })).newPage()
+      await other.goto(`${url}#/layout?tool=future-parts`)
+      const part = (id: string) => other.locator(`.layout-canvas__svg [data-element="${id}"]`)
+      await part('future-parts').waitFor({ state: 'attached', timeout: 60_000 })
+      await other.locator('[data-handle="turn"]').waitFor()
+      const before = (await part('future-parts').boundingBox())!
+      const [x, y] = [before.x + before.width / 2, before.y + before.height / 2]
+      await other.mouse.move(x, y)
+      await other.mouse.down()
+      await other.mouse.move(x + 90, y + 60, { steps: 5 })
+      await other.mouse.up()
+      await other.waitForFunction((from) => document.querySelector('.layout-canvas__svg [data-element="future-parts"]')!.getBoundingClientRect().x > from + 40, before.x)
+      await other.locator('.library').getByRole('region', { name: 'Future Parts', exact: true }).locator('.library-grid').getByRole('button').nth(1).click()
+      await part('future-parts-2').waitFor({ state: 'attached' })
+      assert.equal(await part('future-parts').count(), 1, 'the second part took the place of the first')
+      await other.context().close()
+      await ok('a part opened from its tool is moved by hand, and the next one joins it')
+    }
+
     // Construction lines lie over the whole page: a press goes to what they are drawn on, and they follow it as it is dragged.
     {
       const lined = { format: 'axis/2', elements: [
@@ -2678,7 +2699,7 @@ try {
     const toolTiles = page.locator('.home__tools .home-tile').filter({ has: page.locator('.tool-preview') })
     await toolTiles.first().waitFor({ timeout: 15_000 })
     const shown = await toolTiles.count()
-    if (shown !== 21) throw new Error(`there should be 21 tools, got ${shown}`)
+    if (shown !== 22) throw new Error(`there should be 22 tools, got ${shown}`)
     const more = page.getByRole('button', { name: /^More tools/ })
     await more.click()
     // The one tool on neither list is the paper with words, a switch on the other paper.

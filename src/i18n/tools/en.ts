@@ -1921,6 +1921,67 @@ export const enTools: ToolTexts = {
         "metal-wisteria": "Liquid metal · Wisteria"
       }
     },
+    "object-3d": {
+      "name": "3D Object",
+      "description": "Rings, knots, balls and frames of liquid metal that grow thorns: eight solid shapes. Each seed grows another one, seen from any angle or turning all the way round.",
+      "inputs": {},
+      "params": {
+        "solid.kind": {
+          "label": "Shape",
+          "options": {
+            "ring": "Thorn ring",
+            "knot": "Thorn knot",
+            "burr": "Burr",
+            "flare": "Flare",
+            "corner": "Thorn corner",
+            "crest": "Thorn crest",
+            "frame": "Thorn frame",
+            "vine": "Thorn vine"
+          }
+        },
+        "solid.look": {
+          "label": "Material",
+          "hint": "The metal and the light on it. Accent takes its colour from the palette.",
+          "options": {
+            "chrome": "Chrome",
+            "soft": "Studio chrome",
+            "acid": "Striped chrome",
+            "black": "Black chrome",
+            "gold": "Gold",
+            "oil": "Oil film",
+            "colour": "Accent"
+          }
+        },
+        "solid.turn": {
+          "label": "Turn",
+          "hint": "Once round its upright axis. 1 is the same picture as 0, so it loops without a seam."
+        },
+        "solid.tilt": {
+          "label": "Tilt",
+          "hint": "To the right, its top leans towards you."
+        },
+        "solid.dense": {
+          "label": "Density",
+          "hint": "To the right: more thorns."
+        },
+        "solid.weight": {
+          "label": "Weight"
+        },
+        "solid.long": {
+          "label": "Thorn length"
+        }
+      },
+      "presets": {
+        "ring": "Thorn ring",
+        "knot": "Thorn knot",
+        "burr": "Burr",
+        "flare": "Flare",
+        "corner": "Thorn corner",
+        "crest": "Thorn crest",
+        "frame": "Thorn frame",
+        "vine": "Thorn vine"
+      }
+    },
     "future-parts": {
       "name": "Future Parts",
       "description": "Thirty small parts for a page that looks forward from the past: thorns of liquid metal, rooms of lines, made-up instruments and frames. Each can be denser and each moves; most can also be heavier, or quite another one.",

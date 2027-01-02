@@ -1,6 +1,6 @@
 import { tools } from '../src/tools'
 import { inForm } from '../src/tools/forms'
-import { buildToolRequest, GRADIENT_MAP_PARAMETER } from '../src/tools/request'
+import { buildToolRequest, GRADIENT_MAP_PARAMETER, PALETTE_PARAMETER } from '../src/tools/request'
 import type { ToolDefinition, ToolInputValues, ToolOutput } from '../src/tools/types'
 import type { ParameterValue } from '../src/engine/parameterSchema'
 import { mine } from './shard'
@@ -73,10 +73,11 @@ for (const tool of tools) {
   const presets = tool.presets.length > 0 ? tool.presets : [{ id: 'defaults', label: 'defaults', inputs: {}, parameters: {} }]
   const ratios = toolRatios(tool)
   const main = ratios.includes('4:5') ? '4:5' : ratios[0]
+  // Photo Print, Photo Tiles, Gradient, Texture and 3D Object work per pixel, about a second a picture.
+  const slow = ['photo-print', 'photo-tiles', 'gradient', 'texture', 'object-3d'].includes(tool.id)
   for (const ratio of ratios) {
-    // Photo Print, Photo Tiles, Gradient and Texture work per pixel, about a second a picture: away from their own ratio one seed drawn
-    // once is enough.
-    const once = ['photo-print', 'photo-tiles', 'gradient', 'texture'].includes(tool.id) && ratio !== '4:5'
+    // For a slow one, away from its own ratio one seed drawn once is enough.
+    const once = slow && ratio !== '4:5'
     for (const preset of presets) {
       for (const seed of once ? [1] : [1, 2, 90001]) {
         if (!mine(1, ratio !== main || seed !== 1)) continue
@@ -95,8 +96,10 @@ for (const tool of tools) {
   }
 
   // Every range parameter at both ends, every select option, each in the form that has it.
-  for (const form of formsOf(tool)) {
+  for (const [at, form] of formsOf(tool).entries()) {
     for (const parameter of inForm(tool, form).parameters) {
+      // The palettes and the list of forms are the same in each form of a slow one.
+      if (slow && at > 0 && (parameter.id === PALETTE_PARAMETER || parameter.id === tool.forms?.parameter)) continue
       const values: ParameterValue[] =
         parameter.kind === 'range' ? [parameter.min, parameter.max] : parameter.kind === 'select' ? parameter.options : [true, false]
       for (const value of values) {
