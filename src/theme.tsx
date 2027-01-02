@@ -1,4 +1,5 @@
 import { Atom63Theme, type Atom63ThemeMode } from '@atom63/ui-react'
+import { resolveTheme } from '@atom63/ui-react/theme'
 import { type ReactNode, useSyncExternalStore } from 'react'
 import { PersonalizationProvider, usePersonalization } from './hooks/usePersonalization'
 
@@ -25,7 +26,7 @@ function StudioTheme({ children }: { children: ReactNode }) {
   const { state } = usePersonalization()
   const mode = useResolvedMode()
   return (
-    <Atom63Theme className="studio-theme" mode={mode} theme={state.theme}>
+    <Atom63Theme className="studio-theme" mode={mode} theme={resolveTheme(state)}>
       {children}
     </Atom63Theme>
   )
