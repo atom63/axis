@@ -394,7 +394,7 @@ export function painted(solids: Solid[], { stuff, five, light, ...view }: Shot):
           met = inside
           break
         }
-        const go = Math.max(Math.min(near, wall) * 0.92, cell * 0.25)
+        const go = Math.max(Math.min(near, wall) * 0.95, cell * 0.6)
         px += d[0] * go
         py += d[1] * go
         pz += d[2] * go

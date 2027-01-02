@@ -327,7 +327,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - `object-3d` is one solid thing with clear ground round it; `solid.kind` picks it. Liquid metal (`ring` to `vine`): `solid.look` is the metal and its light, and another
   `seed` grows another one. Simple things (`cursor` to `pin`): `solid.finish`, `solid.colour` (`palette` takes the page's) and `solid.light`, each `own` for the look the thing
   comes with, and `solid.lean` (degrees) leans it in the picture; `seed` changes nothing. `preset` with the same id also sets the angle it looks best from;
-  without it a thing stands straight on.
+  without it a thing is seen from the front, a little from above.
   `solid.turn` (0 to 1, once round) and `solid.tilt` (degrees) say where it is seen from. It keeps its shape in any `w` and `h`. Key
   `<id>.parameters.solid.turn` to 0 at `t` 0 and to 0.999 at `t` 0.999, linear, for a loop.
 - `every-version` lays one copy out `version.count` times and prints them all on one page; the last is on top, left open in the ink. In `facts` a

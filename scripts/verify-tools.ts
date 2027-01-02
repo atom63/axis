@@ -4,6 +4,7 @@ import { buildToolRequest, GRADIENT_MAP_PARAMETER, PALETTE_PARAMETER } from '../
 import type { ToolDefinition, ToolInputValues, ToolOutput } from '../src/tools/types'
 import type { ParameterValue } from '../src/engine/parameterSchema'
 import { mine } from './shard'
+import { isThing, SOLID_KIND, type SolidKind } from '../src/tools/object-3d/kinds'
 import { readToolAsset } from './toolAssets'
 import { LAYOUT_PREFIX } from '../src/tools/layout/plain'
 import { loadAllSampleImages, SAMPLE_IMAGES } from '../src/tools/image/store'
@@ -103,8 +104,8 @@ for (const tool of tools) {
       const values: ParameterValue[] =
         parameter.kind === 'range' ? [parameter.min, parameter.max] : parameter.kind === 'select' ? parameter.options : [true, false]
       for (const value of values) {
-        // 3D Object draws them as drafts, the same picture smaller: its forms times its options are hundreds.
-        if (mine(1, true)) assertOutput(tool, tool.run({ ...buildToolRequest(tool, { seed: 7, parameters: { ...form, [parameter.id]: value } }), draft: tool.id === 'object-3d' }), `${parameter.id}=${String(value)}`)
+        // The simple things of 3D Object as drafts, on a coarser mesh and smaller: their forms times their options are hundreds, and the presets above draw each in full.
+        if (mine(1, true)) assertOutput(tool, tool.run({ ...buildToolRequest(tool, { seed: 7, parameters: { ...form, [parameter.id]: value } }), draft: tool.id === 'object-3d' && isThing(form[SOLID_KIND] as SolidKind) }), `${parameter.id}=${String(value)}`)
       }
     }
   }

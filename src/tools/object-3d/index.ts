@@ -63,11 +63,13 @@ function simple(kind: ThingKind, { draft, palette, parameters }: ToolRunRequest,
   const own = wears(kind)
   const [finish, colour, light] = [FINISH, COLOUR, LIGHT].map((id) => String(parameters[id]))
   const { accent, secondary, ink, background } = palette
+  // A pattern is the third colour on the first, and many a palette has one colour for both ink and accent.
+  const other = [ink, secondary, background].find((each) => each && each !== accent) ?? background
   return painted(solids, {
     ...stand,
     lean: number(SOLID_LEAN, 0, -90, 90),
     stuff: FINISHES[Object.hasOwn(FINISHES, finish) ? (finish as FinishId) : own.finish].parts,
-    five: colour === 'palette' ? [accent, secondary ?? ink, ink, background, secondary ?? ink] : Object.hasOwn(COLOURS, colour) ? COLOURS[colour as ColourId].five : own.five,
+    five: colour === 'palette' ? [accent, secondary ?? other, other, background, secondary ?? ink] : Object.hasOwn(COLOURS, colour) ? COLOURS[colour as ColourId].five : own.five,
     light: LIGHTS[Object.hasOwn(LIGHTS, light) ? (light as LightId) : own.light],
   })
 }

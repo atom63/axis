@@ -389,13 +389,13 @@
       "star": "a8bdc3c122",
       "pen": "68dda884f4",
       "spring": "f1d3ea3673",
-      "bubble": "f6587a3531",
+      "bubble": "63d60f6a3f",
       "link": "4571772490",
       "die": "26d0b39e9b",
       "cherry": "3735f3176d",
       "lock": "b37b44e97e",
       "bell": "c1102c6e10",
-      "bulb": "308bc86b9a",
+      "bulb": "29c8f02eca",
       "pin": "9e1baed858"
     },
     "solid.look": {
@@ -412,7 +412,7 @@
       "gloss": "fc4fd548e9",
       "rubber": "c29b1a2f83",
       "glaze": "53838c7d5d",
-      "resin": "8a706fc535",
+      "resin": "d06216c78d",
       "metal": "d4db348cb6",
       "satin": "8bc98cfb71",
       "cord": "185b3606a5",
@@ -422,7 +422,7 @@
     },
     "solid.colour": {
       "own": "fc4fd548e9",
-      "palette": "b39e7117d6",
+      "palette": "202732d930",
       "signal": "33b66d88ff",
       "candy": "dccc5a34c5",
       "field": "f112a151d4",
