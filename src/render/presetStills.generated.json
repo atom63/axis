@@ -340,6 +340,16 @@
     "desktop": "2103e177a7",
     "girder": "114fc25d0d"
   },
+  "object-3d": {
+    "ring": "d71ee59d70",
+    "knot": "8aa6a80af9",
+    "burr": "e84145add3",
+    "flare": "79bf751399",
+    "corner": "8c4d69a481",
+    "crest": "8d057c1e9a",
+    "frame": "1c369a19ea",
+    "vine": "e64d30a4ee"
+  },
   "paint-mark": {
     "ring": "73302c5465",
     "line": "46daf9488e",

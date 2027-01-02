@@ -1921,6 +1921,67 @@ export const enTools: ToolTexts = {
         "metal-wisteria": "Liquid metal · Wisteria"
       }
     },
+    "object-3d": {
+      "name": "3D Object",
+      "description": "Rings, knots, balls and frames of liquid metal that grow thorns: eight solid shapes. Each seed grows another one, seen from any angle or turning all the way round.",
+      "inputs": {},
+      "params": {
+        "solid.kind": {
+          "label": "Shape",
+          "options": {
+            "ring": "Thorn ring",
+            "knot": "Thorn knot",
+            "burr": "Burr",
+            "flare": "Flare",
+            "corner": "Thorn corner",
+            "crest": "Thorn crest",
+            "frame": "Thorn frame",
+            "vine": "Thorn vine"
+          }
+        },
+        "solid.look": {
+          "label": "Material",
+          "hint": "The metal and the light on it. Accent takes its colour from the palette.",
+          "options": {
+            "chrome": "Chrome",
+            "soft": "Studio chrome",
+            "acid": "Striped chrome",
+            "black": "Black chrome",
+            "gold": "Gold",
+            "oil": "Oil film",
+            "colour": "Accent"
+          }
+        },
+        "solid.turn": {
+          "label": "Turn",
+          "hint": "Once round its upright axis. 1 is the same picture as 0, so it loops without a seam."
+        },
+        "solid.tilt": {
+          "label": "Tilt",
+          "hint": "To the right, its top leans towards you."
+        },
+        "solid.dense": {
+          "label": "Density",
+          "hint": "To the right: more thorns."
+        },
+        "solid.weight": {
+          "label": "Weight"
+        },
+        "solid.long": {
+          "label": "Thorn length"
+        }
+      },
+      "presets": {
+        "ring": "Thorn ring",
+        "knot": "Thorn knot",
+        "burr": "Burr",
+        "flare": "Flare",
+        "corner": "Thorn corner",
+        "crest": "Thorn crest",
+        "frame": "Thorn frame",
+        "vine": "Thorn vine"
+      }
+    },
     "paint-mark": {
       "name": "Paint Marks",
       "description": "Rings, lines, crosses and arrows from a spray can, and ink that was thrown. They lie straight on the page, and each seed is another go.",

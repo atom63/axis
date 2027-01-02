@@ -100,7 +100,7 @@ export interface ToolRunRequest {
   place?: { turn: number; w?: number; h?: number }
   /** Spot separation is on: a picture that places a photo is gradient-mapped at full strength first. */
   premap?: true
-  /** Shown for a moment while a loop plays: a tool with `drafts` draws it half as fine. */
+  /** Shown for a moment, while a loop plays or a hand changes it: a tool with `drafts` draws it half as fine. */
   draft?: true
 }
 
@@ -201,6 +201,8 @@ export interface ToolDefinition {
   inkOnly?: true
   /** Takes long to draw and can draw a frame half as fine, looking the same but for its finest detail. */
   drafts?: true
+  /** Turned by hand, so a change shows as a draft first and the fine picture follows. */
+  sketches?: true
   palettes: ToolPalettePreset[]
   presets: ToolPreset[]
   /** Default output size (its ratio is the default ratio); defaults to a 1600 square. */
@@ -227,9 +229,10 @@ export interface ToolDefinition {
    * paper of its own, so the marks of the page's paper stop at its edge. `fills` = it covers its frame, as a tape does and a clip does not. `words` = its empty texts take the page's own; `alone` = what it says on a page that starts with it, where there is nothing to take;
    * `under` = what such a page has under it, for a thing that shows nothing by itself.
    * `exact` = drawn to the very px of its frame, not in steps: a long strip a little too tall would come out short.
+   * `many` = a page takes several of it, each moved by itself: it opens in a frame, and a pick adds one beside the chosen one.
    * `printed` = it is no thing of its own: it is printed on the page like its type, and set to the size of its frame.
    */
-  piece?: { size: (parameters: ToolParameterValues, page: { width: number; height: number; margin: number }) => { w: number; h: number; turn: number }; cut?: string; printed?: true; exact?: true; sheet?: true; fills?: (parameters: ToolParameterValues) => boolean; words?: (inputs: ToolInputValues, parameters: ToolParameterValues, page: { text: string; size: number }[]) => ToolInputValues; alone?: ToolInputValues; under?: (page: { width: number; height: number }) => Pick<AxisPage, 'elements' | 'overrides'> }
+  piece?: { size: (parameters: ToolParameterValues, page: { width: number; height: number; margin: number }) => { w: number; h: number; turn: number }; cut?: string; many?: true; printed?: true; exact?: true; sheet?: true; fills?: (parameters: ToolParameterValues) => boolean; words?: (inputs: ToolInputValues, parameters: ToolParameterValues, page: { text: string; size: number }[]) => ToolInputValues; alone?: ToolInputValues; under?: (page: { width: number; height: number }) => Pick<AxisPage, 'elements' | 'overrides'> }
   /** Every seed draws the same picture, so nobody is offered another one. */
   seedless?: true
   /** Up to four stat tiles for the UI. */

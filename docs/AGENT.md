@@ -328,7 +328,10 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   `metal` or `flat`; `corner` grows from the top left, so turn it by 90, 180 or 270 for the other three. Frames and strips (`plate`, `pod`, `form`, `desktop`, `girder`, `chain`, `flow`, `phases`,
   `scope`, `ruler`, `matrix`, `speed`) fill any `w` and `h`; the others keep their shape. `future.line` is in page px at any size, at most a twelfth of the part's short side (on metal it is how thick the thorns are, and `ball`, `ripple`,
   `flow`, `finger`, `burst` and `speed` have none). Another `seed` is another one, but for `chain`, `phases`, `speed`, `plate`, `pod` and `desktop`. They carry no words:
-  set those as text. Key `<id>.parameters.future.run` from 0 to 1, linear, for a loop.
+  set those as text. Key `<id>.parameters.future.run` to 0 at `t` 0 and to 0.999 at `t` 0.999, linear, for a loop.
+- `object-3d` is a solid of liquid metal with clear ground round it; `solid.kind` picks it, `solid.look` the metal and its light, and another `seed` grows another one.
+  `solid.turn` (0 to 1, once round) and `solid.tilt` (degrees) say where it is seen from. It keeps its shape in any `w` and `h`. Key
+  `<id>.parameters.solid.turn` to 0 at `t` 0 and to 0.999 at `t` 0.999, linear, for a loop.
 - `paint-mark` is a mark of paint on the page; `paint.kind` is `ring`, `line`, `cross`, `arrow`, `cloud` (spray) or `blot`, `splash`, `streak` (ink). `paint.colour` is a role of the
   page's palette: `accent`, `ink`, `secondary` or `background`. A ring round a subject, a line under a word or a cross over a price says more than a mark on its own. Keep it off
   small text, or put it under the text in `elements`. Key `<id>.parameters.paint.drips` from 0 to 1 to let the paint run.

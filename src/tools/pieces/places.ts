@@ -1,4 +1,5 @@
 import { futureKind, FUTURE_PARTS } from '../future-parts/kinds'
+import { solidKind, SOLIDS } from '../object-3d/kinds'
 import { isCjk } from '../layout/typeset'
 import type { ToolDefinition, ToolInputValues, ToolParameterValues } from '../types'
 import { fmt } from './draw'
@@ -203,13 +204,22 @@ export const PLACES = {
       return { w: Math.round(w * s), h: Math.round(h * s), turn: 0 }
     },
   },
-  'paint-mark': { size: (parameters) => ({ w: PAINTS[paintKind(parameters)].w, h: PAINTS[paintKind(parameters)].h, turn: 0 }) },
+  'paint-mark': { many: true, size: (parameters) => ({ w: PAINTS[paintKind(parameters)].w, h: PAINTS[paintKind(parameters)].h, turn: 0 }) },
   // Printed, so its lines are as thick as they say however large it is.
   'future-parts': {
+    many: true,
     printed: true,
     exact: true,
     size: (parameters) => {
       const { w, h } = FUTURE_PARTS[futureKind(parameters)]
+      return { w, h, turn: 0 }
+    },
+  },
+  'object-3d': {
+    many: true,
+    printed: true,
+    size: (parameters) => {
+      const { w, h } = SOLIDS[solidKind(parameters)]
       return { w, h, turn: 0 }
     },
   },

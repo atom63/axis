@@ -1,6 +1,6 @@
 # ATOM63 Tools
 
-ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: thirty-one seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
+ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: thirty-two seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
 
 Live: **https://tools.atom63.io** (production = `main`, deployed by Vercel). Branches get no Vercel preview.
 
@@ -40,6 +40,7 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 31 | 质感 Texture | `texture` | One photo, cut-out or gradient in ten textures: flat, cut paper, pen, wireframe, contour, dots, grain, dither, pixels or characters, each from light to heavy, in its own colours or one ink. `columns` and `rows` cut it into bands, a texture each; `texture.slide` from 0 to 1 loops without a seam. |
 | 32 | 光栅动画 Barrier Grid | `barrier-grid` | Two to five pictures cut into strips and woven into one, under a clear card with a grid printed on it. The card slides by a strip and the next picture shows: words that take turns, a drawn figure that moves, or a photo's subject that jumps, turns, swings or goes far and near. `grid.slide` from 0 to 1 is there and back, and loops without a seam. |
 | 33 | 复古未来元素 Future Parts | `future-parts` | Thirty small parts for a page that looks forward from the past: thorns of liquid metal, tunnels, globes and ground made of lines, made-up instruments, and frames that fit any size. One ink each and a density, and for most a line weight and a seed. `future.run` from 0 to 1 turns, flows or blinks once, and loops without a seam. |
+| 34 | 3D 物件 3D Object | `object-3d` | Liquid metal in space: a thorn ring, knot, ball, star, corner, crest, frame and vine, each grown from a seed. Seven materials, any angle, drawn without a graphics card, with clear ground round it. `solid.turn` from 0 to 1 turns it once and loops without a seam. |
 | 35 | 喷漆泼墨 Paint Marks | `paint-mark` | Marks that land on a page: a spray can's ring, line, cross, arrow and cloud, and ink that was dropped, thrown or flicked. Any of the palette's colours, with more or less spatter and runs; each seed is another go. `paint.drips` from 0 lets the paint run. |
 
 Shared across tools:
