@@ -18,7 +18,8 @@ import { pageContent } from '../layout-editor/pageStore'
 import { usePages } from '../layout-editor/usePages'
 import { newPageId, pagePicture } from '../lib/keptPages'
 import { PAGE_SAMPLES } from '../lib/pageSamples'
-import { FEEDBACK_HREF, LIBRARY_HREF, newPageHref, pageHref, samplePageHref, toolHref } from '../lib/routes'
+import { FEEDBACK_HREF, LIBRARY_HREF, newPageHref, pageHref, recordHref, samplePageHref, toolHref } from '../lib/routes'
+import { recordOf } from '../mockup/look'
 import { LIBRARY, libraryPicks } from '../library'
 import { foldVersions } from '../library/fold'
 import { HOME_TOOLS, NEWEST_TOOLS } from '../tools/catalog'
@@ -85,6 +86,7 @@ export function IndexPage({ lastToolId, place = 'mine' }: IndexPageProps) {
                       <>
                         <DropdownMenuItem onClick={() => actions.rename(id)}>{t('page.rename')}</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => actions.copy(id)}>{t('page.duplicatePage')}</DropdownMenuItem>
+                        <DropdownMenuItem render={<a href={recordHref(recordOf(id))} />}>{t('record.open')}</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => actions.remove(id)}>{t('page.deletePage')}</DropdownMenuItem>
                       </>
                     }

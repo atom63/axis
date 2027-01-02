@@ -16,7 +16,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@atom63/ui-react'
-import { Download, Images } from 'lucide-react'
+import { Disc3, Download, Images } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n/context'
 import { EXPORT_SCALES, exportScaleOptions, type ExportScale } from '../lib/exportScales'
@@ -39,6 +39,8 @@ interface ToolExportMenuProps {
   disabled: boolean
   /** For a page with more than one version: all of them at once. */
   versions?: { count: number; onExport: () => void }
+  /** Shows the page as a vinyl record. */
+  onRecord?: () => void
   /** The loop video section (`LoopExport`). */
   loop?: ReactNode
   /** Progress of a loop or of all the versions, shown on the trigger so it stays visible with the popover closed. */
@@ -54,7 +56,7 @@ interface ToolExportMenuProps {
  * (PNG + SVG + its axis/1 configuration at a chosen size) and the loop video. On the phone it opens
  * as a bottom sheet above the dock.
  */
-export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChange, sources, onExport, exporting, disabled, versions, loop, loopProgress, iconOnly, toFolder }: ToolExportMenuProps) {
+export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChange, sources, onExport, exporting, disabled, versions, onRecord, loop, loopProgress, iconOnly, toFolder }: ToolExportMenuProps) {
   const { t } = useI18n()
   const label = loopProgress ? t('export.progress', { percent: Math.round((loopProgress.done / Math.max(1, loopProgress.total)) * 100) }) : t(exporting ? 'common.exporting' : 'export.trigger')
   const sign = exporting || loopProgress ? <Spinner aria-hidden /> : <Download aria-hidden />
@@ -77,6 +79,12 @@ export function ToolExportMenu({ canvas, scale, onScaleChange, mark, onMarkChang
         <Button variant="secondary" onClick={versions.onExport} loading={exporting === 'versions'} disabled={disabled || exporting === 'still'}>
           <Images aria-hidden />
           {t('export.versions', { count: versions.count })}
+        </Button>
+      ) : null}
+      {onRecord ? (
+        <Button variant="secondary" onClick={onRecord}>
+          <Disc3 aria-hidden />
+          {t('record.open')}
         </Button>
       ) : null}
       {loop ? (

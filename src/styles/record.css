@@ -1,0 +1,271 @@
+/* A page as a vinyl record: the picture in its frame, what moves it under that, and its settings beside it. */
+.record-view {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: var(--a63-spacing-group);
+  block-size: 100%;
+  padding: var(--a63-spacing-section);
+  background: var(--a63-surface-page);
+}
+
+.record-view__room {
+  container: record-room / size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* As large as the room lets it be in its own proportion. */
+.record-view__frame {
+  position: relative;
+  inline-size: min(100cqi, 100cqb * var(--frame));
+  aspect-ratio: var(--frame);
+  overflow: hidden;
+  border-radius: --theme(--radius-lg);
+  background: var(--a63-surface-muted);
+}
+
+.record-stage {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.record-stage:active {
+  cursor: grabbing;
+}
+
+.record-stage:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -4px;
+}
+
+.record-view__note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--a63-spacing-inset);
+  color: var(--a63-text-secondary);
+  text-align: center;
+  pointer-events: none;
+  @apply text-subhead;
+}
+
+.record-view__back {
+  position: absolute;
+  inset-block-start: var(--a63-spacing-item);
+  inset-inline-end: var(--a63-spacing-item);
+}
+
+.record-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--a63-spacing-item) var(--a63-spacing-section);
+}
+
+.record-dock__pull {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  color: var(--a63-text-secondary);
+  white-space: nowrap;
+  @apply text-footnote;
+}
+
+.record-dock__pull > [data-slot='slider'] {
+  inline-size: --spacing(36);
+}
+
+.record-dock__pull > button {
+  margin-inline-start: var(--a63-spacing-item);
+}
+
+.record-saving {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  color: var(--a63-text-secondary);
+  white-space: nowrap;
+  @apply text-footnote tabular-nums;
+}
+
+.record-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--a63-spacing-group);
+  block-size: 100%;
+  margin: 0;
+  padding: var(--a63-spacing-inset);
+  color: var(--a63-text-secondary);
+  text-align: center;
+  @apply text-subhead;
+}
+
+.record-none > p {
+  margin: 0;
+}
+
+.record-page__settings {
+  block-size: 100%;
+}
+
+.record-settings {
+  padding-block-end: var(--a63-spacing-section);
+}
+
+.record-settings > .parameter-panel:first-child {
+  border-block-start: 0;
+}
+
+/* The four sides, next to each other. */
+.record-sides {
+  display: grid;
+  grid-template-columns: repeat(4, --spacing(14));
+  justify-content: space-between;
+  gap: var(--a63-spacing-item);
+  margin-block-end: var(--a63-spacing-item);
+}
+
+/* A picture with its name under it. The button is as tall as both. */
+.record-side {
+  block-size: auto;
+  padding: 0;
+}
+
+.record-side__both {
+  display: grid;
+  grid-template-columns: --spacing(14);
+  gap: var(--a63-spacing-tight);
+  padding-block: var(--a63-spacing-tight);
+  text-align: center;
+}
+
+.record-side__picture {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: --theme(--radius-sm);
+  background: var(--a63-surface-muted);
+}
+
+.record-side__picture[data-round] {
+  border-radius: --theme(--radius-full);
+}
+
+.record-side__picture > img,
+.record-pressing > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.record-side__name {
+  font-size: var(--studio-note-text);
+  line-height: var(--studio-note-line);
+  @apply font-normal;
+}
+
+.record-pressing {
+  display: block;
+  block-size: 100%;
+  padding: var(--a63-spacing-tight);
+  background: var(--a63-surface-muted);
+}
+
+.record-pressing > img {
+  object-fit: contain;
+}
+
+.record-menu {
+  max-inline-size: --spacing(72);
+}
+
+.record-menu__picture {
+  flex: none;
+  inline-size: --spacing(6);
+  block-size: --spacing(6);
+  overflow: hidden;
+  border-radius: --theme(--radius-2xs);
+  background: var(--a63-surface-muted);
+}
+
+.record-menu__picture > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.record-menu__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The picture, and the settings where they are no aside. */
+.record-page__body {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  block-size: 100%;
+}
+
+.record-export {
+  display: contents;
+}
+
+/* A window with no room for an aside. */
+.record-page__body[data-beside] {
+  grid-template-columns: minmax(0, 1fr) --spacing(84);
+}
+
+.record-page__body[data-beside] > .record-page__settings {
+  border-inline-start: 1px solid var(--a63-border-subtle);
+}
+
+/* A phone: the record stays in sight over its settings. */
+.record-page--phone [data-slot='app-view-main'] {
+  overflow: hidden;
+}
+
+.record-page__title {
+  margin: 0;
+  @apply text-headline;
+}
+
+.record-page--phone .record-page__body {
+  grid-template-rows: minmax(0, 58fr) minmax(0, 42fr);
+}
+
+.record-page--phone .record-view {
+  gap: var(--a63-spacing-item);
+  padding: var(--a63-spacing-item) var(--a63-spacing-inset);
+}
+
+.record-page--phone .record-dock__pull {
+  flex: 1 1 100%;
+  @apply text-subhead;
+}
+
+.record-page--phone .record-dock__pull > [data-slot='slider'] {
+  flex: 1;
+  inline-size: auto;
+}
+
+.record-page--phone .record-page__settings {
+  border-block-start: 1px solid var(--a63-border-subtle);
+  background: var(--a63-surface-panel);
+}
