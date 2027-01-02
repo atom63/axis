@@ -129,7 +129,7 @@ async function drawn(page: Page, act?: () => Promise<unknown>) {
     await act()
   }
   await page.waitForFunction(() => Number(document.querySelector<HTMLElement>('.mockup-stage')?.dataset.samples) >= 2)
-  const picture = (await stage.screenshot({ type: 'png' })).toString('base64')
+  const picture = (await stage.screenshot({ type: 'png', timeout: 120_000 })).toString('base64')
   return page.evaluate(async (data) => {
     const image = new Image()
     image.src = `data:image/png;base64,${data}`

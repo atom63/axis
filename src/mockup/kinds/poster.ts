@@ -23,9 +23,10 @@ float roof(){return MOUNT==1?.04+.18*LIFT:MOUNT==4?.01+.2*LIFT:.01+.24*LIFT;}
 float sheetT(vec3 O,vec3 D,out vec3 lp,out int f){
  if(MOUNT==3){float t=(.0022-O.z)/D.z;lp=O+D*t;f=0;return t>0.&&D.z<0.&&all(lessThan(abs(lp.xy),HALF))?t:1e9;}
  float top=roof();vec3 b=vec3(HALF,top*.5),C=O-vec3(0,0,top*.5),m=1./D,k=abs(m)*b,lo=-m*C-k,hi=-m*C+k;float n=max(0.,max(lo.x,max(lo.y,lo.z))),e=min(hi.x,min(hi.y,hi.z));if(n>=e)return 1e9;
- const int N=26;float s=(e-n)/float(N),t0=n,z0=O.z+D.z*n-high(O.xy+D.xy*n);
- for(int i=1;i<=N;i++){float t=n+s*float(i);vec3 p=O+D*t;float z=p.z-high(p.xy);if((z<0.)!=(z0<0.)){float a=t0,c=t;for(int j=0;j<11;j++){float h=(a+c)*.5;vec3 w=O+D*h;if((w.z-high(w.xy)<0.)==(z0<0.))a=h;else c=h;}
-   lp=O+D*a;f=z0<0.?1:0;return a;}t0=t;z0=z;}
+ // as many steps as the way over the sheet asks for: looked at straight on it is hardly any
+ int N=int(clamp(ceil(length(D.xy)*(e-n)/.07),1.,26.));float s=(e-n)/float(N),t0=n,z0=O.z+D.z*n-high(O.xy+D.xy*n);
+ for(int i=1;i<=N;i++){float t=n+s*float(i);vec3 p=O+D*t;float z=p.z-high(p.xy);if((z<0.)!=(z0<0.)){float a=t0,c=t,za=z0,zc=z,h=t;for(int j=0;j<4;j++){h=a+(c-a)*za/(za-zc);vec3 w=O+D*h;float y=w.z-high(w.xy);if(abs(y)<1e-5)break;if((y<0.)==(z0<0.)){a=h;za=y;zc*=.5;}else{c=h;zc=y;za*=.5;}}
+   lp=O+D*h;f=z0<0.?1:0;return h;}t0=t;z0=z;}
  return 1e9;}
 // a strip of masking tape over each upper corner, torn at its ends
 float tapeT(vec3 O,vec3 D,out vec3 lp){float t=(.0105-O.z)/D.z;if(t<=0.)return 1e9;vec2 p=O.xy+D.xy*t;float s=sign(p.x);vec2 d=p-HALF*vec2(s,1.)+vec2(s,1.)*.012;d.x*=s;
