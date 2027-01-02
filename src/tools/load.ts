@@ -43,6 +43,7 @@ const LOADERS: Record<string, Loader> = {
   gradient: async () => (await import('./gradient')).gradientTool,
   texture: async () => (await import('./texture')).textureTool,
   'barrier-grid': async () => (await import('./barrier-grid')).barrierGridTool,
+  'future-parts': async () => (await import('./future-parts')).futurePartsTool,
   'every-version': async () => (await import('./every-version')).everyVersionTool,
 }
 

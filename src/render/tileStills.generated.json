@@ -114,5 +114,9 @@
   "barrier-grid": {
     "hash": "ba6a58bc06",
     "ground": "rgb(229 88 48)"
+  },
+  "future-parts": {
+    "hash": "85b482be6d",
+    "ground": "rgb(0 0 0)"
   }
 }

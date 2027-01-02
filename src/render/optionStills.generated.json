@@ -340,5 +340,39 @@
       "black": "7fd2a02563",
       "hanWide": "90a65a123b"
     }
+  },
+  "future-parts": {
+    "future.kind": {
+      "corner": "85b482be6d",
+      "crest": "5a190b2940",
+      "wreath": "8ae1ae48df",
+      "flare": "9308396ecb",
+      "joints": "a95e9ce0b9",
+      "blaze": "a80f67d7f0",
+      "tunnel": "b3862e0353",
+      "horizon": "7bc9de4f0b",
+      "terrain": "8b1e28029b",
+      "ball": "ebeb60697a",
+      "ripple": "4924494773",
+      "globe": "2c3d67c082",
+      "twist": "b29b06cc2b",
+      "chain": "14fa2ea11d",
+      "flow": "077f50be15",
+      "orbit": "2ab120f962",
+      "phases": "2532f3d7da",
+      "scope": "68c86a73f1",
+      "ruler": "41101a4914",
+      "circuit": "e719659598",
+      "finger": "70666531e0",
+      "matrix": "9f5c63bea7",
+      "platter": "c245b409d6",
+      "burst": "0458454153",
+      "speed": "86226ffe43",
+      "plate": "0d7f64fc58",
+      "pod": "63bdc9b31e",
+      "form": "e2751d7a1d",
+      "desktop": "2dbb473184",
+      "girder": "cdde3c0cad"
+    }
   }
 }

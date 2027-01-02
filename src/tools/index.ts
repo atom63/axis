@@ -1,5 +1,6 @@
 import { barrierGridTool } from './barrier-grid'
 import { contourTool } from './contour'
+import { futurePartsTool } from './future-parts'
 import { micrographicsTool } from './micrographics'
 import { dataChartTool } from './data-chart'
 import { gradientTool } from './gradient'
@@ -36,10 +37,10 @@ import type { ToolDefinition } from './types'
  * The map sits inside the layout, so it maps the art and never the layout's text.
  * Photo Print came after a page could set its own type, so it has no Type Layout.
  * Tape, stickers, sheets, cards, glass, tracing paper, construction lines and objects lie on a page as they are, so they carry neither layer; Type Around,
- * Pattern Ground, Merged Outline, Type Void, Every Version and Barrier Grid are drawn in the palette's own colours, so they need none; so is
+ * Pattern Ground, Merged Outline, Type Void, Every Version, Barrier Grid and Future Parts are drawn in the palette's own colours, so they need none; so is
  * a Data Chart. A Gradient makes its colours from the palette.
  */
-export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, cardTool, dataChartTool, glassTool, photoTilesTool, constructTool, patternGroundTool, drawingTool, mergedOutlineTool, typeVoidTool, everyVersionTool, traceTool, gradientTool, textureTool, barrierGridTool)
+export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, cardTool, dataChartTool, glassTool, photoTilesTool, constructTool, patternGroundTool, drawingTool, mergedOutlineTool, typeVoidTool, everyVersionTool, traceTool, gradientTool, textureTool, barrierGridTool, futurePartsTool)
 
 export function findTool(toolId: string) {
   return tools.find((tool) => tool.id === toolId)

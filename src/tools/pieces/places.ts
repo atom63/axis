@@ -1,3 +1,4 @@
+import { futureKind, FUTURE_PARTS } from '../future-parts/kinds'
 import { isCjk } from '../layout/typeset'
 import type { ToolDefinition, ToolInputValues, ToolParameterValues } from '../types'
 import { fmt } from './draw'
@@ -181,6 +182,15 @@ export const PLACES = {
       const { w, h, long } = DRAWINGS[drawingKind(parameters)]
       const s = long / Math.max(w, h)
       return { w: Math.round(w * s), h: Math.round(h * s), turn: 0 }
+    },
+  },
+  // Printed, so its lines are as thick as they say however large it is.
+  'future-parts': {
+    printed: true,
+    exact: true,
+    size: (parameters) => {
+      const { w, h } = FUTURE_PARTS[futureKind(parameters)]
+      return { w, h, turn: 0 }
     },
   },
   'cut-card': { size: (_parameters, { width, height, margin }) => ({ w: width - 2 * margin, h: height - 2 * margin, turn: 0 }), cut: CARD_TALL },
