@@ -6,11 +6,12 @@ import { useCompact } from '../hooks/useCompact'
 import { useComposedText } from '../hooks/useComposedText'
 import { useI18n } from '../i18n/context'
 import { getToolImageInfo, SAMPLE_IMAGES } from '../tools/image/store'
-import { arrangeCopy, COPY_PARTS, copyOf, dropCopy, photosOf, type CopyGroup } from './copy'
+import { arrangeCopy, COPY_PARTS, copyOf, dropCopy, photosOf, wordsOf, type CopyGroup } from './copy'
 import { isGraphic, patchElement } from './document'
 import { SectionHead } from './SectionHead'
 import { elementsOn } from './sheets'
 import type { LayoutEditor } from './useLayoutEditor'
+import { useTypedLetters } from './useTypedLetters'
 import { useTypedWords } from './useTypedWords'
 
 interface CopyPanelProps {
@@ -23,7 +24,8 @@ interface CopyPanelProps {
   onPhotos: (id: string) => void
 }
 
-const keysOf = ({ spots }: CopyGroup) => spots.map(({ key }) => key).join(' ')
+/** A title in single characters keeps its field while it has fewer of them. */
+const keysOf = ({ spots, letters }: CopyGroup) => letters?.join(' ') ?? spots.map(({ key }) => key).join(' ')
 
 /** All the words of the page in one list, to be written over, and its photos. */
 export function CopyPanel({ editor, was, selected, onSelect, onPhotos }: CopyPanelProps) {
@@ -42,15 +44,19 @@ export function CopyPanel({ editor, was, selected, onSelect, onPhotos }: CopyPan
   let list = kept
   if (kept.key !== key) {
     // What is new joins it; what was deleted has its place again after an undo.
-    const added = arrangeCopy(spots, page).flatMap(({ part, spots }) => {
+    const added = arrangeCopy(spots, page).flatMap(({ part, spots, letters }): CopyGroup[] => {
       const more = spots.filter((spot) => !known.has(spot.key))
-      return more.length ? [{ part, spots: more }] : []
+      return more.length ? [{ part, spots: more, ...(letters && more.length === spots.length ? { letters } : {}) }] : []
     })
     list = { key, groups: [...kept.groups, ...added] }
     setKept(list)
   }
   const now = new Map(spots.map((spot) => [spot.key, spot]))
-  const groups = list.groups.flatMap(({ part, spots }): CopyGroup[] => {
+  const groups = list.groups.flatMap(({ part, spots, letters }): CopyGroup[] => {
+    if (letters) {
+      const left = spots.flatMap(({ key }) => now.get(key) ?? [])
+      return left.length ? [{ part, spots: left, letters }] : []
+    }
     // What no longer says the same, after an undo or a hand on one of them, is written by itself.
     const apart = new Map<string, CopyGroup>()
     for (const { key } of spots) {
@@ -63,7 +69,7 @@ export function CopyPanel({ editor, was, selected, onSelect, onPhotos }: CopyPan
     return [...apart.values()]
   })
   const isOld = (content: string) => !!was?.includes(content)
-  const old = groups.filter(({ spots }) => isOld(spots[0].text)).length
+  const old = groups.filter((group) => isOld(wordsOf(group))).length
 
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -85,7 +91,7 @@ export function CopyPanel({ editor, was, selected, onSelect, onPhotos }: CopyPan
             <SectionHead name={t(`page.copy.${part}`)} open />
             <ul className="copy-fields">
               {own.map((group) => (
-                <CopyField key={keysOf(group)} editor={editor} group={group} old={isOld(group.spots[0].text)} selected={group.spots.some(({ element }) => element === selected)} onSelect={onSelect} />
+                <CopyField key={keysOf(group)} editor={editor} group={group} old={isOld(wordsOf(group))} selected={group.spots.some(({ element }) => element === selected)} onSelect={onSelect} />
               ))}
             </ul>
           </section>
@@ -111,18 +117,21 @@ function PhotoThumb({ photo }: { photo: string }) {
   return href ? <img src={href} alt="" loading="lazy" draggable={false} /> : null
 }
 
-function CopyField({ editor, group: { spots }, old, selected, onSelect }: { editor: LayoutEditor; group: CopyGroup; old: boolean; selected: boolean; onSelect: (id: string) => void }) {
+function CopyField({ editor, group, old, selected, onSelect }: { editor: LayoutEditor; group: CopyGroup; old: boolean; selected: boolean; onSelect: (id: string) => void }) {
   const { t } = useI18n()
   const compact = useCompact()
-  const { text } = spots[0]
+  const { spots, letters } = group
+  const text = wordsOf(group)
   /** Words cannot be empty: an emptied field waits for the next ones, and has the old ones back when it is left. */
   const [emptied, setEmptied] = useState<string>()
   const writeTexts = useTypedWords(editor, spots.filter(({ input }) => input === undefined).map(({ element }) => element), text)
+  const writeLetters = useTypedLetters(editor, letters ?? [])
   const most = Math.min(...spots.map(({ most }) => most ?? Infinity))
 
   function write(words: string) {
     setEmptied(words.trim() ? undefined : words)
     if (!words.trim()) return
+    if (letters) return writeLetters(words)
     if (spots[0].input === undefined) return writeTexts(words)
     editor.edit(
       (page) =>

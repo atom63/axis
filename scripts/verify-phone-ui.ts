@@ -555,6 +555,23 @@ try {
     await page.keyboard.type(typed)
     if ((await copied.nth(at).inputValue()) !== typed) throw new Error(`typing in the list of words gives ${await copied.nth(at).inputValue()}`)
   }
+  // Words are typed where they stand, after two taps.
+  await page.getByRole('button', { name: '完成' }).tap()
+  const onPage = (await page.locator('.phone-editor [data-element="t36"]').boundingBox())!
+  const middle = [onPage.x + onPage.width / 2, onPage.y + onPage.height / 2] as const
+  await page.touchscreen.tap(...middle)
+  await page.waitForTimeout(600)
+  await page.touchscreen.tap(...middle)
+  await page.touchscreen.tap(...middle)
+  await page.locator('.inline-typing__chosen').first().waitFor()
+  await page.keyboard.type('旧书')
+  // A tap beside the page ends it, and what is chosen with it.
+  await page.touchscreen.tap(8, 200)
+  await page.locator('.inline-typing').waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: '改文案' }).tap()
+  await copied.first().waitFor()
+  const inList = await copied.evaluateAll((all) => all.map((field) => (field as HTMLTextAreaElement).value))
+  if (!inList.includes('旧书')) throw new Error(`typed on the page, the list says ${inList.slice(0, 4)}`)
   // A photo opens from the list and leads back to it.
   await page.getByRole('region', { name: '图片', exact: true }).getByRole('button', { name: '原图' }).first().tap()
   await copied.first().waitFor({ state: 'detached' })

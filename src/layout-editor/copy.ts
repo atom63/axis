@@ -5,6 +5,7 @@ import { tools } from '../tools'
 import type { AxisPage, Frame } from '../page/types'
 import { isGraphic, isText, patchElement, removeElement } from './document'
 import type { PageElement } from './elementKinds'
+import { titleIn } from './letters'
 import { drawsPhoto, photoInput, photoKey } from './photo'
 
 /*
@@ -32,6 +33,8 @@ export type CopyPart = (typeof COPY_PARTS)[number]
 export interface CopyGroup {
   part: CopyPart
   spots: Spot[]
+  /** A title set in single characters: the spots are one each, in the order they are read. */
+  letters?: readonly string[]
 }
 
 /** A mark or a line drawn with a character says nothing. */
@@ -85,13 +88,30 @@ export function photosOf({ overrides }: Pick<AxisPage, 'overrides'>, elements: r
 }
 
 /** What a page says and shows, for telling later what of it is still there. */
-export const contentOf = (page: AxisPage): string[] => [...new Set([...copyOf(page, page.elements).map(({ text }) => text), ...photosOf(page, page.elements).map(({ photo }) => photo)])]
+export const contentOf = (page: AxisPage): string[] => [...new Set([...copyOf(page, page.elements).map(({ text }) => text), ...arrangeCopy(copyOf(page, page.elements), page).map(wordsOf), ...photosOf(page, page.elements).map(({ photo }) => photo)])]
+
+/** Whether two texts say the same and are printed one on the other, a little off. */
+function printedOn(a: PageElement | undefined, b: PageElement | undefined): boolean {
+  if (!a || !b || !isText(a) || !isText(b) || a.text !== b.text) return false
+  const near = OFF * Math.min(a.size ?? 0, b.size ?? 0)
+  const [from, to] = [placeOf(a.frame), placeOf(b.frame)]
+  return !!from && !!to && Math.abs(from.x - to.x) <= near && Math.abs(from.y - to.y) <= near
+}
+
+/** A text and the ones printed with it, which are written as one. */
+export const printsOf = (elements: readonly PageElement[], id: string): string[] => {
+  const own = elements.find((element) => element.id === id)
+  return [id, ...elements.filter((other) => other !== own && printedOn(own, other)).map((other) => other.id)]
+}
+
+/** What a group says: a title in single characters as one. */
+export const wordsOf = ({ spots, letters }: CopyGroup): string => (letters ? spots.map(({ text }) => text.trim()).join('') : spots[0].text)
 
 /** Where a frame set in px begins. */
 const placeOf = (frame: Frame | undefined) => (frame && 'x' in frame ? frame : undefined)
 
 /** The spots by what they are: the title, when and where, the other texts, and what its graphics say; each in the order of the page, which keeps together what was made together. */
-export function arrangeCopy(spots: readonly Spot[], { elements, layout }: Pick<AxisPage, 'elements' | 'layout'>): CopyGroup[] {
+export function arrangeCopy(spots: readonly Spot[], { elements, layout, overrides }: Pick<AxisPage, 'elements' | 'layout' | 'overrides'>): CopyGroup[] {
   const byId = new Map(elements.map((element) => [element.id, element]))
   const sizes = new Map(elements.flatMap((element) => (isText(element) ? [[element.id, element.size ?? 0] as const] : [])))
   const made = layout?.made ?? {}
@@ -102,17 +122,15 @@ export function arrangeCopy(spots: readonly Spot[], { elements, layout }: Pick<A
     if (titled ? made[element] === 'title' : sizes.get(element)! >= TITLE_SIZE * largest && !isFact(text, true)) return 'title'
     return isFact(text) ? 'facts' : 'texts'
   }
-  const printedOn = (one: Spot, other: Spot) => {
-    const [a, b] = [byId.get(one.element), byId.get(other.element)]
-    if (one.text !== other.text || !a || !b || !isText(a) || !isText(b)) return false
-    const near = OFF * Math.min(a.size ?? 0, b.size ?? 0)
-    const [from, to] = [placeOf(a.frame), placeOf(b.frame)]
-    return !!from && !!to && Math.abs(from.x - to.x) <= near && Math.abs(from.y - to.y) <= near
-  }
   const groups: CopyGroup[] = []
+  // A title in single characters is read over all of them, and comes first.
+  const letters = titleIn({ elements, overrides }, elements.filter(({ id }) => overrides?.[id]?.hidden || spots.some(({ element }) => element === id)))
+  const one = letters.flatMap((id) => spots.find(({ element, input }) => element === id && input === undefined) ?? [])
+  if (one.length) groups.push({ part: 'title', spots: one, letters })
   for (const spot of spots) {
+    if (one.includes(spot)) continue
     const part = partOf(spot)
-    const group = groups.find((group) => group.part === part && printedOn(group.spots[0], spot))
+    const group = groups.find((group) => group.part === part && !group.letters && spot.input === undefined && printedOn(byId.get(group.spots[0].element), byId.get(spot.element)))
     if (group) group.spots.push(spot)
     else groups.push({ part, spots: [spot] })
   }
