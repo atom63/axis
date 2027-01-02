@@ -1923,7 +1923,7 @@ export const enTools: ToolTexts = {
     },
     "object-3d": {
       "name": "3D Object",
-      "description": "Rings, knots, balls and frames of liquid metal that grow thorns: eight solid shapes. Each seed grows another one, seen from any angle or turning all the way round.",
+      "description": "Eight solids of liquid metal, each seed growing another one, and twelve simple things, from a padlock to cherries, in the material, colours and light you pick. Seen from any angle or turning all the way round.",
       "inputs": {},
       "params": {
         "solid.kind": {
@@ -1936,7 +1936,19 @@ export const enTools: ToolTexts = {
             "corner": "Thorn corner",
             "crest": "Thorn crest",
             "frame": "Thorn frame",
-            "vine": "Thorn vine"
+            "vine": "Thorn vine",
+            "cursor": "Cursor",
+            "star": "Asterisk",
+            "pen": "Pen curve",
+            "spring": "Spring",
+            "bubble": "Speech bubble",
+            "link": "Chain link",
+            "die": "Die",
+            "cherry": "Cherries",
+            "lock": "Padlock",
+            "bell": "Bell",
+            "bulb": "Light bulb",
+            "pin": "Push pin"
           }
         },
         "solid.look": {
@@ -1952,6 +1964,45 @@ export const enTools: ToolTexts = {
             "colour": "Accent"
           }
         },
+        "solid.finish": {
+          "label": "Material",
+          "hint": "As it comes is the look each thing has of its own.",
+          "options": {
+            "own": "As it comes",
+            "gloss": "Gloss",
+            "rubber": "Rubber + metal",
+            "glaze": "Glaze",
+            "resin": "Resin",
+            "metal": "Mirror metal",
+            "satin": "Satin metal",
+            "cord": "Corduroy",
+            "terrazzo": "Terrazzo",
+            "stripe": "Candy stripe",
+            "oil": "Oil film"
+          }
+        },
+        "solid.colour": {
+          "label": "Colours",
+          "hint": "Palette takes them from the one picked below.",
+          "options": {
+            "own": "As it comes",
+            "palette": "Palette",
+            "signal": "Signal",
+            "candy": "Candy",
+            "field": "Field",
+            "mono": "Mono"
+          }
+        },
+        "solid.light": {
+          "label": "Light",
+          "options": {
+            "own": "As it comes",
+            "soft": "Softbox",
+            "hard": "Hard sun",
+            "window": "Window",
+            "duo": "Warm and cool"
+          }
+        },
         "solid.turn": {
           "label": "Turn",
           "hint": "Once round its upright axis. 1 is the same picture as 0, so it loops without a seam."
@@ -1959,6 +2010,10 @@ export const enTools: ToolTexts = {
         "solid.tilt": {
           "label": "Tilt",
           "hint": "To the right, its top leans towards you."
+        },
+        "solid.lean": {
+          "label": "Lean",
+          "hint": "Leans to the left or the right in the picture."
         },
         "solid.dense": {
           "label": "Density",
@@ -1979,7 +2034,19 @@ export const enTools: ToolTexts = {
         "corner": "Thorn corner",
         "crest": "Thorn crest",
         "frame": "Thorn frame",
-        "vine": "Thorn vine"
+        "vine": "Thorn vine",
+        "cursor": "Cursor",
+        "star": "Asterisk",
+        "pen": "Pen curve",
+        "spring": "Spring",
+        "bubble": "Speech bubble",
+        "link": "Chain link",
+        "die": "Die",
+        "cherry": "Cherries",
+        "lock": "Padlock",
+        "bell": "Bell",
+        "bulb": "Light bulb",
+        "pin": "Push pin"
       }
     },
     "paint-mark": {

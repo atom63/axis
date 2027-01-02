@@ -377,23 +377,63 @@
   },
   "object-3d": {
     "solid.kind": {
-      "ring": "149af3f586",
-      "knot": "9049b32a40",
-      "burr": "7f9f75426d",
-      "flare": "e2bb1b24b7",
-      "corner": "84b2c48af0",
-      "crest": "fde69ab1b6",
-      "frame": "6abe079a6f",
-      "vine": "7c4a69c6d5"
+      "ring": "d33e77a1ed",
+      "knot": "ce761c41ac",
+      "burr": "2799c31567",
+      "flare": "92058ccb56",
+      "corner": "be4a89fa6d",
+      "crest": "180f36dd70",
+      "frame": "f8a8839371",
+      "vine": "45d17640f9",
+      "cursor": "ee1cae51ea",
+      "star": "a8bdc3c122",
+      "pen": "68dda884f4",
+      "spring": "f1d3ea3673",
+      "bubble": "63d60f6a3f",
+      "link": "4571772490",
+      "die": "26d0b39e9b",
+      "cherry": "3735f3176d",
+      "lock": "b37b44e97e",
+      "bell": "c1102c6e10",
+      "bulb": "29c8f02eca",
+      "pin": "9e1baed858"
     },
     "solid.look": {
-      "chrome": "149af3f586",
-      "soft": "b38bf1e441",
-      "acid": "e0d29dceb1",
-      "black": "dab90d9a18",
-      "gold": "ca40d2e3f7",
-      "oil": "a823ea75b2",
-      "colour": "4f5c0789b7"
+      "chrome": "d33e77a1ed",
+      "soft": "69351bb798",
+      "acid": "0ae15a4160",
+      "black": "2da7e3f3f1",
+      "gold": "9ea81c0e13",
+      "oil": "6a0a84f497",
+      "colour": "1824459c8f"
+    },
+    "solid.finish": {
+      "own": "185b3606a5",
+      "gloss": "fc4fd548e9",
+      "rubber": "c29b1a2f83",
+      "glaze": "53838c7d5d",
+      "resin": "d06216c78d",
+      "metal": "d4db348cb6",
+      "satin": "8bc98cfb71",
+      "cord": "185b3606a5",
+      "terrazzo": "7ded4fa484",
+      "stripe": "818e4e7575",
+      "oil": "6b21ee117d"
+    },
+    "solid.colour": {
+      "own": "fc4fd548e9",
+      "palette": "202732d930",
+      "signal": "33b66d88ff",
+      "candy": "dccc5a34c5",
+      "field": "f112a151d4",
+      "mono": "580c4a8c2e"
+    },
+    "solid.light": {
+      "own": "8e6e0db26d",
+      "soft": "8e6e0db26d",
+      "hard": "3faf5317d9",
+      "window": "76317a55bb",
+      "duo": "0d2209cc2f"
     }
   },
   "paint-mark": {
