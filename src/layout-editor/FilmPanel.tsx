@@ -16,10 +16,10 @@ export function FilmPanel({ editor }: { editor: LayoutEditor }) {
   const { t } = useI18n()
   const { resolved, edit } = editor
   if (!resolved) return null
-  const { paper, finish, wear, film } = resolved
+  const { ink, paper, finish, wear, film } = resolved
   const set = (next: FilmValues | undefined, touched?: string) => edit((now) => without({ ...now, film: next }), touched && `film:${touched}`)
   const under = (kind: Choice) => (kind === 'none' ? undefined : { ...filmDefaults(kind), ...film, kind })
-  const looks = Object.fromEntries(CHOICES.map((kind) => [kind, { paper, finish, wear, film: under(kind) }])) as Record<Choice, Look>
+  const looks = Object.fromEntries(CHOICES.map((kind) => [kind, { ink, paper, finish, wear, film: under(kind) }])) as Record<Choice, Look>
   const row = (part: 'amount' | 'shine') => {
     if (!film) return null
     const { value: home, ...range } = FILM[part]

@@ -435,5 +435,17 @@
       "window": "76317a55bb",
       "duo": "0d2209cc2f"
     }
+  },
+  "paint-mark": {
+    "paint.kind": {
+      "ring": "792fd262d8",
+      "line": "36595b39ad",
+      "cross": "e94e30eeef",
+      "arrow": "d6fee268d3",
+      "cloud": "6f6bbb3b07",
+      "blot": "5aff543d6c",
+      "splash": "a30d3c0644",
+      "streak": "e9ccde8277"
+    }
   }
 }

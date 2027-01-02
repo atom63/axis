@@ -36,6 +36,7 @@ const LOADERS: Record<string, Loader> = {
   'photo-tiles': async () => (await import('./photo-tiles')).photoTilesTool,
   construction: async () => (await import('./pieces/constructTool')).constructTool,
   'pattern-ground': async () => (await import('./pattern-ground')).patternGroundTool,
+  'paint-mark': async () => (await import('./pieces/paintTool')).paintTool,
   drawing: async () => (await import('./pieces/drawingTool')).drawingTool,
   'merged-outline': async () => (await import('./merged-outline')).mergedOutlineTool,
   'type-void': async () => (await import('./type-void')).typeVoidTool,

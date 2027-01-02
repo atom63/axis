@@ -72,9 +72,7 @@ import { readSnapping, rememberSnapping } from '../lib/snapping'
 import type { PageSample } from '../lib/pageSamples'
 import { modifierLabel } from '../lib/keys'
 import { frameRect } from '../page/grid'
-import type { AcrylicPlate } from '../acrylic/acrylic'
-import type { FinishPlate } from '../finish/finish'
-import { effectPass, pageMoves } from '../page/effects'
+import { effectPass, pageMoves, type Plates } from '../page/effects'
 import { pageSeparation } from '../page/plates'
 import { pageDrawer, renderPage, sideOf } from '../page/render'
 import { separatedFrameSvg } from '../separation/browser'
@@ -584,13 +582,13 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       // The still is the frame on the canvas, and the file says which.
       const at = playheadTime()
       const pictures = await exportPictures(whole, editor.pictures, scale)
-      const { svg, print, width, height, finishes, acrylics } = renderPage({ ...sideOf(whole, 'front'), t: at }, pictures, { frames: await framesAt(whole, at) })
+      const { svg, print, width, height, ...plates } = renderPage({ ...sideOf(whole, 'front'), t: at }, pictures, { frames: await framesAt(whole, at) })
       const back = whole.fold && (await backCanvas({ ...whole, t: at }, pictures, scale))
       // The file carries its photos, so it opens on any computer; in the workspace the page is a file already.
       const file = source ? undefined : await carryPhotos({ ...page, t: (pageMoves(whole) && at) || undefined, output: { ...page.output, png: { scale }, svg: true } })
       // Beside a page that is a file, `saved` says where it went.
       const done = t(withSources ? 'export.done' : 'export.done.png', { width: Math.round(width * scale), height: Math.round(height * scale) })
-      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, at, finishes, acrylics), pageSeparation(whole, scale), print, back, mark, save, !source && !withSources), done)
+      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, at, plates), pageSeparation(whole, scale), print, back, mark, save, !source && !withSources), done)
       countExport('still')
     } catch (caught) {
       toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
@@ -641,7 +639,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       const share = size.width / RATIO_SIZES[canvas].width
       const draw = pageDrawer(sideOf(whole, 'front'), editor.pictures)
       /** The plates of the frame drawn last; its effects are asked for right after it. */
-      let plates: [FinishPlate[], AcrylicPlate[]] = [[], []]
+      let plates: Plates | undefined
       const separation = pageSeparation(whole, share)
       const back = whole.fold && (await backCanvas(whole, editor.pictures, share))
       const { blob, extension, codec } = await encodeLoop({
@@ -654,11 +652,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
           // The next few are drawn meanwhile, on the other workers.
           for (let ahead = 1; ahead <= AHEAD && index + ahead < total; ahead += 1) framesAt(whole, frameTime(timeline, index + ahead), controller.signal).catch(() => undefined)
           const t = frameTime(timeline, index)
-          const { print, finishes, acrylics } = draw(t, await framesAt(whole, t, controller.signal))
-          plates = [finishes, acrylics]
+          const { print, ...drawn } = draw(t, await framesAt(whole, t, controller.signal))
+          plates = drawn
           return separation ? separatedFrameSvg(print, size.width, size.height, separation) : print
         },
-        effects: (index) => effectPass(whole, frameTime(timeline, index), ...plates),
+        effects: (index) => effectPass(whole, frameTime(timeline, index), plates),
         back,
         mark,
       })
