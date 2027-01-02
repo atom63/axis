@@ -5,7 +5,7 @@ import { useCompact } from '../hooks/useCompact'
 import { loadPage } from '../lib/loadPage'
 import { presetNow, retiredTool } from '../tools/retired'
 import { workspaceEnabled } from '../workspace/api'
-import type { LayoutSearch, LibraryCanvasSearch, LibrarySearch, MockupSearch, ToolSearch, WorkSearch } from '../lib/routes'
+import type { LayoutSearch, LibraryCanvasSearch, LibrarySearch, MockupSearch, ObjectSearch, ToolSearch, WorkSearch } from '../lib/routes'
 
 /* The route components: each reads its address and hands the page what it needs. */
 
@@ -16,6 +16,7 @@ const HomePage = lazy(() => loadPage(() => import('./HomePage')).then((module) =
 const LibraryCanvasPage = lazy(() => loadPage(() => import('./LibraryCanvasPage')).then((module) => ({ default: module.LibraryCanvasPage })))
 const LayoutPage = lazy(() => loadPage(() => import('./LayoutPage')).then((module) => ({ default: module.LayoutPage })))
 const MockupPage = lazy(() => loadPage(() => import('./MockupPage')).then((module) => ({ default: module.MockupPage })))
+const ObjectPage = lazy(() => loadPage(() => import('./ObjectPage')).then((module) => ({ default: module.ObjectPage })))
 // Only `npm run studio` has a workspace, and with it a page for each tool: the public build folds these away and never emits them.
 // The flag is read inline (not through an import) so the bundler folds it and drops the dead branch.
 const ToolPage = import.meta.env.AXIS_WORKSPACE ? lazy(() => loadPage(() => import('./ToolPage')).then((module) => ({ default: module.ToolPage }))) : () => null
@@ -58,6 +59,16 @@ export function MockupRoute() {
   if (page) return <MockupPage key={`${page} ${as}`} id={page} as={as} listed={from === 'list'} />
   if (workspaceEnabled) return <Navigate to="/" replace />
   return framed ? <HomePage place="mockup" as={as} /> : <IndexPage key="mockup" place="mockup" as={as} />
+}
+
+/** `#/object?kind=<id>`: a 3D object to turn, dress and save; without one, the objects to choose from. */
+export function ObjectRoute() {
+  const navigate = useNavigate()
+  const { kind } = useSearch({ strict: false }) as ObjectSearch
+  const framed = useFramed()
+  if (kind) return <ObjectPage kind={kind} onKind={(next) => void navigate({ to: '/object', search: { kind: next }, replace: true })} />
+  if (workspaceEnabled) return <Navigate to="/" replace />
+  return framed ? <HomePage place="object" /> : <IndexPage key="object" place="object" />
 }
 
 /** `#/library`: the finished posters, maybe of one set or by words, `?poster=<set>/<poster>` with one of them large. */

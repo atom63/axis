@@ -9,6 +9,7 @@ import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
 import { MoreTools, ToolTiles } from '../components/home/ToolTiles'
 import { MockupPlace } from '../components/mockup/MockupPlace'
+import { ObjectPlace } from '../components/object/ObjectPlace'
 import { PosterTile } from '../components/library/PosterTile'
 import { TopBar } from '../components/TopBar'
 import { useCompact } from '../hooks/useCompact'
@@ -70,6 +71,7 @@ export function IndexPage({ lastToolId, place = 'mine', as }: IndexPageProps) {
     <>
       <div className="home__content">
         {editing && place === 'mockup' ? <MockupPlace as={as} pages={keptHere} heading="h2" /> : null}
+        {editing && place === 'object' ? <ObjectPlace heading="h2" /> : null}
         {shows.mine ? (
           <section className="home__section" aria-labelledby="home-mine">
             <div className="home__heading">

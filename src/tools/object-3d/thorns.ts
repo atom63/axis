@@ -1,4 +1,5 @@
 import type { Rng } from '../../engine/rng'
+import { toolRng } from '../seed'
 import type { ThornKind } from './kinds'
 import type { Knot, Stroke, Strokes } from './solid'
 
@@ -14,6 +15,9 @@ export interface ThornNumbers {
   /** Pieces a thorn is made of: more of them for a finer grid. */
   steps: number
 }
+
+/** Points of the grid along the longer side: more for the thin ones, which take little room. */
+export const THORN_CELLS: Record<ThornKind, number> = { ring: 230, knot: 220, burr: 200, flare: 300, corner: 230, crest: 240, frame: 290, vine: 300 }
 
 const TAU = Math.PI * 2
 type Point = [number, number, number]
@@ -212,3 +216,7 @@ export function thorns(kind: ThornKind, numbers: ThornNumbers): Strokes {
     ridge: round ? 2 : 1.74,
   }
 }
+
+/** The strokes of a seed. */
+export const grown = (kind: ThornKind, { seed, seedBlend, ...numbers }: Omit<ThornNumbers, 'rng' | 'steps'> & { seed: number; seedBlend?: Parameters<typeof toolRng>[1] }): Strokes =>
+  thorns(kind, { ...numbers, rng: toolRng(seed, seedBlend, (value) => value * 7433 + 29), steps: 36 })

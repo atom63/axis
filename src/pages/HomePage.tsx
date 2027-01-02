@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { StudioFrame, type FramePlace } from '../components/frame/StudioFrame'
 import { WallView } from '../components/frame/WallView'
 import { MockupPlace } from '../components/mockup/MockupPlace'
+import { ObjectPlace } from '../components/object/ObjectPlace'
 import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
 import { MoreTools, ToolTiles } from '../components/home/ToolTiles'
@@ -102,9 +103,15 @@ export function HomePage({ place, as, search = {}, onSearch = NOTHING }: HomePag
     </div>
   )
 
+  const object = (
+    <div className="home__content">
+      <ObjectPlace heading="h1" />
+    </div>
+  )
+
   return (
     <StudioFrame current={place} pages={pages}>
-      {place === 'library' ? <WallView search={search} onSearch={onSearch} openPage={pages.openPage} /> : place === 'mine' ? mine : place === 'mockup' ? mockup : graphics}
+      {place === 'library' ? <WallView search={search} onSearch={onSearch} openPage={pages.openPage} /> : place === 'mine' ? mine : place === 'mockup' ? mockup : place === 'object' ? object : graphics}
     </StudioFrame>
   )
 }

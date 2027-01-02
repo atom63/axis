@@ -25,6 +25,13 @@ export const SOLID_TURN = 'solid.turn'
 export const SOLID_TILT = 'solid.tilt'
 export const SOLID_LEAN = 'solid.lean'
 export const SOLID_DENSE = 'solid.dense'
+export const SOLID_WEIGHT = 'solid.weight'
+export const SOLID_LONG = 'solid.long'
+export const SOLID_FINISH = 'solid.finish'
+export const SOLID_COLOUR = 'solid.colour'
+export const SOLID_LIGHT = 'solid.light'
+/** What a thing wears when nobody has picked something else. */
+export const SOLID_OWN = 'own'
 
 const view = (look: string, turn: number, tilt: number) => ({ [SOLID_LOOK]: look, [SOLID_TURN]: turn, [SOLID_TILT]: tilt })
 

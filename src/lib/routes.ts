@@ -1,6 +1,7 @@
 import { MAX_SEED } from '../tools/seed'
 import { isPageSample, type PageSample } from './pageSamples'
 import { isPageId } from './keptPages'
+import { SOLIDS, type SolidKind } from '../tools/object-3d/kinds'
 import { isCanvasShape, type CanvasShape } from '../library/canvas/shapes'
 
 /**
@@ -71,6 +72,21 @@ export type MockupSearch = { page?: string; as?: string; from?: 'list' }
 export function validateMockupSearch(search: Record<string, unknown>): MockupSearch {
   const as = typeof search.as === 'string' && /^[a-z][a-z0-9-]*$/.test(search.as) ? { as: search.as } : {}
   return isPageId(search.page) ? { page: search.page, ...as, ...(search.from === 'list' ? { from: 'list' as const } : {}) } : as
+}
+
+/** Where a 3D object is chosen to be turned, dressed and saved. */
+export const OBJECT_HREF = '#/object'
+
+/** One object, large. */
+export function objectHref(kind: SolidKind) {
+  return `${OBJECT_HREF}?kind=${kind}`
+}
+
+export type ObjectSearch = { kind?: SolidKind }
+
+/** One that is not there is said to be none: the router keeps what an address holds and this leaves out. */
+export function validateObjectSearch({ kind }: Record<string, unknown>): ObjectSearch {
+  return { kind: typeof kind === 'string' && Object.hasOwn(SOLIDS, kind) ? (kind as SolidKind) : undefined }
 }
 
 /** A new page with a tool's picture on it. */

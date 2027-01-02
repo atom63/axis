@@ -1,0 +1,272 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-royal-white",
+  "elements": [
+    {
+      "id": "fl",
+      "tool": "object-3d",
+      "seed": 3,
+      "frame": {
+        "x": 0,
+        "y": 378,
+        "w": 1600,
+        "h": 1300
+      },
+      "parameters": {
+        "solid.kind": "flare",
+        "solid.look": "soft",
+        "solid.turn": 0.06,
+        "solid.tilt": 10,
+        "solid.dense": 0.3,
+        "solid.long": 1.6
+      }
+    },
+    {
+      "id": "t1",
+      "text": "Lights",
+      "face": "instrumentSerif",
+      "size": 424.3,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 78,
+        "w": 6000,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "t2",
+      "text": "off",
+      "face": "instrumentSerif",
+      "size": 568.5,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 964,
+        "y": 1186,
+        "w": 6000,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "a0",
+      "text": "9:00",
+      "face": "instrumentSerif",
+      "size": 84,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 111,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "b0",
+      "text": "The shop signs",
+      "face": "instrumentSansBold",
+      "size": 40,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 193,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "a1",
+      "text": "9:20",
+      "face": "instrumentSerif",
+      "size": 84,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 271,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "b1",
+      "text": "The car park",
+      "face": "instrumentSansBold",
+      "size": 40,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 352,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "a2",
+      "text": "9:40",
+      "face": "instrumentSerif",
+      "size": 84,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 431,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "b2",
+      "text": "Number 14, at last",
+      "face": "instrumentSansBold",
+      "size": 40,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 512,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "x",
+      "text": "10:00",
+      "face": "instrumentSerif",
+      "size": 150,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1382,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "y",
+      "text": "Look up.",
+      "face": "instrumentSansBold",
+      "size": 62,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1510,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "ph",
+      "tool": "future-parts",
+      "preset": "phases",
+      "seed": 1,
+      "frame": {
+        "x": 76,
+        "y": 1680,
+        "w": 1448,
+        "h": 100
+      },
+      "parameters": {
+        "future.line": 3,
+        "future.dense": 0.5
+      }
+    },
+    {
+      "id": "f1",
+      "text": "One dark hour for the whole street",
+      "face": "instrumentSansBold",
+      "size": 42,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1837,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "f1b",
+      "text": "Sat 6 Feb, new moon. Cloudy? We wait.",
+      "face": "instrumentSans",
+      "size": 42,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1881,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "f2",
+      "text": "Tell number 14",
+      "face": "instrumentSansBold",
+      "size": 42,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 1889,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    }
+  ],
+  "paper": {
+    "kind": "cotton",
+    "amount": 1,
+    "seed": 6
+  },
+  "effects": {
+    "grain": {
+      "amount": 0.24,
+      "size": 2.5
+    }
+  },
+  "wear": {
+    "dirt": 0.5,
+    "wear": 0.02,
+    "seed": 2
+  },
+  "film": {
+    "kind": "scuffed",
+    "amount": 0.5,
+    "shine": 0.45,
+    "seed": 4
+  }
+}

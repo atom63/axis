@@ -4,9 +4,9 @@ import { OpeningShell } from './components/OpeningShell'
 import { latestPage, newPageId } from './lib/keptPages'
 import { readLastTool } from './lib/lastTool'
 import { clearOpeningPicture } from './lib/openingPicture'
-import { validateLayoutSearch, validateLibraryCanvasSearch, validateLibrarySearch, validateMockupSearch, validateToolSearch, validateWorkSearch } from './lib/routes'
+import { validateLayoutSearch, validateLibraryCanvasSearch, validateLibrarySearch, validateMockupSearch, validateObjectSearch, validateToolSearch, validateWorkSearch } from './lib/routes'
 import { workspaceEnabled } from './workspace/api'
-import { GraphicsRoute, IndexRoute, LayoutRoute, LibraryCanvasRoute, LibraryRoute, MineRoute, MockupRoute, ToolRoute, ToolWithId, WorkRoute, WorkspaceRoute } from './pages/routes'
+import { GraphicsRoute, IndexRoute, LayoutRoute, LibraryCanvasRoute, LibraryRoute, MineRoute, MockupRoute, ObjectRoute, ToolRoute, ToolWithId, WorkRoute, WorkspaceRoute } from './pages/routes'
 
 /*
  * Two levels, after the `@atom63/create` app starter: the index is home, and each page of the layout
@@ -83,8 +83,11 @@ const recordRoute = createRoute({
   },
 })
 
+/** `#/object?kind=<id>`: a 3D object to turn, dress and save. */
+const objectRoute = createRoute({ getParentRoute: () => rootRoute, path: '/object', validateSearch: validateObjectSearch, component: ObjectRoute })
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, toolRoute, lastToolRoute, layoutRoute, libraryRoute, libraryCanvasRoute, graphicsRoute, mineRoute, mockupRoute, recordRoute, ...(import.meta.env.AXIS_WORKSPACE ? [toolsIndexRoute, workRoute] : [])]),
+  routeTree: rootRoute.addChildren([indexRoute, toolRoute, lastToolRoute, layoutRoute, libraryRoute, libraryCanvasRoute, graphicsRoute, mineRoute, mockupRoute, recordRoute, objectRoute, ...(import.meta.env.AXIS_WORKSPACE ? [toolsIndexRoute, workRoute] : [])]),
   history: createHashHistory(),
   defaultPendingMinMs: 0,
   // The picture would hide what went wrong; the router only tells of it where it has a component to show it with.

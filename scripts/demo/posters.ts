@@ -12,10 +12,12 @@ import index from './pages/index.axis.json' with { type: 'json' }
 import landing from './pages/landing.axis.json' with { type: 'json' }
 import lines from './pages/lines.axis.json' with { type: 'json' }
 import radio from './pages/radio.axis.json' with { type: 'json' }
+import ring from './pages/ring.axis.json' with { type: 'json' }
 import ridges from './pages/ridges.axis.json' with { type: 'json' }
 import rope from './pages/rope.axis.json' with { type: 'json' }
 import stairs from './pages/stairs.axis.json' with { type: 'json' }
 import umbrella from './pages/umbrella.axis.json' with { type: 'json' }
+import wave from './pages/wave.axis.json' with { type: 'json' }
 
 /**
  * Posters made in the layout editor. Each scene starts on home, opens a page that has its type on the grid, and does
@@ -54,6 +56,11 @@ function home(first: string, room: keyof typeof STAND = 'wide') {
   }
 }
 
+/** Filmed many times slower than it runs, every step of a slider would count as a wait, and the editor would cover it. */
+export const UNCOVERED = '.canvas-wait { display: none; }'
+/** The numbers of the settings read "…": a demo shows what is set, and not to what. */
+export const UNREAD = `.layout-canvas__span { visibility: hidden; } .control-row input[type="text"], .value-track__number, .number-pair input { color: transparent !important; caret-color: transparent; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='16'%3E%3Cg fill='%23999'%3E%3Ccircle cx='2' cy='10' r='1.2'/%3E%3Ccircle cx='7' cy='10' r='1.2'/%3E%3Ccircle cx='12' cy='10' r='1.2'/%3E%3C/g%3E%3C/svg%3E") right 4px center no-repeat !important; } .control-row input[type="text"]::selection { color: transparent; }`
+
 /** Starts in the editor for the X format, on `page`, with the paper's settings open at `control` or the graphics. */
 function editor(id: string, sheet: unknown, control?: string) {
   return async (page: Page, baseUrl: string) => {
@@ -69,7 +76,7 @@ function editor(id: string, sheet: unknown, control?: string) {
     }
     await settled(page)
     await page.waitForTimeout(2500)
-    await page.addStyleTag({ content: '.layout-canvas__art[data-covered] { visibility: visible; opacity: 0; }' })
+    await page.addStyleTag({ content: `.layout-canvas__art[data-covered] { visibility: visible; opacity: 0; } ${UNCOVERED} ${UNREAD}` })
     await page.mouse.move(0, 0)
   }
 }
@@ -167,22 +174,47 @@ export async function curve(d: Director, name: string) {
   await d.page.keyboard.press('Escape')
 }
 /** Scrolls the library until a control stands clear of its foot, as a wheel over it would. */
-async function reveal(d: Director, control: Locator) {
-  const box = (await control.boundingBox())!
-  const over = box.y + box.height + 80 - d.page.viewportSize()!.height
-  if (over <= 0) return
-  await d.moveTo(240, 600, 500)
-  for (let i = 0; i < 16; i += 1) {
-    await d.page.mouse.wheel(0, over / 16)
-    await d.hold(33)
+export async function reveal(d: Director, control: Locator) {
+  // What opens from the bar ends above the window's foot; the library reaches it.
+  const over = async () => {
+    const box = (await control.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y, by: box.y + box.height + 150 - d.page.viewportSize()!.height }
+  }
+  let now = await over()
+  if (now.by <= 0) return
+  // Over the panel the control is in. A busy page takes only some of the wheel, so it turns until the control is there.
+  await d.moveTo(now.x, 600, 500)
+  for (let turn = 0; turn < 8 && now.by > 0; turn += 1) {
+    for (let i = 0; i < 12; i += 1) {
+      await d.page.mouse.wheel(0, now.by / 12)
+      await d.hold(33)
+    }
+    const from = now.y
+    // It scrolls late too, and the control would be pressed where it was.
+    for (let same = 0; same < 6; ) {
+      await d.page.waitForTimeout(100)
+      const { y } = now
+      now = await over()
+      same = now.y === y ? same + 1 : 0
+    }
+    // The end of the list.
+    if (now.y === from) break
   }
   await d.hold(200)
 }
-/** Drags along a slider through shares of its track. */
-export async function slide(d: Director, slider: Locator, stops: number[], ms: number) {
+/** Presses a slider at a share of its track. */
+export async function pressed(d: Director, slider: Locator, share: number) {
   await reveal(d, slider)
   const box = (await slider.boundingBox())!
-  await steady(d, stops.map((share) => ({ x: box.x + share * box.width, y: box.y + box.height / 2 })), ms)
+  await d.moveTo(box.x + share * box.width, box.y + box.height / 2, 600)
+  await d.press()
+  await drawn(d)
+}
+/** Drags along a slider through shares of its track. */
+export async function slide(d: Director, slider: Locator, stops: number[], ms: number, perSecond?: number) {
+  await reveal(d, slider)
+  const box = (await slider.boundingBox())!
+  await steady(d, stops.map((share) => ({ x: box.x + share * box.width, y: box.y + box.height / 2 })), ms, perSecond)
 }
 /** Drags an element from the first canvas point through the others. */
 async function carry(d: Director, points: [number, number][], ms: number) {
@@ -208,6 +240,8 @@ async function steady(d: Director, [from, ...rest]: { x: number; y: number }[], 
         Object.assign(d, at)
         due = Math.max(due + DRAWN, Date.now())
         await d.page.waitForTimeout(due - Date.now())
+        // One that takes longer, a solid on paper, is waited for: else the editor says that it is behind.
+        await settled(d.page)
       }
       start = end
     }
@@ -248,6 +282,16 @@ export async function corner(d: Director, handle: number, x: number, y: number) 
   await d.page.mouse.up()
   await d.page.keyboard.up('Alt')
 }
+/** The chosen element, taken by its middle and laid with its middle near a canvas point, by the grid. */
+async function lay(d: Director, x: number, y: number) {
+  const box = async (handle: number) => (await d.page.locator(`[data-handle="${handle}"]`).boundingBox())!
+  const [first, last] = [await box(0), await box(7)]
+  const to = await onScreen(d, x, y)
+  await d.moveTo((first.x + last.x + last.width) / 2, (first.y + last.y + last.height) / 2, 600)
+  await d.page.mouse.down()
+  await d.moveTo(to.x, to.y, 900)
+  await d.page.mouse.up()
+}
 
 /** Opens a part of the library, or of the whole page's settings at the foot of the canvas. */
 export const library = (d: Director, name: string) => tap(d, d.page.locator('.studio-rail, .page-bar').getByRole('button', { name, exact: true }))
@@ -277,7 +321,7 @@ export async function find(d: Director, words: string) {
   await d.hold(400)
 }
 /** Takes an option of a select. */
-async function choose(d: Director, field: string, option: RegExp) {
+export async function choose(d: Director, field: string, option: RegExp) {
   await tap(d, d.page.locator(field))
   await tap(d, d.page.locator("[role='option']:visible, .chooser__option").filter({ hasText: option }).first())
   await drawn(d)
@@ -314,12 +358,14 @@ export async function used(d: Director) {
   await reveal(d, wear)
   await d.page.waitForTimeout(200)
   await tap(d, wear)
+  await d.page.locator('#layout-wear-sheen').waitFor()
   await drawn(d)
 }
 
 async function colours(d: Director, name: RegExp) {
   await library(d, 'Colours')
-  await d.click(tile(d, name))
+  await reveal(d, tile(d, name))
+  await tap(d, tile(d, name))
   await d.hold(500)
 }
 
@@ -724,6 +770,59 @@ export const posterScenes: Scene[] = [
       await tap(d, timeline(d).getByRole('button', { name: 'Drop', exact: true }))
       await rest(d)
       await play(d, 0.6)
+    },
+  },
+  {
+    id: 'tool-solid',
+    title: 'Everything but the ring: a solid grown, turned and set on a poster',
+    setup: editor('ring', ring),
+    async run(d) {
+      await d.hold(400)
+      await library(d, 'Graphics')
+      await find(d, '3d object')
+      await tap(d, tile(d, /Thorn ring/))
+      await printed(d)
+      await lay(d, 1168, 1528)
+      await corner(d, 0, 800, 1160)
+      await corner(d, 7, 1536, 1896)
+      await printed(d)
+      await tap(d, d.page.locator('.top-bar').getByRole('button', { name: 'All settings' }))
+      await slide(d, d.page.locator('#param-solid-turn'), [0.05, 0.55, 0.08], 2000, 20)
+      await printed(d)
+      await choose(d, '#param-solid-look', /Gold/)
+      await printed(d)
+      await slide(d, d.page.locator('#param-solid-dense'), [0.5, 0.95, 0.35], 1200, 20)
+      await printed(d)
+      await slide(d, d.page.locator('#param-solid-tilt'), [0.55, 0.72], 600, 20)
+      await printed(d)
+      await rest(d)
+      await d.hold(1200)
+    },
+  },
+  {
+    id: 'tool-parts',
+    title: 'Long Wave: one of thirty parts of a retro-future page, running',
+    setup: editor('wave', wave),
+    async run(d) {
+      await d.hold(400)
+      await library(d, 'Graphics')
+      await find(d, 'future')
+      await tap(d, tile(d, /^Scope/))
+      await printed(d)
+      await lay(d, 800, 700)
+      await corner(d, 0, 0, 560)
+      await corner(d, 7, 1600, 890)
+      await printed(d)
+      await tap(d, d.page.locator('.top-bar').getByRole('button', { name: 'All settings' }))
+      await slide(d, d.page.locator('#param-future-dense'), [0.5, 0.95, 0.15, 0.6], 2100, 20)
+      // The next one joins the first, and goes where it is carried.
+      await tap(d, tile(d, /^Flare/))
+      await printed(d)
+      await corner(d, 7, 900, 1120)
+      await lay(d, 1290, 700)
+      await printed(d)
+      await rest(d)
+      await d.hold(1000)
     },
   },
 ]

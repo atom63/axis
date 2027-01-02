@@ -117,9 +117,11 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     if (workspace) look()
   }, [workspace, look])
 
+  /** `<sheet>/<id>` is an element on one of the page's sheets. */
   const nameOf = useCallback(
-    (id: string) => {
-      const element = root.elements.find((other) => other.id === id)
+    (name: string) => {
+      const [id, sheet] = name.split('/').reverse()
+      const element = (sheet ? root.sheets?.[sheet] : root)?.elements.find((other) => other.id === id)
       return element ? elementName(element, root.sheets) : id
     },
     [root, elementName],

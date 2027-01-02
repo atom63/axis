@@ -4,10 +4,11 @@ import type { AxisPage } from '../../src/page/types'
 import type { FaceName } from '../../src/tools/layout/face'
 import { familyOf } from '../../src/layout-editor/families'
 import { en } from '../../src/i18n/messages/en'
-import { corner, drawn, find, holdPage, library, onScreen, paper, play, rest, settled, shape, slide, STAND, tap, tile, timeline, used } from './posters'
+import { choose, corner, drawn, find, holdPage, library, onScreen, paper, play, pressed, rest, reveal, settled, shape, slide, STAND, tap, tile, timeline, UNCOVERED, UNREAD, used } from './posters'
 import call from './zero/call.axis.json' with { type: 'json' }
 import drum from './zero/drum.axis.json' with { type: 'json' }
 import land from './zero/land.axis.json' with { type: 'json' }
+import lights from './zero/lights.axis.json' with { type: 'json' }
 import stairs from './zero/stairs.axis.json' with { type: 'json' }
 import swim from './zero/swim.axis.json' with { type: 'json' }
 
@@ -65,21 +66,23 @@ class Making {
     await page.reload()
     await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('axis-studio:page')).forEach((key) => localStorage.removeItem(key)))
     await page.reload()
-    await page.getByText('Blank page').first().waitFor()
+    await page.getByText('New page').first().waitFor()
     await page.waitForTimeout(2500)
-    await page.addStyleTag({ content: '.layout-canvas__art[data-covered] { visibility: visible; opacity: 0; }' })
+    await page.addStyleTag({ content: `.layout-canvas__art[data-covered] { visibility: visible; opacity: 0; } ${UNCOVERED} ${UNREAD}` })
     await page.mouse.move(0, 0)
   }
 
   /** A blank page, in its colours; without any it keeps the white it starts with. */
   async begin(d: Director, colours?: string) {
     await d.hold(500)
-    await tap(d, d.page.getByText('Blank page').first())
+    await tap(d, d.page.getByText('New page').first())
     await d.page.locator('.layout-canvas__svg').waitFor()
     await d.hold(500)
     if (!colours) return
     await library(d, 'Colours')
-    await d.click(tile(d, new RegExp(`^${colours}`)))
+    const scheme = tile(d, new RegExp(`^${colours}`))
+    await reveal(d, scheme)
+    await tap(d, scheme)
     await d.hold(300)
   }
 
@@ -111,14 +114,13 @@ class Making {
     await corner(d, 7, (last.x + last.width / 2 - at.x) / zoom, (first.y + first.height / 2 - at.y) / zoom + h)
   }
 
-  /** Words wider than the frame they came in would break: its last corner is pulled out until they stand as they should. */
+  /** Words wider than the frame they came in break: its last edge is pulled out until they stand as they should. */
   private async wider(d: Director, id: string) {
-    const [first, last] = await Promise.all([0, 7].map(async (n) => (await d.page.locator(`[data-handle="${n}"]`).boundingBox())!))
-    const { zoom } = STAND.zero
-    const need = this.boxes[id].w + 60
-    if ((last.x - first.x) / zoom >= need) return
-    const at = await onScreen(d, 0, 0)
-    await corner(d, 7, (first.x + first.width / 2 - at.x) / zoom + need, (last.y + last.height / 2 - at.y) / zoom)
+    await settled(d.page)
+    const now = Object.values(await inkBoxes(d.page)).at(-1)!
+    const edge = d.page.locator('[data-handle="4"]')
+    if (now.h < this.boxes[id].h * 1.5 || !(await edge.count())) return
+    await corner(d, 4, now.x + this.boxes[id].w + 60, now.y + now.h / 2)
   }
 
   /** The newest picture or shape, pulled by two corners to where the finished page has `id`. */
@@ -129,8 +131,8 @@ class Making {
     const far = (await d.page.locator('[data-handle="7"]').boundingBox())!
     const { zoom } = STAND.zero
     const at = await onScreen(d, 0, 0)
-    const right = (far.x + far.width / 2 - at.x) / zoom
-    if (x > right - 160) await corner(d, 7, x + w, (far.y + far.height / 2 - at.y) / zoom)
+    const [right, foot] = [(far.x + far.width / 2 - at.x) / zoom, (far.y + far.height / 2 - at.y) / zoom]
+    if (x > right - 160 || y > foot - 160) await corner(d, 7, x > right - 160 ? x + w : right, y > foot - 160 ? y + h : foot)
     await corner(d, 0, x, y)
     await corner(d, 7, x + w, y + h)
   }
@@ -153,9 +155,17 @@ class Making {
     if (from === 'copy') await page.keyboard.press('ControlOrMeta+D')
     else await tap(d, tile(d, from), QUICK)
     await d.hold(120)
-    // A text from the library opens its words by itself; a copy does not.
-    if (from === 'copy') await tap(d, page.locator('.element-bar__words'), QUICK)
-    await page.locator('#layout-text').waitFor()
+    // A text from the library opens its words on the page by itself; those of a copy open from a double click.
+    // It is laid in its place first: two texts that lie on each other are written as one.
+    if (from === 'copy') {
+      await this.place(d, id)
+      const { x, y, w, h } = Object.values(await inkBoxes(page)).at(-1)!
+      const at = await onScreen(d, x + w / 2, y + h / 2)
+      await d.moveTo(at.x, at.y, QUICK)
+      await page.mouse.dblclick(at.x, at.y)
+    }
+    const field = page.locator('.inline-typing__field textarea')
+    await field.waitFor({ state: 'attached' })
     await d.animate(async () => {
       const step = Math.max(1, Math.ceil(words.text.length / 14))
       for (let i = 0; i < words.text.length; i += step) {
@@ -165,7 +175,7 @@ class Making {
       return Math.min(0.7, words.text.length * 0.07)
     })
     await page.keyboard.press('Escape')
-    await page.locator('#layout-text').waitFor({ state: 'detached' })
+    await field.waitFor({ state: 'detached' })
     const settings = page.locator('.top-bar').getByRole('button', { name: 'All settings' })
     if ((await settings.getAttribute('aria-pressed')) !== 'true') await tap(d, settings, QUICK)
     await this.set(d, words)
@@ -213,6 +223,7 @@ const answer = new Making(call as unknown as AxisPage)
 const metres = new Making(swim as unknown as AxisPage)
 const mouth = new Making(drum as unknown as AxisPage)
 const climb = new Making(stairs as unknown as AxisPage)
+const dark = new Making(lights as unknown as AxisPage)
 
 /** Prints a photo of the library on the page, where the finished page has it. */
 async function print(d: Director, poster: Making, preset: RegExp) {
@@ -378,6 +389,54 @@ export const zeroScenes: Scene[] = [
       await climb.enters(d, 'photo', 'From left')
       await rest(d)
       await play(hand, 0.6)
+    },
+  },
+  {
+    id: 'zero-lights',
+    title: 'Lights off, from a blank page',
+    setup: dark.setup,
+    async run(hand) {
+      const d = brisk(hand)
+      await dark.begin(d, 'Royal Blue & White')
+      await library(d, 'Text')
+      await dark.say(d, 't1', 'Sans title')
+      await dark.say(d, 't2', 'copy')
+      await library(d, 'Graphics')
+      await rest(d)
+      await find(d, '3d object')
+      await tap(d, tile(d, /Flare/))
+      await settled(d.page)
+      await dark.size(d, 'fl')
+      await slide(d, d.page.locator('#param-solid-turn'), [0.07, 0.5, 0.06], 1800)
+      await slide(d, d.page.locator('#param-solid-dense'), [0.5, 0.3], 700)
+      await settled(d.page)
+      await slide(d, d.page.locator('#param-solid-long'), [0.5, 0.98], 900)
+      await settled(d.page)
+      await choose(d, '#param-solid-look', /Studio/)
+      await settled(d.page)
+      await library(d, 'Text')
+      await dark.say(d, 'a0', 'Sans title')
+      for (const id of ['a1', 'a2', 'x']) await dark.say(d, id, 'copy')
+      await dark.say(d, 'b0', 'Subtitle')
+      for (const id of ['b1', 'b2', 'y', 'f1', 'f2', 'f1b']) await dark.say(d, id, 'copy')
+      await library(d, 'Graphics')
+      await rest(d)
+      await find(d, 'moon')
+      await tap(d, tile(d, /Moon phases/))
+      await settled(d.page)
+      await dark.size(d, 'ph')
+      await rest(d)
+      await paper(d, 'Cotton')
+      await used(d)
+      await pressed(d, d.page.locator('#layout-wear-dirt'), 0.26)
+      await pressed(d, d.page.locator('#layout-wear-wear'), 0.02)
+      await drawn(d)
+      await rest(d)
+      await library(d, 'Overlays')
+      await hand.click(tile(d, /Scuffed/))
+      await drawn(d)
+      await rest(d)
+      await hand.hold(1200)
     },
   },
 ]
