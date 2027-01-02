@@ -1,0 +1,272 @@
+/* One object to turn and dress by hand: the object on its ground, what belongs to looking at it under that, its settings beside it. */
+.object-view {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: var(--a63-spacing-group);
+  block-size: 100%;
+  padding: var(--a63-spacing-section);
+  background: var(--a63-surface-page);
+}
+
+.object-view__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: --theme(--radius-lg);
+  background: var(--ground);
+}
+
+.object-stage {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The object before is no longer the one that is asked for. */
+.object-view__frame[data-failed] > .object-stage {
+  opacity: 0;
+}
+
+.object-stage:active {
+  cursor: grabbing;
+}
+
+.object-stage:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -4px;
+}
+
+.object-view__note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--a63-spacing-inset);
+  color: var(--a63-text-secondary);
+  text-align: center;
+  pointer-events: none;
+  @apply text-subhead;
+}
+
+.object-view__back {
+  position: absolute;
+  inset-block-start: var(--a63-spacing-item);
+  inset-inline-end: var(--a63-spacing-item);
+}
+
+.object-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-item) var(--a63-spacing-section);
+}
+
+.object-dock__throw,
+.object-saving {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+}
+
+.object-saving {
+  color: var(--a63-text-secondary);
+  white-space: nowrap;
+  @apply text-footnote tabular-nums;
+}
+
+.object-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--a63-spacing-group);
+  padding: var(--a63-spacing-inset);
+  color: var(--a63-text-secondary);
+  text-align: center;
+  @apply text-subhead;
+}
+
+.object-none > p {
+  margin: 0;
+}
+
+.object-actions {
+  display: contents;
+}
+
+.object-menu {
+  max-inline-size: --spacing(72);
+}
+
+.object-menu__picture {
+  flex: none;
+  inline-size: --spacing(6);
+  block-size: --spacing(6);
+  overflow: hidden;
+  border-radius: --theme(--radius-2xs);
+  background: var(--a63-surface-muted);
+}
+
+.object-menu__picture > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.object-menu__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A colour as a round dot; a click opens the browser's picker. */
+.object-well {
+  flex: none;
+  inline-size: --spacing(6);
+  min-inline-size: 0;
+  block-size: --spacing(6);
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: --theme(--radius-full);
+  background: none;
+  box-shadow: none;
+}
+
+.object-well > input {
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.object-well > input::-webkit-color-swatch-wrapper {
+  padding: var(--a63-spacing-tight);
+}
+
+.object-well > input::-webkit-color-swatch {
+  border: 1px solid var(--a63-border-input);
+  border-radius: --theme(--radius-full);
+}
+
+.object-well > input::-moz-color-swatch {
+  border: 1px solid var(--a63-border-input);
+  border-radius: --theme(--radius-full);
+}
+
+/* Room for a finger; the dot only grows a little. */
+.object-page--phone .object-well {
+  inline-size: --spacing(11);
+  block-size: --spacing(11);
+}
+
+.object-page--phone .object-well > input::-webkit-color-swatch-wrapper {
+  padding: var(--a63-spacing-item);
+}
+
+.object-tile {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.object-page__settings {
+  block-size: 100%;
+}
+
+.object-settings {
+  padding-block-end: var(--a63-spacing-section);
+}
+
+.object-settings > .parameter-panel:first-child {
+  border-block-start: 0;
+}
+
+.object-settings__note {
+  margin: 0;
+  padding-block-start: var(--a63-spacing-item);
+  color: var(--a63-text-secondary);
+  @apply text-footnote;
+}
+
+/* The object, and the settings where they are no aside. */
+.object-page__body {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  block-size: 100%;
+}
+
+/* A window with no room for an aside. */
+.object-page__body[data-beside] {
+  grid-template-columns: minmax(0, 1fr) --spacing(84);
+}
+
+.object-page__body[data-beside] > .object-page__settings {
+  border-inline-start: 1px solid var(--a63-border-subtle);
+}
+
+/* A phone: the object stays in sight over its settings. */
+.object-page--phone [data-slot='app-view-main'] {
+  overflow: hidden;
+}
+
+.object-page__title {
+  margin: 0;
+  @apply text-headline;
+}
+
+.object-page--phone .object-page__body {
+  grid-template-rows: minmax(0, 54fr) minmax(0, 46fr);
+}
+
+.object-page--phone .object-view {
+  gap: var(--a63-spacing-item);
+  padding: var(--a63-spacing-item) var(--a63-spacing-inset);
+}
+
+.object-page--phone .object-page__settings {
+  border-block-start: 1px solid var(--a63-border-subtle);
+  background: var(--a63-surface-panel);
+}
+
+/* One line on a phone: what the dots are for is in their names. */
+.object-page--phone .object-dock .control-row__label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* One edge with the object over them. */
+.object-page--phone .object-settings > .parameter-panel {
+  margin-inline: var(--a63-spacing-inset);
+}
+
+/* The two families in the place they are chosen in. */
+.object-family {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-group);
+}
+
+.object-family + .object-family {
+  margin-block-start: var(--a63-spacing-section);
+}
+
+.object-family > :is(h2, h3) {
+  margin: 0;
+  @apply text-subhead-strong;
+}

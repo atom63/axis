@@ -41,6 +41,7 @@
     "verify:library": "tsx scripts/verify-library.ts",
     "verify:library-canvas": "tsx scripts/verify-library-canvas.ts",
     "verify:record": "tsx scripts/verify-record.ts",
+    "verify:object": "tsx scripts/verify-object.ts",
     "verify:invariants": "tsx scripts/verify-invariants.ts",
     "verify:separation": "tsx scripts/verify-separation.ts",
     "verify:determinism": "tsx scripts/verify-determinism.ts",

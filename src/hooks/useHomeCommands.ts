@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/context'
 import { LOCALE_SWITCH_LABELS } from '../i18n/locale'
 import type { KeptPage } from '../lib/keptPages'
 import { PAGE_SAMPLES } from '../lib/pageSamples'
-import { LIBRARY_HREF, newPageHref, posterHref, RECORD_HREF, samplePageHref, toolHref } from '../lib/routes'
+import { LIBRARY_HREF, newPageHref, OBJECT_HREF, posterHref, RECORD_HREF, samplePageHref, toolHref } from '../lib/routes'
 import { LIBRARY, posterTitle } from '../library'
 import { TOOL_CATALOG } from '../tools/catalog'
 import type { ToolDefinition } from '../tools/types'
@@ -46,6 +46,7 @@ export function useHomeCommands({ lastToolId, kept, nameOf, create, show, openFi
           { id: 'action:open', group: 'actions' as const, label: t('index.openFile'), run: openFile },
           ...kept.map(({ id }) => ({ id: `page:${id}`, group: 'actions' as const, label: nameOf(id), path: t('index.mine'), run: () => show(id) })),
           { id: 'action:library', group: 'actions' as const, label: t('library.title'), run: () => go(LIBRARY_HREF) },
+          { id: 'action:object', group: 'actions' as const, label: t('object.title'), run: () => go(OBJECT_HREF) },
           { id: 'action:record', group: 'actions' as const, label: t('record.title'), run: () => go(RECORD_HREF) },
           ...PAGE_SAMPLES.map((sample) => ({ id: `sample:${sample}`, group: 'actions' as const, label: t(`index.sample.${sample}`), path: t('index.start'), run: () => go(samplePageHref(sample)) })),
         ]

@@ -198,12 +198,17 @@ const SHAPES: { [Kind in ThingKind]: () => Shape } = {
   pin: () => ({ size: [0.62, 1.2, 0.62], parts: [lathe([[0, 1.02], [0.42, 1.02], [0.44, 0.96], [0.4, 0.88], [0.25, 0.78], [0.22, 0.4], [0.27, 0.2], [0.5, 0.06], [0.53, -0.02], [0.5, -0.08], [0.3, -0.09], [0, -0.09]], 0.045), (x, y, z) => { const t = clamp((-0.1 - y) / 1.02, 0, 1); return (hypot(hypot(x, z), max(0, -1.12 - y, y + 0.1)) - 0.05 * (1 - t * t) ** 0.5 - 0.004) * 0.9 }] }),
 }
 
+/** Points of the grid along the longer side. */
+export const THING_CELLS = 176
 /** What is further off than this many cells is read from a coarser grid: a ray only uses it to get near. */
 const NEAR = 4
 const COARSE = 4
 
-/** The parts of a thing, each a solid of its own; their fields share one grid. */
-export function thing(kind: ThingKind, cells: number): Solid[] {
+/** The parts of a thing, each a solid of its own. */
+export const thing = (kind: ThingKind, cells: number): Solid[] => thingFields(kind, cells).map((field) => ({ ...surface(field), field }))
+
+/** The distances to the parts of a thing, on one grid. */
+export function thingFields(kind: ThingKind, cells: number): Field[] {
   const { size, parts } = SHAPES[kind]()
   const cell = (2 * max(...size)) / cells
   const dim = size.map((half) => Math.ceil((2 * half) / cell / COARSE) * COARSE + 9) as Field['dim']
@@ -233,7 +238,6 @@ export function thing(kind: ThingKind, cells: number): Solid[] {
         }
       }
     }
-    const field = { data, dim, from, cell, band: cell * NEAR }
-    return { ...surface(field), field }
+    return { data, dim, from, cell, band: cell * NEAR }
   })
 }

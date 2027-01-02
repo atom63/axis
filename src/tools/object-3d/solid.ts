@@ -35,8 +35,14 @@ export interface Solid {
 
 const AXES = [0, 1, 2] as const
 
-/** The solid of these strokes: its longer side seen from the front is 2 units, and its middle is at 0. */
-export function melted({ strokes, melt: reach, flat, ridge }: Strokes, cells: number): Solid {
+/** The solid of these strokes. */
+export function melted(strokes: Strokes, cells: number): Solid {
+  const field = meltedField(strokes, cells)
+  return { ...surface(field), field }
+}
+
+/** The distances to these strokes: the longer side seen from the front is 2 units, and the middle is at 0. */
+export function meltedField({ strokes, melt: reach, flat, ridge }: Strokes, cells: number): Field {
   const low = [Infinity, Infinity, Infinity]
   const high = [-Infinity, -Infinity, -Infinity]
   for (const stroke of strokes) for (const knot of stroke) for (const k of AXES) {
@@ -118,8 +124,7 @@ export function melted({ strokes, melt: reach, flat, ridge }: Strokes, cells: nu
       }
     }
   }
-  const field = { data, dim, from, cell, band }
-  return { ...surface(field), field }
+  return { data, dim, from, cell, band }
 }
 
 /** Reads a field at any place, between the points of its grid; outside the grid, at its edge. */

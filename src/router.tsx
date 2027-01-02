@@ -4,9 +4,9 @@ import { OpeningShell } from './components/OpeningShell'
 import { latestPage, newPageId } from './lib/keptPages'
 import { readLastTool } from './lib/lastTool'
 import { clearOpeningPicture } from './lib/openingPicture'
-import { validateLayoutSearch, validateLibraryCanvasSearch, validateLibrarySearch, validateRecordSearch, validateToolSearch, validateWorkSearch } from './lib/routes'
+import { validateLayoutSearch, validateLibraryCanvasSearch, validateLibrarySearch, validateObjectSearch, validateRecordSearch, validateToolSearch, validateWorkSearch } from './lib/routes'
 import { workspaceEnabled } from './workspace/api'
-import { GraphicsRoute, IndexRoute, LayoutRoute, LibraryCanvasRoute, LibraryRoute, MineRoute, RecordRoute, ToolRoute, ToolWithId, WorkRoute, WorkspaceRoute } from './pages/routes'
+import { GraphicsRoute, IndexRoute, LayoutRoute, LibraryCanvasRoute, LibraryRoute, MineRoute, ObjectRoute, RecordRoute, ToolRoute, ToolWithId, WorkRoute, WorkspaceRoute } from './pages/routes'
 
 /*
  * Two levels, after the `@atom63/create` app starter: the index is home, and each page of the layout
@@ -74,8 +74,11 @@ const mineRoute = createRoute({ getParentRoute: () => rootRoute, path: '/mine', 
 /** `#/record?page=<id>`: a page as a vinyl record. */
 const recordRoute = createRoute({ getParentRoute: () => rootRoute, path: '/record', validateSearch: validateRecordSearch, component: RecordRoute })
 
+/** `#/object?kind=<id>`: a 3D object to turn, dress and save. */
+const objectRoute = createRoute({ getParentRoute: () => rootRoute, path: '/object', validateSearch: validateObjectSearch, component: ObjectRoute })
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, toolRoute, lastToolRoute, layoutRoute, libraryRoute, libraryCanvasRoute, graphicsRoute, mineRoute, recordRoute, ...(import.meta.env.AXIS_WORKSPACE ? [toolsIndexRoute, workRoute] : [])]),
+  routeTree: rootRoute.addChildren([indexRoute, toolRoute, lastToolRoute, layoutRoute, libraryRoute, libraryCanvasRoute, graphicsRoute, mineRoute, recordRoute, objectRoute, ...(import.meta.env.AXIS_WORKSPACE ? [toolsIndexRoute, workRoute] : [])]),
   history: createHashHistory(),
   defaultPendingMinMs: 0,
   // The picture would hide what went wrong; the router only tells of it where it has a component to show it with.
