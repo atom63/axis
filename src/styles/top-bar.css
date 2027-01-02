@@ -154,7 +154,7 @@
 }
 
 /* An inspector of rows: a group is one block, an item step under its heading, a group step around a section's hairline. */
-:is(.layout-editor, .procedure-column, .record-settings) .parameter-list {
+:is(.layout-editor, .procedure-column, .mockup-settings) .parameter-list {
   gap: 1px;
 }
 
@@ -173,16 +173,16 @@
   margin-block-start: var(--a63-spacing-item);
 }
 
-:is(.layout-editor, .procedure-column, .record-settings) .parameter-list > :not(.control-row) {
+:is(.layout-editor, .procedure-column, .mockup-settings) .parameter-list > :not(.control-row) {
   margin-block-start: var(--a63-spacing-item);
 }
 
-:is(.layout-editor, .procedure-column, .record-settings) .parameter-panel {
+:is(.layout-editor, .procedure-column, .mockup-settings) .parameter-panel {
   gap: var(--a63-spacing-item);
   margin-block-end: var(--a63-spacing-group);
 }
 
-:is(.layout-editor, .procedure-column, .record-settings) .parameter-panel__header {
+:is(.layout-editor, .procedure-column, .mockup-settings) .parameter-panel__header {
   min-block-size: --spacing(6);
   margin-block-end: 0;
 }

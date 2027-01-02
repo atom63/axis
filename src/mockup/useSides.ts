@@ -1,55 +1,77 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { Prints } from '../components/mockup/RecordStage'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isAbort } from '../render/pool'
 import type { AxisPage } from '../page/types'
 import { coverColors, type CoverColors } from './colors'
-import { drawSide, LABEL, shrunk, SLEEVE } from './drawSide'
-import { SIDES, type SideId } from './renderer'
+import { drawnAt, drawSide, shrunk } from './drawSide'
+import type { MockupKind, Size } from './kind'
 
-/** Px of a side on its tile, and of the cover its colours are read from. */
+/** Px of the long side of a side's tile, and of the cover its colours are read from. */
 const TILE = 160
 const READ = 64
 
+/** What is printed on each side. */
+export type Prints = Readonly<Record<string, HTMLCanvasElement>>
+
 interface Drawn {
-  page: AxisPage
-  fill: boolean
+  /** The page it shows, and how: another tab that writes any page has all of them read again, so what they say is compared. */
+  of: string
+  size?: Size
   picture: HTMLCanvasElement
   tile: string
   colors?: CoverColors
 }
 
-/** Draws the four sides. A side that changes keeps its old picture until the new one is there; `failed` names one that cannot be drawn. */
-export function useSides(pages: Record<SideId, AxisPage> | undefined, fill: boolean) {
-  const [drawn, setDrawn] = useState<Partial<Record<SideId, Drawn>>>({})
-  const [failed, setFailed] = useState<SideId>()
-  const { front, back, a, b } = pages ?? {}
+interface Shown {
+  cover?: AxisPage
+  name: string
+  /** The sides that have a page of their own; the others are made from the cover. */
+  own: Readonly<Record<string, AxisPage | undefined>>
+  fill: boolean
+}
+
+/** Draws the sides of a kind of mockup. A side that changes keeps its old picture until the new one is there; `failed` names one that cannot be drawn. */
+export function useSides({ sides }: MockupKind, { cover, name, own, fill }: Shown) {
+  const [drawn, setDrawn] = useState<Readonly<Record<string, Drawn>>>({})
+  const [failed, setFailed] = useState<string>()
+  const latest = useRef(drawn)
+  const front = sides[0].id
+  const as = (page: AxisPage) => `${fill ? 'fill' : ''}${JSON.stringify(page)}`
+
+  const shown = cover && as(cover)
+  // The other sides may be in the cover's colours, which are read from its picture.
+  const colors = drawn[front]?.colors
+  const known = drawn[front]?.of === shown ? colors : undefined
+  const pages: Record<string, AxisPage | undefined> = Object.fromEntries(sides.map(({ id, made }) => [id, id === front ? cover : (own[id] ?? (cover && known && made?.(cover, name, known)))]))
+  const wanted = Object.fromEntries(sides.map(({ id }) => [id, pages[id] && as(pages[id])]))
+  const key = JSON.stringify(wanted)
+
   useEffect(() => {
     const stop = new AbortController()
+    const asked = JSON.parse(key) as Record<string, string | undefined>
     void (async () => {
-      const wanted = { front, back, a, b }
       // One after the other, the cover first: they share the renderer, and the colours come from it.
-      for (const side of SIDES) {
-        const page = wanted[side]
-        if (!page) continue
+      for (const { id, size } of sides) {
+        const of = asked[id]
+        if (!of || latest.current[id]?.of === of) continue
         try {
-          const picture = await drawSide(page, side === 'a' || side === 'b' ? LABEL : SLEEVE, fill, stop.signal)
+          // Sides with the same page, as of one poster hung three times, are drawn once.
+          const same = Object.values(latest.current).find((other) => other.of === of && other.size === size)
+          const picture = same?.picture ?? (await drawSide(JSON.parse(of.replace(/^fill/, '')) as AxisPage, size, of.startsWith('fill'), stop.signal))
           if (stop.signal.aborted) return
-          const tile = shrunk(picture, TILE).toDataURL('image/jpeg', 0.85)
-          const colors = side === 'front' ? coverColors(shrunk(picture, READ).getContext('2d')!.getImageData(0, 0, READ, READ).data) : undefined
-          setDrawn((now) => ({ ...now, [side]: { page, fill, picture, tile, colors } }))
-          setFailed((now) => (now === side ? undefined : now))
+          const colors = id === front ? coverColors(drawnAt(picture, READ, READ).getContext('2d')!.getImageData(0, 0, READ, READ).data) : undefined
+          latest.current = { ...latest.current, [id]: { of, size, picture, tile: same?.tile ?? shrunk(picture, TILE).toDataURL('image/jpeg', 0.85), colors } }
+          setDrawn(latest.current)
+          setFailed((now) => (now === id ? undefined : now))
         } catch (caught) {
           if (stop.signal.aborted || isAbort(caught)) return
-          setFailed(side)
-          if (side === 'front') return
+          setFailed(id)
+          if (id === front) return
         }
       }
     })()
     return () => stop.abort()
-  }, [front, back, a, b, fill])
+  }, [sides, front, key])
 
-  const pictures = SIDES.map((side) => drawn[side]?.picture)
-  const [one, two, three, four] = pictures
-  const prints = useMemo((): Prints | undefined => (one && two && three && four ? { front: one, back: two, a: three, b: four } : undefined), [one, two, three, four])
-  return { prints, tiles: Object.fromEntries(SIDES.map((side) => [side, drawn[side]?.tile])) as Record<SideId, string | undefined>, colors: drawn.front?.colors, failed, late: SIDES.some((side) => pages && (drawn[side]?.page !== pages[side] || drawn[side]?.fill !== fill)) }
+  const prints = useMemo((): Prints | undefined => (sides.every(({ id }) => drawn[id]) ? Object.fromEntries(sides.map(({ id }) => [id, drawn[id].picture])) : undefined), [sides, drawn])
+  return { pages, prints, drawn, colors, failed, late: sides.some(({ id }) => !wanted[id] || drawn[id]?.of !== wanted[id]) }
 }

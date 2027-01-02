@@ -55,18 +55,22 @@ export function pageHref(page: string, select?: string) {
   return `${LAYOUT_HREF}?page=${page}${select ? `&select=${select}` : ''}`
 }
 
-/** Where a page is chosen to be shown as a vinyl record. */
-export const RECORD_HREF = '#/record'
+/** Where a page is chosen to be shown as a mockup. */
+export const MOCKUP_HREF = '#/mockup'
 
-/** A page kept here, shown as a vinyl record; `listed` when it was chosen in the list, which is then the way back. */
-export function recordHref(page: string, listed = false) {
-  return `${RECORD_HREF}?page=${page}${listed ? '&from=list' : ''}`
+/** The pages to choose from for one kind of mockup. */
+export const mockupsHref = (kind: string) => `${MOCKUP_HREF}?as=${kind}`
+
+/** A page kept here as a mockup, of the kind it was last without one; `listed` when it was chosen in the list, which is then the way back. */
+export function mockupHref(page: string, kind?: string, listed = false) {
+  return `${MOCKUP_HREF}?page=${page}${kind ? `&as=${kind}` : ''}${listed ? '&from=list' : ''}`
 }
 
-export type RecordSearch = { page?: string; from?: 'list' }
+export type MockupSearch = { page?: string; as?: string; from?: 'list' }
 
-export function validateRecordSearch(search: Record<string, unknown>): RecordSearch {
-  return isPageId(search.page) ? { page: search.page, ...(search.from === 'list' ? { from: 'list' as const } : {}) } : {}
+export function validateMockupSearch(search: Record<string, unknown>): MockupSearch {
+  const as = typeof search.as === 'string' && /^[a-z]+$/.test(search.as) ? { as: search.as } : {}
+  return isPageId(search.page) ? { page: search.page, ...as, ...(search.from === 'list' ? { from: 'list' as const } : {}) } : as
 }
 
 /** A new page with a tool's picture on it. */

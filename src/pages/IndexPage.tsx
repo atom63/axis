@@ -8,7 +8,7 @@ import { HomeTabs, type HomePlace } from '../components/home/HomeTabs'
 import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
 import { MoreTools, ToolTiles } from '../components/home/ToolTiles'
-import { RecordPlace } from '../components/mockup/RecordPlace'
+import { MockupPlace } from '../components/mockup/MockupPlace'
 import { PosterTile } from '../components/library/PosterTile'
 import { TopBar } from '../components/TopBar'
 import { useCompact } from '../hooks/useCompact'
@@ -19,8 +19,8 @@ import { pageContent } from '../layout-editor/pageStore'
 import { usePages } from '../layout-editor/usePages'
 import { newPageId, pagePicture } from '../lib/keptPages'
 import { PAGE_SAMPLES } from '../lib/pageSamples'
-import { FEEDBACK_HREF, LIBRARY_HREF, newPageHref, pageHref, recordHref, samplePageHref, toolHref } from '../lib/routes'
-import { recordOf } from '../mockup/look'
+import { FEEDBACK_HREF, LIBRARY_HREF, newPageHref, pageHref, mockupHref, samplePageHref, toolHref } from '../lib/routes'
+import { coverOf } from '../mockup/look'
 import { LIBRARY, libraryPicks } from '../library'
 import { foldVersions } from '../library/fold'
 import { HOME_TOOLS, NEWEST_TOOLS } from '../tools/catalog'
@@ -31,6 +31,8 @@ interface IndexPageProps {
   lastToolId?: string
   /** The part a phone shows. */
   place?: Exclude<HomePlace, 'library'>
+  /** The kind of mockup asked for, in their place. */
+  as?: string
 }
 
 /** Posters of the library offered to someone with no page yet. */
@@ -45,7 +47,7 @@ const PAGE_TILES = PAGE_SAMPLES.filter((sample) => sample !== 'lamp')
  * from, with a bar at its foot to go between them and the library, which is home. The local workspace, where the layout editor does
  * not work yet, shows the tools alone and opens each one's own page. A window of the site has `HomePage`.
  */
-export function IndexPage({ lastToolId, place = 'mine' }: IndexPageProps) {
+export function IndexPage({ lastToolId, place = 'mine', as }: IndexPageProps) {
   const compact = useCompact()
   const editing = !workspaceEnabled
   const places = usePlaces('tools')
@@ -67,7 +69,7 @@ export function IndexPage({ lastToolId, place = 'mine' }: IndexPageProps) {
   const content = (
     <>
       <div className="home__content">
-        {editing && place === 'record' ? <RecordPlace pages={keptHere} heading="h2" /> : null}
+        {editing && place === 'mockup' ? <MockupPlace as={as} pages={keptHere} heading="h2" /> : null}
         {shows.mine ? (
           <section className="home__section" aria-labelledby="home-mine">
             <div className="home__heading">
@@ -89,7 +91,7 @@ export function IndexPage({ lastToolId, place = 'mine' }: IndexPageProps) {
                       <>
                         <DropdownMenuItem onClick={() => actions.rename(id)}>{t('page.rename')}</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => actions.copy(id)}>{t('page.duplicatePage')}</DropdownMenuItem>
-                        <DropdownMenuItem render={<a href={recordHref(recordOf(id))} />}>{t('record.open')}</DropdownMenuItem>
+                        <DropdownMenuItem render={<a href={mockupHref(coverOf(id))} />}>{t('mockup.open')}</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => actions.remove(id)}>{t('page.deletePage')}</DropdownMenuItem>
                       </>
                     }

@@ -1,17 +1,9 @@
-import type { Lying, Scene } from './scenes'
-import { DEVELOP, PRESS, TRACE, VERTEX } from './shader'
-
-export const SIDES = ['front', 'back', 'a', 'b'] as const
-export type SideId = (typeof SIDES)[number]
+import type { MockupKind } from './kind'
+import { into, type Scene } from './scene'
+import { DEVELOP, THINGS, traceOf, VERTEX } from './shader'
 
 type Rgb = [number, number, number]
 
-/** What the vinyl is pressed from, by the shader's number. */
-export const PRESSINGS = ['black', 'solid', 'clear', 'burst', 'splatter', 'smoke'] as const
-export type Pressing = (typeof PRESSINGS)[number]
-
-/** Px across the picture of the vinyl. */
-const VINYL = 1536
 /** The most px traced in one call: a longer one could have the system take the graphics card away. */
 const STRIP = 4e5
 const GRAIN = 0.022
@@ -22,13 +14,6 @@ export const linear = (hex: string): Rgb => [1, 3, 5].map((at) => (parseInt(hex.
 interface Program {
   program: WebGLProgram
   at: (name: string) => WebGLUniformLocation | null
-}
-
-/** From the world into the thing's own room, as GLSL reads a matrix: turned about z, and over about y. */
-function into({ turn, over }: Lying): number[] {
-  const a = (turn * Math.PI) / 180
-  const [c, s, o] = [Math.cos(a), Math.sin(a), over ? -1 : 1]
-  return [c * o, -s, 0, s * o, c, 0, 0, 0, o]
 }
 
 function makeProgram(gl: WebGL2RenderingContext, fragment: string): Program {
@@ -52,10 +37,16 @@ function makeProgram(gl: WebGL2RenderingContext, fragment: string): Program {
   }
 }
 
-function setPressing(gl: WebGL2RenderingContext, { program, at }: Program, size: number, pressing: Pressing, colors: readonly string[], swatch: boolean) {
+interface Plate {
+  /** Which of the values of its choice. */
+  kind: number
+  colors: readonly string[]
+}
+
+function drawPlate(gl: WebGL2RenderingContext, { program, at }: Program, size: number, { kind, colors }: Plate, swatch: boolean) {
   gl.viewport(0, 0, size, size)
   gl.useProgram(program)
-  gl.uniform1i(at('uKind'), PRESSINGS.indexOf(pressing))
+  gl.uniform1i(at('uKind'), kind)
   gl.uniform1f(at('uSize'), size)
   gl.uniform1i(at('uSwatch'), swatch ? 1 : 0)
   colors.forEach((color, index) => gl.uniform3fv(at(`uC${index + 1}`), linear(color)))
@@ -63,56 +54,56 @@ function setPressing(gl: WebGL2RenderingContext, { program, at }: Program, size:
 }
 
 const SWATCH = 160
-let swatches: { gl: WebGL2RenderingContext; press: Program } | undefined
+let swatches: { kind: string; gl: WebGL2RenderingContext; plate: Program } | undefined
 
-/** A small picture of a disc pressed like this, as a data URL; undefined where the browser cannot draw it. */
-export function pressingSwatch(pressing: Pressing, colors: readonly [string, string, string]): string | undefined {
+/** A small picture of a kind's plate in these colours, as a data URL; undefined where the browser cannot draw it. */
+export function plateSwatch({ id, plate }: MockupKind, kind: number, colors: readonly [string, string, string]): string | undefined {
+  if (!plate) return undefined
   try {
-    if (!swatches || swatches.gl.isContextLost()) {
+    if (!swatches || swatches.kind !== id || swatches.gl.isContextLost()) {
       const gl = Object.assign(document.createElement('canvas'), { width: SWATCH, height: SWATCH }).getContext('webgl2', { preserveDrawingBuffer: true })
       if (!gl) return undefined
       gl.bindVertexArray(gl.createVertexArray())
-      swatches = { gl, press: makeProgram(gl, PRESS) }
+      swatches = { kind: id, gl, plate: makeProgram(gl, plate.glsl) }
     }
-    setPressing(swatches.gl, swatches.press, SWATCH, pressing, colors, true)
+    drawPlate(swatches.gl, swatches.plate, SWATCH, { kind, colors }, true)
     return (swatches.gl.canvas as HTMLCanvasElement).toDataURL()
   } catch {
     return undefined
   }
 }
 
-/** Traces one scene on a canvas: `step` adds a sample to every pixel, `show` puts the sum on the canvas. */
-export class RecordRenderer {
+/** Traces a scene of one kind of mockup on a canvas: `step` adds a sample to every pixel, `show` puts the sum on the canvas. */
+export class MockupRenderer {
   readonly canvas: HTMLCanvasElement
   private readonly gl: WebGL2RenderingContext
   private readonly trace: Program
-  private readonly press: Program
+  private readonly plates?: Program
+  private readonly kind: MockupKind
   private readonly develop: Program
   private readonly target: WebGLFramebuffer
-  private readonly images: Partial<Record<SideId | 'vinyl', WebGLTexture>> = {}
+  private readonly images: Map<string, WebGLTexture> = new Map()
+  private plateTexture?: WebGLTexture
   private sums: WebGLTexture[] = []
   /** Samples a pixel so far. */
   count = 0
 
   /** Throws where the browser cannot draw it. */
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, kind: MockupKind) {
     this.canvas = canvas
+    this.kind = kind
     const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
     if (!gl?.getExtension('EXT_color_buffer_float')) throw new Error('No WebGL 2 with float targets')
     this.gl = gl
-    this.trace = this.program(TRACE)
-    this.press = this.program(PRESS)
-    this.develop = this.program(DEVELOP)
+    this.trace = makeProgram(gl, traceOf(kind))
+    if (kind.plate) this.plates = makeProgram(gl, kind.plate.glsl)
+    this.develop = makeProgram(gl, DEVELOP)
     this.target = gl.createFramebuffer()
     gl.bindVertexArray(gl.createVertexArray())
   }
 
-  private program(fragment: string) {
-    return makeProgram(this.gl, fragment)
-  }
-
   get hasPrints() {
-    return !!this.images.vinyl && SIDES.every((side) => this.images[side])
+    return (!this.plates || !!this.plateTexture) && this.kind.sides.every(({ id }) => this.images.has(id))
   }
 
   size(width: number, height: number) {
@@ -132,11 +123,12 @@ export class RecordRenderer {
     this.count = 0
   }
 
-  /** The print on a side of the sleeve, or a label. */
-  print(side: SideId, picture: HTMLCanvasElement) {
+  /** What is printed on a side. */
+  print(side: string, picture: HTMLCanvasElement) {
     const { gl, images } = this
-    if (images[side]) gl.deleteTexture(images[side])
-    const texture = (images[side] = gl.createTexture())
+    gl.deleteTexture(images.get(side) ?? null)
+    const texture = gl.createTexture()
+    images.set(side, texture)
     gl.bindTexture(gl.TEXTURE_2D, texture)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, picture)
@@ -148,15 +140,18 @@ export class RecordRenderer {
     this.count = 0
   }
 
-  vinyl(pressing: Pressing, colors: readonly [string, string, string]) {
-    const { gl, images, press } = this
-    if (images.vinyl) gl.deleteTexture(images.vinyl)
-    const texture = (images.vinyl = gl.createTexture())
+  /** Its plate, for what was chosen; nothing for a kind without one. */
+  plate(drawn: Plate) {
+    const { gl, plates, kind } = this
+    if (!plates || !kind.plate) return
+    const { size } = kind.plate
+    gl.deleteTexture(this.plateTexture ?? null)
+    const texture = (this.plateTexture = gl.createTexture())
     gl.bindTexture(gl.TEXTURE_2D, texture)
-    gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(VINYL)) + 1, gl.RGBA16F, VINYL, VINYL)
+    gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(size)) + 1, gl.RGBA16F, size, size)
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
-    setPressing(gl, press, VINYL, pressing, colors, false)
+    drawPlate(gl, plates, size, drawn, false)
     gl.generateMipmap(gl.TEXTURE_2D)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     this.count = 0
@@ -168,37 +163,36 @@ export class RecordRenderer {
   }
 
   /** One more sample for every pixel. */
-  step({ sleeves, discs, camera, light, ground }: Scene, seed = 0) {
+  step({ things, numbers, camera, light, ground, wall, floor }: Scene, seed = 0) {
     const { gl, trace: { program, at }, canvas: { width, height }, images } = this
     gl.useProgram(program)
     const [from, to] = this.count % 2 ? [this.sums[1], this.sums[0]] : this.sums
-    ;[[from, 'uPrev'], [images.front, 'uFront'], [images.back, 'uBack'], [images.a, 'uA'], [images.b, 'uB'], [images.vinyl, 'uVinyl']].forEach(([texture, name], unit) => {
+    const read: [string, WebGLTexture | undefined][] = [['uPrev', from], ['uPlate', this.plateTexture], ...this.kind.sides.map(({ id }): [string, WebGLTexture | undefined] => [`s_${id}`, images.get(id)])]
+    read.forEach(([name, texture], unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit)
-      gl.bindTexture(gl.TEXTURE_2D, texture as WebGLTexture)
-      gl.uniform1i(at(name as string), unit)
+      gl.bindTexture(gl.TEXTURE_2D, texture ?? null)
+      gl.uniform1i(at(name), unit)
     })
     gl.activeTexture(gl.TEXTURE0)
-    const [el, az] = [camera.el, camera.az].map((angle) => (angle * Math.PI) / 180)
-    const [x, y, z] = camera.at
     gl.uniform2f(at('uRes'), width, height)
     gl.uniform1i(at('uFrame'), this.count)
     gl.uniform1i(at('uSeed'), seed)
-    gl.uniform3f(at('uEye'), x + camera.dist * Math.cos(el) * Math.sin(az), y - camera.dist * Math.cos(el) * Math.cos(az), z + camera.dist * Math.sin(el))
-    gl.uniform3f(at('uAt'), x, y, z)
-    // Straight from above nothing says where up is but the way it is turned.
-    gl.uniform3fv(at('uUp'), camera.el > 89 ? [-Math.sin(az), Math.cos(az), 0] : [0, 0, 1])
+    gl.uniform3fv(at('uEye'), camera.at.map((part, axis) => part + camera.toEye[axis] * camera.dist))
+    gl.uniform3fv(at('uAt'), camera.at)
+    gl.uniform3fv(at('uUp'), camera.up)
     gl.uniform1f(at('uFov'), camera.fov)
-    gl.uniform1f(at('uLens'), camera.lens ?? 0)
+    gl.uniform1f(at('uLens'), camera.lens)
     gl.uniform1f(at('uFocus'), camera.dist)
-    const things = [['S', sleeves], ['D', discs]] as const
-    for (const [name, lying] of things) {
-      gl.uniform1i(at(`uN${name}`), lying.length)
-      gl.uniformMatrix3fv(at(`u${name}R`), false, lying.flatMap(into))
-      gl.uniform3fv(at(`u${name}P`), lying.flatMap(({ pos }) => pos))
-    }
+    if (things.length > THINGS) throw new Error(`A scene has room for ${THINGS} things`)
+    gl.uniform1i(at('uN'), things.length)
+    gl.uniformMatrix3fv(at('uR'), true, things.flatMap(into))
+    gl.uniform3fv(at('uP'), things.flatMap(({ pos }) => pos))
+    gl.uniform4fv(at('uK'), things.flatMap(({ shape, numbers: own = [] }) => [shape, own[0] ?? 0, own[1] ?? 0, own[2] ?? 0]))
+    gl.uniform4fv(at('uD'), numbers)
+    gl.uniform1i(at('uWall'), wall)
+    gl.uniform1f(at('uFloor'), floor ?? 0)
     const [sunAz, sunEl] = [light.az, light.el].map((angle) => (angle * Math.PI) / 180)
     gl.uniform3fv(at('uGround'), ground)
-    gl.uniform1f(at('uGroundRough'), 0.4)
     gl.uniform3f(at('uSun'), Math.cos(sunEl) * Math.sin(sunAz), Math.cos(sunEl) * Math.cos(sunAz), Math.sin(sunEl))
     gl.uniform3fv(at('uSunC'), light.sun)
     gl.uniform1f(at('uSunR'), light.size)
@@ -243,8 +237,10 @@ export class RecordRenderer {
   /** Gives back what it holds on the graphics card, and the card itself once the canvas is off the page. */
   dispose() {
     const { gl, canvas } = this
-    for (const texture of [...this.sums, ...Object.values(this.images)]) gl.deleteTexture(texture)
-    for (const { program } of [this.trace, this.press, this.develop]) gl.deleteProgram(program)
+    for (const texture of [...this.sums, ...this.images.values()]) gl.deleteTexture(texture)
+    gl.deleteTexture(this.plateTexture ?? null)
+    for (const { program } of [this.trace, this.develop]) gl.deleteProgram(program)
+    if (this.plates) gl.deleteProgram(this.plates.program)
     gl.deleteFramebuffer(this.target)
     window.setTimeout(() => {
       if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext()

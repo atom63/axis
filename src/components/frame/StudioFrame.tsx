@@ -15,7 +15,7 @@ import {
   SidebarProvider,
   useSidebar,
 } from '@atom63/ui-react'
-import { Disc3, Files, FolderOpen, Images, MessageCircle, PanelLeft, Plus, Search, Shapes } from 'lucide-react'
+import { BookImage, Files, FolderOpen, Images, MessageCircle, PanelLeft, Plus, Search, Shapes } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useHomeCommands } from '../../hooks/useHomeCommands'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -25,12 +25,12 @@ import { pageContent } from '../../layout-editor/pageStore'
 import type { usePages } from '../../layout-editor/usePages'
 import { pagePicture } from '../../lib/keptPages'
 import { modifierLabel } from '../../lib/keys'
-import { FEEDBACK_HREF, GRAPHICS_HREF, HOME_HREF, LIBRARY_HREF, MINE_HREF, pageHref, RECORD_HREF } from '../../lib/routes'
+import { FEEDBACK_HREF, GRAPHICS_HREF, HOME_HREF, LIBRARY_HREF, MINE_HREF, pageHref, MOCKUP_HREF } from '../../lib/routes'
 import { AppLogoSymbol } from '../AppLogo'
 import { OpenedPalette } from '../OpenedPalette'
 import { Preferences } from '../Preferences'
 
-export type FramePlace = 'library' | 'mine' | 'graphics' | 'record'
+export type FramePlace = 'library' | 'mine' | 'graphics' | 'mockup'
 
 /** Of the pages kept here, the ones the menu lists. */
 const RECENT = 6
@@ -77,7 +77,7 @@ export function StudioFrame({ current, pages: { pages, nameOf, openFile, actions
     { id: 'library', label: t('library.title'), icon: Images, href: LIBRARY_HREF },
     { id: 'mine', label: t('index.mine'), icon: Files, href: MINE_HREF },
     { id: 'graphics', label: t('index.tools'), icon: Shapes, href: GRAPHICS_HREF },
-    { id: 'record', label: t('record.place'), icon: Disc3, href: RECORD_HREF },
+    { id: 'mockup', label: t('mockup.title'), icon: BookImage, href: MOCKUP_HREF },
   ] as const
   return (
     <SidebarProvider open={open} onOpenChange={setOpen} className="studio-frame">

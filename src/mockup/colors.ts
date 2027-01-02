@@ -1,6 +1,6 @@
-import type { SheetGround } from './look'
+import type { SheetGround } from './scene'
 
-/* The colours a record takes from its cover: for the vinyl, and for what it lies on. */
+/* The colours a mockup takes from its cover: for its own parts, and for what it lies on or hangs on. */
 
 type Lab = [number, number, number]
 
@@ -29,7 +29,7 @@ const apart = (one: Lab, other: Lab) => Math.hypot(one[0] - other[0], one[1] - o
 
 export interface CoverColors {
   /** What stands out on the cover, the most telling first; never fewer than three. */
-  vinyl: string[]
+  strong: string[]
   /** The colour most of it has. */
   main: string
 }
@@ -58,10 +58,10 @@ export function coverColors(pixels: Uint8ClampedArray): CoverColors {
   const telling = found.filter(({ count }) => count / total > 0.004).sort((a, b) => Math.sqrt(b.count) * (0.03 + chroma(b.lab)) - Math.sqrt(a.count) * (0.03 + chroma(a.lab)))
   const chosen: Lab[] = []
   for (const { lab } of telling) if (chosen.length < OFFERED && chosen.every((other) => apart(other, lab) > APART)) chosen.push(lab)
-  const vinyl = chosen.map(toHex)
-  for (const color of PLAIN) if (vinyl.length < 3 && chosen.every((other) => apart(other, hexLab(color)) > APART)) vinyl.push(color)
-  while (vinyl.length < 3) vinyl.push(PLAIN[vinyl.length % PLAIN.length])
-  return { vinyl, main: found[0] ? toHex(found[0].lab) : PLAIN[0] }
+  const strong = chosen.map(toHex)
+  for (const color of PLAIN) if (strong.length < 3 && chosen.every((other) => apart(other, hexLab(color)) > APART)) strong.push(color)
+  while (strong.length < 3) strong.push(PLAIN[strong.length % PLAIN.length])
+  return { strong, main: found[0] ? toHex(found[0].lab) : PLAIN[0] }
 }
 
 const hexLab = (hex: string) => toLab([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255))
@@ -72,9 +72,9 @@ interface Palette {
 }
 
 /** The palette that suits a cover best: one whose ground or accent is its strongest colour, and that has its main one too. */
-export function nearestPalette({ vinyl, main }: CoverColors, palettes: readonly Palette[]): string {
+export function nearestPalette({ strong, main }: CoverColors, palettes: readonly Palette[]): string {
   const near = (color: string, { background, ink, accent }: Palette['roles']) => Math.min(...[background, ink, accent].map((role) => apart(hexLab(role), hexLab(color))))
-  const off = ({ roles }: Palette) => 2 * near(vinyl[0], roles) + near(main, roles)
+  const off = ({ roles }: Palette) => 2 * near(strong[0], roles) + near(main, roles)
   return palettes.reduce((best, palette) => (off(palette) < off(best) ? palette : best)).id
 }
 
@@ -85,20 +85,20 @@ function tuned([, a, b]: Lab, lightness: number, strength: number): string {
   return toHex([lightness, a * scale, b * scale])
 }
 
-/** What the record lies on. `auto` is quiet and has the cover's hue, and stands off from it. */
-export function groundColor(ground: SheetGround, { vinyl, main }: CoverColors): string {
-  const [cover, strong] = [hexLab(main), hexLab(vinyl[0])]
-  const hue = chroma(cover) > 0.03 ? cover : strong
+/** What it lies on or hangs on. `auto` is quiet and has the cover's hue, and stands off from it. */
+export function groundColor(ground: SheetGround, { strong, main }: CoverColors): string {
+  const [cover, first] = [hexLab(main), hexLab(strong[0])]
+  const hue = chroma(cover) > 0.03 ? cover : first
   const quiet = Math.min(chroma(hue), 0.05)
   if (ground === 'auto') return tuned(hue, cover[0] > 0.72 ? 0.68 : 0.82, quiet)
-  if (ground === 'color') return tuned(strong, Math.min(0.78, Math.max(0.6, strong[0])), Math.min(chroma(strong), 0.14))
+  if (ground === 'color') return tuned(first, Math.min(0.78, Math.max(0.6, first[0])), Math.min(chroma(first), 0.14))
   if (ground === 'deep') return tuned(hue, 0.32, Math.min(quiet, 0.045))
   return ground === 'paper' ? '#dcd6ca' : '#24232a'
 }
 
-/** The three colours a pressing is made of, when `first` is the one that was chosen: then the two that stand off from it most. */
-export function pressedFrom(first: string, { vinyl }: CoverColors): [string, string, string] {
+/** The three colours a part is made of, when `first` is the one that was chosen: then the two that stand off from it most. */
+export function pressedFrom(first: string, { strong }: CoverColors): [string, string, string] {
   const own = hexLab(first)
-  const others = [...new Set([...vinyl, ...PLAIN.slice(0, 2)])].filter((color) => color !== first).sort((a, b) => apart(hexLab(b), own) - apart(hexLab(a), own))
+  const others = [...new Set([...strong, ...PLAIN.slice(0, 2)])].filter((color) => color !== first).sort((a, b) => apart(hexLab(b), own) - apart(hexLab(a), own))
   return [first, others[0], others[1]]
 }
