@@ -569,7 +569,7 @@ export const en: Messages = {
   'index.line.tracing-paper': 'Fog a layer under tracing paper',
   'index.line.gradient': 'Six shapes of gradient to set type on',
   'index.line.barrier-grid': 'Slide a striped card and the picture moves',
-  'index.line.object-3d': 'Liquid metal you can turn and set in type',
+  'index.line.object-3d': 'Liquid metal and small things you can turn and set in type',
   'index.line.future-parts': 'Chrome thorns, wire worlds, made-up instruments',
   'index.line.texture': 'One picture in ten textures',
   'index.line.every-version': 'A hundred layouts printed on one sheet',
