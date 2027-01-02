@@ -1610,6 +1610,13 @@ try {
     await editing.getByText('Back', { exact: true }).click()
     await page.locator('[data-element="loud"]').waitFor({ state: 'attached' })
     if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'sheet-back.png') })
+    // A sheet has no effects of its own, so its inking is with its paper.
+    await library('Paper')
+    const inking = page.getByRole('region', { name: 'Inking', exact: true })
+    await inking.getByRole('button', { name: 'Rolled', exact: true }).click()
+    assert.equal((await kept()).sheets!.quiet.ink?.kind, 'rolled', 'a sheet on the page cannot be inked')
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'sheet-ink.png') })
+    await topBar('Undo').click()
     await library('Text')
     await page.locator('.library-texts').getByRole('button').first().click()
     await page.keyboard.press('Escape')
