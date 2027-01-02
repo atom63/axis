@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { StudioFrame, type FramePlace } from '../components/frame/StudioFrame'
 import { WallView } from '../components/frame/WallView'
+import { RecordPlace } from '../components/mockup/RecordPlace'
 import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
 import { MoreTools, ToolTiles } from '../components/home/ToolTiles'
@@ -93,9 +94,15 @@ export function HomePage({ place, search = {}, onSearch = NOTHING }: HomePagePro
     </div>
   )
 
+  const record = (
+    <div className="home__content">
+      <RecordPlace pages={pages} heading="h1" />
+    </div>
+  )
+
   return (
     <StudioFrame current={place} pages={pages}>
-      {place === 'library' ? <WallView search={search} onSearch={onSearch} openPage={pages.openPage} /> : place === 'mine' ? mine : graphics}
+      {place === 'library' ? <WallView search={search} onSearch={onSearch} openPage={pages.openPage} /> : place === 'mine' ? mine : place === 'record' ? record : graphics}
     </StudioFrame>
   )
 }

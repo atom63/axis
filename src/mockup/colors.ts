@@ -66,6 +66,18 @@ export function coverColors(pixels: Uint8ClampedArray): CoverColors {
 
 const hexLab = (hex: string) => toLab([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255))
 
+interface Palette {
+  id: string
+  roles: { background: string; ink: string; accent: string }
+}
+
+/** The palette that suits a cover best: one whose ground or accent is its strongest colour, and that has its main one too. */
+export function nearestPalette({ vinyl, main }: CoverColors, palettes: readonly Palette[]): string {
+  const near = (color: string, { background, ink, accent }: Palette['roles']) => Math.min(...[background, ink, accent].map((role) => apart(hexLab(role), hexLab(color))))
+  const off = ({ roles }: Palette) => 2 * near(vinyl[0], roles) + near(main, roles)
+  return palettes.reduce((best, palette) => (off(palette) < off(best) ? palette : best)).id
+}
+
 /** A hue at this lightness and strength. */
 function tuned([, a, b]: Lab, lightness: number, strength: number): string {
   const own = Math.hypot(a, b)

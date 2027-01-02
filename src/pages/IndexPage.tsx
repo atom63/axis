@@ -8,6 +8,7 @@ import { HomeTabs, type HomePlace } from '../components/home/HomeTabs'
 import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
 import { MoreTools, ToolTiles } from '../components/home/ToolTiles'
+import { RecordPlace } from '../components/mockup/RecordPlace'
 import { PosterTile } from '../components/library/PosterTile'
 import { TopBar } from '../components/TopBar'
 import { useCompact } from '../hooks/useCompact'
@@ -52,7 +53,8 @@ export function IndexPage({ lastToolId, place = 'mine' }: IndexPageProps) {
   const [searching, setSearching] = useState(false)
   const [blankId, setBlankId] = useState(newPageId)
   const picker = useRef<HTMLInputElement>(null)
-  const { pages, nameOf, openFile, actions, dialog } = usePages()
+  const keptHere = usePages()
+  const { pages, nameOf, openFile, actions, dialog } = keptHere
   const kept = editing ? pages.filter(pageContent).sort((a, b) => b.at - a.at) : []
   /** Someone with no page yet finds a few posters to start from under the blank page. */
   const shows = { mine: editing && place === 'mine', library: editing && place === 'mine' && !kept.length, graphics: !editing || place === 'graphics' }
@@ -65,6 +67,7 @@ export function IndexPage({ lastToolId, place = 'mine' }: IndexPageProps) {
   const content = (
     <>
       <div className="home__content">
+        {editing && place === 'record' ? <RecordPlace pages={keptHere} heading="h2" /> : null}
         {shows.mine ? (
           <section className="home__section" aria-labelledby="home-mine">
             <div className="home__heading">

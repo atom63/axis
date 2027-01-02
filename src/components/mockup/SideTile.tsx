@@ -1,5 +1,5 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@atom63/ui-react'
-import { Check, Pencil, WandSparkles } from 'lucide-react'
+import { Check, Import, Pencil, WandSparkles } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
 import { pagePicture } from '../../lib/keptPages'
 
@@ -9,15 +9,18 @@ interface SideTileProps {
   picture?: string
   round?: boolean
   onEdit: () => void
-  /** The pages it can have instead; the cover itself has none. */
+  /** The pages it can have instead. */
   pages?: { id: string; name: string }[]
   /** The page it has; without one it is made from the cover. */
   page?: string
-  onPage?: (page: string | undefined) => void
+  /** Without a page it is made from the cover again. */
+  onPage: (page: string | undefined) => void
+  /** Puts something from a file there. */
+  onImport: () => void
 }
 
 /** One side of the record: what is on it, and a menu to change that. */
-export function SideTile({ name, picture, round, onEdit, pages, page, onPage }: SideTileProps) {
+export function SideTile({ name, picture, round, onEdit, pages, page, onPage, onImport }: SideTileProps) {
   const { t } = useI18n()
   return (
     <DropdownMenu>
@@ -34,32 +37,32 @@ export function SideTile({ name, picture, round, onEdit, pages, page, onPage }: 
           <Pencil aria-hidden />
           {t('record.edit')}
         </DropdownMenuItem>
-        {onPage ? (
+        <DropdownMenuItem onClick={onImport}>
+          <Import aria-hidden />
+          {t('record.import')}
+        </DropdownMenuItem>
+        {page ? (
+          <DropdownMenuItem onClick={() => onPage(undefined)}>
+            <WandSparkles aria-hidden />
+            {t('record.made')}
+          </DropdownMenuItem>
+        ) : null}
+        {pages?.length ? (
           <>
-            {page ? (
-              <DropdownMenuItem onClick={() => onPage(undefined)}>
-                <WandSparkles aria-hidden />
-                {t('record.made')}
-              </DropdownMenuItem>
-            ) : null}
-            {pages?.length ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>{t('record.pages')}</DropdownMenuLabel>
-                  {pages.map((item) => {
-                    const small = pagePicture(item.id)
-                    return (
-                      <DropdownMenuItem key={item.id} onClick={() => onPage(item.id)}>
-                        <span className="record-menu__picture">{small ? <img src={small} alt="" /> : null}</span>
-                        <span className="record-menu__name">{item.name}</span>
-                        {item.id === page ? <Check aria-label={t('record.chosen')} /> : null}
-                      </DropdownMenuItem>
-                    )
-                  })}
-                </DropdownMenuGroup>
-              </>
-            ) : null}
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{t('record.pages')}</DropdownMenuLabel>
+              {pages.map((item) => {
+                const small = pagePicture(item.id)
+                return (
+                  <DropdownMenuItem key={item.id} onClick={() => onPage(item.id)}>
+                    <span className="record-menu__picture">{small ? <img src={small} alt="" /> : null}</span>
+                    <span className="record-menu__name">{item.name}</span>
+                    {item.id === page ? <Check aria-label={t('record.chosen')} /> : null}
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuGroup>
           </>
         ) : null}
       </DropdownMenuContent>

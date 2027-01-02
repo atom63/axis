@@ -51,10 +51,13 @@ export function LayoutRoute() {
   return page ? <LayoutPage id={page} tool={tool} preset={preset} seed={seed} sample={sample} initialSelected={select ?? tool} /> : null
 }
 
-/** `#/record?page=<id>`: a page kept in this browser as a vinyl record. */
+/** `#/record?page=<id>`: a page kept in this browser as a vinyl record; without one, the pages to choose from. */
 export function RecordRoute() {
-  const { page } = useSearch({ strict: false }) as RecordSearch
-  return page ? <RecordPage key={page} id={page} /> : <Navigate to="/" replace />
+  const { page, from } = useSearch({ strict: false }) as RecordSearch
+  const framed = useFramed()
+  if (page) return <RecordPage key={page} id={page} listed={from === 'list'} />
+  if (workspaceEnabled) return <Navigate to="/" replace />
+  return framed ? <HomePage place="record" /> : <IndexPage key="record" place="record" />
 }
 
 /** `#/library`: the finished posters, maybe of one set or by words, `?poster=<set>/<poster>` with one of them large. */

@@ -55,15 +55,18 @@ export function pageHref(page: string, select?: string) {
   return `${LAYOUT_HREF}?page=${page}${select ? `&select=${select}` : ''}`
 }
 
-/** A page kept here, shown as a vinyl record. */
-export function recordHref(page: string) {
-  return `#/record?page=${page}`
+/** Where a page is chosen to be shown as a vinyl record. */
+export const RECORD_HREF = '#/record'
+
+/** A page kept here, shown as a vinyl record; `listed` when it was chosen in the list, which is then the way back. */
+export function recordHref(page: string, listed = false) {
+  return `${RECORD_HREF}?page=${page}${listed ? '&from=list' : ''}`
 }
 
-export type RecordSearch = { page?: string }
+export type RecordSearch = { page?: string; from?: 'list' }
 
 export function validateRecordSearch(search: Record<string, unknown>): RecordSearch {
-  return isPageId(search.page) ? { page: search.page } : {}
+  return isPageId(search.page) ? { page: search.page, ...(search.from === 'list' ? { from: 'list' as const } : {}) } : {}
 }
 
 /** A new page with a tool's picture on it. */
