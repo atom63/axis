@@ -1,0 +1,57 @@
+{
+  "id": "three-colour",
+  "name": "Three Colours",
+  "zh": "三色",
+  "made": "2027-01-01",
+  "posters": [
+    {
+      "id": "line-dry",
+      "zh": "晾干",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "shallow-end",
+      "zh": "浅水区",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "too-big-to-pop",
+      "zh": "吹大了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "highlighter",
+      "zh": "划重点",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "never-posted",
+      "zh": "没寄出的明信片",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "thaw",
+      "zh": "化雪",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "feed-after-dark",
+      "zh": "夜里喂鱼",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}
