@@ -168,9 +168,11 @@ try {
     // A tile takes away what the parts were given one by one: that comes back too, and a drag is one step.
     await page.getByRole('button', { name: 'Satin metal', exact: true }).click()
     assert.notEqual((await look(page, 'cherry')).stuffs[0], 'cord')
-    await page.waitForTimeout(900)
-    await page.locator('.object-stage').focus()
-    for (let times = 0; times < 4; times++) await page.keyboard.press('ArrowLeft')
+    // All at once: a slow machine could rest between presses for so long that they are steps of their own.
+    await page.locator('.object-stage').evaluate((stage) => {
+      for (let times = 0; times < 4; times++) stage.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+    })
+    assert.notEqual((await look(page, 'cherry')).turn, set.turn, 'the arrow keys do not turn it')
     for (let times = 0; times < 2; times++) await page.getByRole('button', { name: 'Step back' }).click()
     assert.deepEqual(await look(page, 'cherry'), set, 'two steps back are not what was there')
     await page.reload()
