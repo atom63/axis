@@ -17,7 +17,7 @@ import { LETTER_MOVES } from '../src/motion/letters'
 import { PAPER_KINDS } from '../src/paper/paper'
 import { FILM_KINDS } from '../src/surface/surface'
 import { frameRect, pageGrid } from '../src/page/grid'
-import { composePage, drawFrames, drawPictures, elementRequest, elementSvg, framedPictures, inkBounds, lyingPicture, pageDrawer, preparePage, renderPage, sideOf, type PageOutput } from '../src/page/render'
+import { composePage, drawFrames, drawPictures, elementRequest, elementSvg, framedPictures, inkBounds, lyingPicture, pageDrawer, preparePage, prepareText, renderPage, sideOf, type PageOutput } from '../src/page/render'
 import { pagePhotos } from '../src/page/photos'
 import { pagePalettes, resolvePage } from '../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../src/page/types'
@@ -91,6 +91,36 @@ await check('wear and a film are read, and lie in their order around the fold', 
   const pass = effectPass(resolved(page({ film: { kind: 'pulled' }, fold: { lines: [{ at: 500, depth: 200 }] }, wear: {}, paper: { kind: 'riso' }, effects: { grain: {} } })))!
   assert.deepEqual(pass.steps.map(({ uniforms }) => ['uGrain', 'uPaper', 'uWear', 'uPanels', 'uFilm'].find((name) => name in uniforms)), ['uGrain', 'uPaper', 'uWear', 'uPanels', 'uFilm'])
 })
+await check('ink, an old slide and drops are read, lie in their order, and are told where small text stands', async () => {
+  const read = resolved(page({ ink: { kind: 'brushed', amount: 3 }, slide: { dust: 0 }, drops: { size: 1.5, wet: 1 } } as never))
+  assert.deepEqual([read.ink, read.slide, read.drops], [{ kind: 'brushed', amount: 1, clear: 1, seed: 1 }, { leak: 1, dust: 0, age: 1, seed: 1 }, { amount: 1, size: 1.5, clear: 1, seed: 1 }])
+  assert.deepEqual(read.issues.map(({ path }) => path), ['ink.amount', 'drops.wet'])
+  assert.deepEqual(resolved(page({ ink: { kind: 'sprayed' }, slide: 1, drops: true } as never)).issues.map(({ path }) => path), ['ink.kind', 'slide', 'drops'])
+  const word = (id: string, size: number) => ({ id, text: '一', face: 'hanSans', size, frame: { x: 200, y: 200, w: 800, h: 800 } })
+  await prepareText(resolved(page({ elements: [word('small', 40)] } as never)), readToolAsset)
+  const layers = { ink: { kind: 'rolled' }, paper: { kind: 'riso' }, wear: {}, slide: {}, film: { kind: 'pulled' }, drops: {} }
+  const steps = (more: object, words = [word('small', 40), word('large', 400)]) => {
+    const raw = resolved(page({ ...layers, ...more, elements: words } as never))
+    return effectPass(raw, 0, pageDrawer(raw, {})(0))!.steps
+  }
+  const names = ['uLaid', 'uPaper', 'uWear', 'uPanels', 'uSlide', 'uFilm', 'uDrops']
+  const order = (list: ReturnType<typeof steps>) => list.map(({ uniforms }) => names.find((name) => name in uniforms))
+  assert.deepEqual(order(steps({ fold: { lines: [{ at: 500, depth: 200 }] } })), names)
+  const boxes = steps({}).flatMap(({ mask }) => (mask ? [mask.svg.split('<rect').length - 2] : []))
+  assert.deepEqual(boxes, [1, 1], 'the ink and the drops are not told of the small text alone')
+  // Folded, the text has left its box, and large type or a layer that spares nothing asks for none.
+  assert.deepEqual(steps({ fold: { lines: [{ at: 500, depth: 200 }] } }).map(({ mask }) => !!mask), [true, false, false, false, false, false, false])
+  assert.ok(steps({}, [word('large', 400)]).every(({ mask, uniforms }) => !mask && !uniforms.uReads?.[0]))
+  assert.equal(pageDrawer(resolved(page({ ink: { kind: 'rolled', clear: 0 }, elements: [word('small', 40)] } as never)), {})(0).reading!.includes('<rect x'), true)
+  // What lies on the page is not inked with it, its text and its paint are; water falls on all of it.
+  const note = lyingPicture(resolved(page({})), 'data:image/png;base64,', '#ffffff')
+  const lying = (more: object) => pageDrawer(resolved(page({ ...more, sheets: { note: { elements: [] } }, elements: [{ id: 'note', sheet: 'note', frame: { x: 100, y: 100, w: 800, h: 900 } }] } as never)), { note })(0).reading
+  assert.ok(lying({ ink: { kind: 'rolled' } })?.includes('#0f0'), 'the ink is not told of the sheet on the page')
+  assert.equal(lying({ drops: {} }), undefined, 'the drops keep off a sheet on the page')
+  // Where the picture bends, the boxes bend with it.
+  const bent = steps({ effects: { bulge: { amount: 1 } } }).filter(({ mask }) => mask)
+  assert.ok(bent.length === 2 && bent.every(({ mask }) => mask!.blur.every(({ uniforms }) => uniforms.uBulge)), 'the small text leaves its boxes when the page bends')
+})
 await check('acrylic is read off a shape, comes after the film, and carries what lies in front of it', () => {
   const square = (id: string, more: object = {}) => ({ id, shape: [{ d: 'M0 0H100V100H0Z', fill: '#ff0000' }], frame: { x: 200, y: 200, w: 800, h: 800 }, ...more })
   const read = resolved(page({ film: { kind: 'pulled' }, elements: [square('under'), square('sheet', { acrylic: { kind: 'leaning', gap: 9, touch: 'corner', wet: 1 } }), square('on'), square('second', { acrylic: { kind: 'clear', seed: 2 } })] } as never))
@@ -100,10 +130,10 @@ await check('acrylic is read off a shape, comes after the film, and carries what
   assert.ok(print.includes('data-element="under"') && !/data-element="(sheet|on|second)"/.test(print), 'the page is printed with what lies on the acrylic')
   assert.ok(acrylics[0].over!.includes('data-element="on"') && !acrylics[0].over!.includes('data-element="under"') && !acrylics[1].over, 'a piece carries the wrong elements')
   assert.equal(acrylics[0].colour, '#ff0000')
-  assert.deepEqual(effectPass(read, 0, [], acrylics)!.steps.map(({ uniforms }) => ['uFilm', 'uFrost', 'uHow'].find((name) => name in uniforms)), ['uFilm', 'uHow', 'uHow'])
+  assert.deepEqual(effectPass(read, 0, { finishes: [], acrylics, reading: undefined })!.steps.map(({ uniforms }) => ['uFilm', 'uFrost', 'uHow'].find((name) => name in uniforms)), ['uFilm', 'uHow', 'uHow'])
   assert.deepEqual(resolved(page({ elements: [square('a', { acrylic: { kind: 'jelly' } }), square('b', { side: 'back', acrylic: { kind: 'clear' } })] } as never)).issues.map(({ path }) => path), ['elements.0.acrylic.kind', 'elements.1.acrylic'])
   const hidden = resolved(page({ elements: [square('a', { acrylic: { kind: 'clear' } })], overrides: { a: { hidden: true } } } as never))
-  assert.equal(effectPass(hidden, 0, [], pageDrawer(hidden, {})(0).acrylics), undefined, 'a hidden piece is drawn')
+  assert.equal(effectPass(hidden, 0, pageDrawer(hidden, {})(0)), undefined, 'a hidden piece is drawn')
 })
 await check('a finish is read, each kind with its own fields, and is drawn between the paper and the wear', () => {
   const disc = { id: 'disc', shape: [{ d: 'M0 0H400V400H0Z' }] }
@@ -116,8 +146,7 @@ await check('a finish is read, each kind with its own fields, and is drawn betwe
   assert.deepEqual([none.elements[0].finish, none.issues.map(({ path }) => path)], [undefined, ['elements.0.finish.kind']])
 
   const names = (raw: ResolvedPage) => {
-    const { finishes } = pageDrawer(raw, {})(0)
-    return effectPass(raw, 0, finishes)?.steps.map(({ uniforms }) => ['uPaper', 'uWhat', 'uWear', 'uFilm'].find((name) => name in uniforms)! + (uniforms.uWhat?.[0] ?? ''))
+    return effectPass(raw, 0, pageDrawer(raw, {})(0))?.steps.map(({ uniforms }) => ['uPaper', 'uWhat', 'uWear', 'uFilm'].find((name) => name in uniforms)! + (uniforms.uWhat?.[0] ?? ''))
   }
   const layers = { paper: { kind: 'riso' }, wear: {}, film: { kind: 'pulled' } }
   assert.deepEqual(names(read({ kind: 'foil' }, { ...layers, finish: { kind: 'board' } })), ['uPaper', 'uWhat1', 'uWhat1', 'uWear', 'uFilm'])
@@ -126,7 +155,7 @@ await check('a finish is read, each kind with its own fields, and is drawn betwe
   assert.equal(names(read({ kind: 'foil' }, { overrides: { disc: { hidden: true } } })), undefined, 'a hidden element shines')
   const tooth = (kind: string) => {
     const raw = read({ kind: 'foil' }, { paper: { kind } })
-    return effectPass(raw, 0, pageDrawer(raw, {})(0).finishes)!.steps.find(({ uniforms }) => 'uFeel' in uniforms)!.uniforms.uFeel[0]
+    return effectPass(raw, 0, pageDrawer(raw, {})(0))!.steps.find(({ uniforms }) => 'uFeel' in uniforms)!.uniforms.uFeel[0]
   }
   for (const kind of ['board', 'black', 'laid', 'corrugated', 'gold']) assert.ok(tooth(kind) > tooth('thermal'), `foil is as smooth on ${kind} as on a receipt`)
 })
@@ -181,9 +210,9 @@ await check('sheets lie on a page, printed on both sides', () => {
   assert.deepEqual(paths(page({ elements: [{ id: 'note', sheet: 'gone' }] } as never), 'error'), ['elements.0.sheet'])
   // A finish goes with the side it is on, and what lies on a metallic board has white under it.
   const foiled = resolved(page({ finish: { kind: 'board' }, fold: sheets.note.fold, sheets, elements: [{ id: 'gold', shape: [{ d: 'M0 0H100V100H0Z' }], side: 'back', finish: { kind: 'foil' } }, { id: 'note', sheet: 'note', finish: { kind: 'foil' }, frame: { x: 100, y: 100, w: 800, h: 900 } }] } as never))
-  const [front, back] = (['front', 'back'] as const).map((side) => renderPage(sideOf(foiled, side), { note: lyingPicture(lying.sheet, 'data:image/png;base64,', '#ffffff') }).finishes)
-  assert.deepEqual([front, back].map((plates) => plates.map(({ finish }) => finish.kind)), [['white'], ['foil']])
-  assert.ok(!front[0].svg.includes('<image'), 'the plate holds the whole picture of the sheet')
+  const [front, back] = (['front', 'back'] as const).map((side) => renderPage(sideOf(foiled, side), { note: lyingPicture(lying.sheet, 'data:image/png;base64,', '#ffffff') }))
+  assert.deepEqual([front, back].map(({ finishes }) => finishes.map(({ finish }) => finish.kind)), [['white'], ['foil']])
+  assert.ok(!front.finishes[0].svg.includes('<image'), 'the plate holds the whole picture of the sheet')
   assert.deepEqual(backPass(foiled, back)!.steps.flatMap(({ uniforms }) => ('uWhat' in uniforms ? [1] : [])), [1], 'the back has its foil and not the board')
   assert.deepEqual(paths(page({ sheets: { note: { ...sheets.note, film: {} } }, elements: [{ id: 'note', sheet: 'note', fit: 'cover' }] } as never), 'warning'), ['sheets.note.film', 'elements.0.fit'])
   // The page's own paper stops at the sheet's edge.
@@ -871,7 +900,7 @@ try {
     }
     // One black bar on white through every effect, read back from the PNG. The software renderer is allowed a little error.
     const bar = { palette: 'studio-white', elements: [{ id: 'bar', text: '一', face: 'hanSans', size: 1200, frame: { x: 200, y: 400, w: 1200, h: 1200 }, align: 'center', anchor: 'center' }], output: { png: { scale: 1 } } }
-    type Look = Pick<AxisPage, 'effects' | 'paper' | 'wear' | 'film' | 'palette' | 'finish' | 'light' | 'elements'>
+    type Look = Pick<AxisPage, 'effects' | 'ink' | 'paper' | 'wear' | 'slide' | 'film' | 'drops' | 'palette' | 'finish' | 'light' | 'elements'>
     const pngPixels = async (name: string) =>
       session.pixels(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2000"><image width="1600" height="2000" href="data:image/png;base64,${(await readFile(join(dir, `out/${name}.png`))).toString('base64')}" /></svg>`, 1600, 2000)
     /** Renders the looks with one command: a browser takes seconds to build the shaders, and only once a command. */
@@ -1063,6 +1092,28 @@ try {
       }
       assert.equal(sheets.size, 1 + covers.length, 'two covers look the same, or one like the bare page')
     }, 18)
+
+    await check('ink laid by hand leaves sheet bare, and not where small text is', async () => {
+      const flood = { id: 'flood', shape: [{ d: 'M0 0H1600V2000H0Z', fill: 'ink' }] }
+      // The word stands off the patch that is read: its box, as wide as the page, is what keeps the ink.
+      const line = { id: 'line', text: '一'.repeat(38), face: 'hanSans', size: 40, color: 'ink', frame: { x: 0, y: 900, w: 1600, h: 80 } }
+      const kinds = ['rolled', 'brushed'] as const
+      const laid = await renderLooks([...kinds.map((kind) => ({ ink: { kind, amount: 1.5 } })), { ink: { kind: 'rolled', amount: 0 } }, { drops: {} }, { slide: {} }].map((look) => ({ ...look, elements: [flood, line] }) as unknown as Look), 'laid')
+      const sheets = await Promise.all(laid.map(pngPixels))
+      const light = (sheet: { data: ArrayLike<number> }, top: number, foot: number) => {
+        let count = 0
+        for (let y = top; y < foot; y += 1) for (let x = 0; x < 1600; x += 1) if (at(sheet, x, y)[1] > 128) count += 1
+        return count / ((foot - top) * 1600)
+      }
+      for (const [index, kind] of kinds.entries()) {
+        const [all, near] = [light(sheets[index], 0, 2000), light(sheets[index], 905, 935)]
+        assert.ok(all > 0.02 && all < 0.6, `${kind}: ${all.toFixed(3)} of the sheet is bare`)
+        assert.ok(near < all / 4, `${kind}: ${near.toFixed(3)} is bare where small text stands, ${all.toFixed(3)} of the page`)
+      }
+      assert.equal(light(sheets[2], 0, 2000), 0, 'ink laid with nothing bare leaves sheet bare')
+      assert.ok(light(sheets[3], 905, 935) < 0.0005, 'a drop stands on small text')
+      assert.ok(light(sheets[3], 0, 2000) > 0.0002 && light(sheets[4], 0, 2000) > 0.0005, 'no lamp is seen in the drops, or no dust on the slide')
+    }, 20)
 
     await check('a rubbed sheet loses its ink in places', async () => {
       // The ink of a sheet that was not rubbed is whole, and a rubbed one loses it in places: it once came off as an even snow of flecks.

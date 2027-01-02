@@ -16,9 +16,9 @@ const FINEST = 2
 /** The back of a page, printed and handled, for the folds it shows through; undefined when nothing is printed there. */
 export async function backCanvas(page: ResolvedPage, pictures: Record<string, Picture>, scale: number, trim = 0): Promise<HTMLCanvasElement | undefined> {
   if (!hasBack(page) || !effectsSupported()) return undefined
-  const { print, width, height, finishes } = renderPage(sideOf(page, 'back'), pictures)
+  const { print, width, height, ...plates } = renderPage(sideOf(page, 'back'), pictures)
   const canvas = await rasterise(print, Math.round(width * scale), Math.round(height * scale))
-  const pass = backPass(page, finishes, trim)
+  const pass = backPass(page, plates, trim)
   if (pass) await applyEffects(canvas, pass)
   return canvas
 }
@@ -75,12 +75,12 @@ async function printSheet(sheet: ResolvedPage, flip: boolean, scale: number, sig
   const [pictures] = await Promise.all([Promise.all(drawn).then((items) => Object.fromEntries(items)), prepareText(sheet, fetchToolAsset)])
   signal?.throwIfAborted()
   const { width, height } = RATIO_SIZES[sheet.canvas]
-  const { svg, print, finishes } = renderPage(sideOf(sheet, flip && !shaded ? 'back' : 'front'), pictures)
+  const { svg, print, ...plates } = renderPage(sideOf(sheet, flip && !shaded ? 'back' : 'front'), pictures)
   const front = await rasterise(shaded ? print : svg, width * scale, height * scale)
   const back = await backCanvas(sheet, pictures, scale, LYING_TRIM)
   signal?.throwIfAborted()
   if (shaded) {
-    const pass = lyingPass(sheet, flip, finishes)
+    const pass = lyingPass(sheet, flip, plates)
     const steps = pass.steps.slice(0, -1)
     if (steps.length) await applyEffects(front, { ...pass, clear: false, steps })
   }

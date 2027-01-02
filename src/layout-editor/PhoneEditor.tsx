@@ -23,10 +23,12 @@ import {
   ImagePlus,
   Images,
   Layers,
+  Magnet,
   ListChecks,
   LayoutTemplate,
   Lock,
   LockOpen,
+  PaintRoller,
   Palette,
   PanelsTopLeft,
   Pencil,
@@ -52,6 +54,8 @@ import {
   X,
   type LucideIcon,
   Dices,
+  Camera,
+  Droplets,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FitScroll } from '../components/FitScroll'
@@ -66,6 +70,7 @@ import { AcrylicPanel, AcrylicSheets } from './AcrylicPanel'
 import { moveElement, patchOverride } from './document'
 import { EffectsPanel } from './EffectsPanel'
 import { FilmPanel } from './FilmPanel'
+import { DropsPanel, InkPanel, SlidePanel } from './MarkPanels'
 import { FinishPanel, SheetFinishPanel } from './FinishPanel'
 import { FoldPanel } from './FoldPanel'
 import { GeneratePanel } from './parts'
@@ -109,6 +114,8 @@ const PAGE_ICONS: Record<PageTool, LucideIcon> = {
   fold: PanelsTopLeft,
   sheetFinish: Sparkles,
   effects: Blend,
+  ink: PaintRoller,
+  slide: Camera,
   separation: Layers,
   papers: Files,
   boards: SquareStack,
@@ -116,6 +123,7 @@ const PAGE_ICONS: Record<PageTool, LucideIcon> = {
   sheets: PanelsTopLeft,
   stickers: Sticker,
   film: Film,
+  drops: Droplets,
   enter: LogIn,
   sweep: Sun,
   order: ChartNoAxesGantt,
@@ -144,6 +152,8 @@ interface PhoneEditorProps {
   onSelect: (id: string | undefined) => void
   guides: boolean
   onGuides: (on: boolean) => void
+  snapping: boolean
+  onSnapping: (on: boolean) => void
   /** The page as it was when it was opened. */
   opened: AxisPage
   /** The chosen words are asked for by a double tap. */
@@ -174,7 +184,7 @@ interface Open {
  * The layout editor on a phone: the page, under it the tools of the step it is at, or of what is chosen on it, and
  * the steps a poster is made in. A tool opens in their place and ends with a cross, which undoes it, or a tick.
  */
-export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosing, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, opened, wording, onWorded, onWriting, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
+export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosing, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, snapping, onSnapping, opened, wording, onWorded, onWriting, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
   const { t } = useI18n()
   const { editor } = library
   const { root, preview, backTo, resolved } = editor
@@ -372,6 +382,9 @@ export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosi
             <span className="phone-strip__looks">
               <Button variant="ghost" tone={guides ? undefined : 'muted'} size="icon" aria-label={t('page.guides')} aria-pressed={guides} onClick={() => showGuides(!guides)}>
                 <Grid3x3 aria-hidden />
+              </Button>
+              <Button variant="ghost" tone={snapping ? undefined : 'muted'} size="icon" aria-label={t('page.snapping')} aria-pressed={snapping} onClick={() => onSnapping(!snapping)}>
+                <Magnet aria-hidden />
               </Button>
               <CompareButton disabled={root === opened} onHold={(on) => (on ? preview(() => opened) : preview())} />
               <Button variant="ghost" tone={layering ? undefined : 'muted'} size="icon" aria-label={t('page.layers')} aria-pressed={layering} disabled={!root.elements.length} onClick={() => (layering ? setOpen(undefined) : start('layers'))}>
@@ -585,6 +598,10 @@ function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion
       return <SheetFinishPanel editor={editor} playhead={playhead} />
     case 'effects':
       return <EffectsPanel editor={editor} playhead={playhead} />
+    case 'ink':
+      return <InkPanel editor={editor} />
+    case 'slide':
+      return <SlidePanel editor={editor} />
     case 'separation':
       return <SeparationPanel editor={editor} />
     case 'papers':
@@ -599,6 +616,8 @@ function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion
       return <SheetsPanel editor={editor} onAdded={onSelect} />
     case 'film':
       return <FilmPanel editor={editor} />
+    case 'drops':
+      return <DropsPanel editor={editor} />
     case 'order':
       return <OrderPart editor={editor} loop={loop} onOpen={onMotion} />
     case 'curve':

@@ -76,6 +76,9 @@ const FIELD_NAMES: Partial<Record<string, MessageKey>> = {
   wear: 'page.wear',
   fold: 'page.fold',
   film: 'page.film',
+  ink: 'page.ink',
+  slide: 'page.slide',
+  drops: 'page.drops',
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)

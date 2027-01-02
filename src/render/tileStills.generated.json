@@ -122,5 +122,9 @@
   "object-3d": {
     "hash": "d33e77a1ed",
     "ground": "rgb(237 232 215)"
+  },
+  "paint-mark": {
+    "hash": "792fd262d8",
+    "ground": "rgb(237 232 215)"
   }
 }

@@ -2049,6 +2049,56 @@ export const zhTools: ToolTexts = {
         "pin": "图钉"
       }
     },
+    "paint-mark": {
+      "name": "喷漆泼墨",
+      "description": "喷漆喷出来的圈、线、叉和箭头，和甩上去的墨。直接放在画面上，换种子就是另一笔。",
+      "inputs": {},
+      "params": {
+        "paint.kind": {
+          "label": "痕迹",
+          "options": {
+            "ring": "喷漆圈",
+            "line": "喷漆线",
+            "cross": "喷漆叉",
+            "arrow": "喷漆箭头",
+            "cloud": "喷雾",
+            "blot": "墨团",
+            "splash": "泼墨",
+            "streak": "甩墨"
+          }
+        },
+        "paint.colour": {
+          "label": "颜色",
+          "options": {
+            "accent": "强调色",
+            "ink": "墨色",
+            "secondary": "第二色",
+            "background": "底色"
+          }
+        },
+        "paint.weight": {
+          "label": "粗细",
+          "hint": "喷漆是线有多粗，泼墨是墨团有多大。"
+        },
+        "paint.loose": {
+          "label": "飞溅"
+        },
+        "paint.drips": {
+          "label": "流淌",
+          "hint": "从 0 拉上去，漆会往下淌，也能打关键帧。"
+        }
+      },
+      "presets": {
+        "ring": "喷漆圈",
+        "line": "喷漆线",
+        "cross": "喷漆叉",
+        "arrow": "喷漆箭头",
+        "cloud": "喷雾",
+        "blot": "墨团",
+        "splash": "泼墨",
+        "streak": "甩墨"
+      }
+    },
     "future-parts": {
       "name": "复古未来元素",
       "description": "液态金属荆棘、线框空间、假仪表和信息框，三十种画好的小元素。都能换疏密，大多还能换粗细和样子，也都能动。",

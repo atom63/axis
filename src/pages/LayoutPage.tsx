@@ -25,7 +25,7 @@ import { FloatingPanel } from '../layout-editor/FloatingPanel'
 import { copyElement, pasteElement, setBeside } from '../layout-editor/clipboard'
 import { areaAt } from '../layout-editor/clear'
 import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
-import { frameAt, moveFrame, onGrid, ownFrame, roomFor, shiftBy, type Point } from '../layout-editor/frames'
+import { besideFrame, frameAt, middleFrame, moveFrame, onGrid, ownFrame, roomFor, shiftBy, snapFrame, type Point } from '../layout-editor/frames'
 import { Inspector } from '../layout-editor/Inspector'
 import { LayoutCanvas } from '../layout-editor/LayoutCanvas'
 import { Library, LibraryRail, type LibraryProps } from '../layout-editor/Library'
@@ -72,9 +72,7 @@ import { readSnapping, rememberSnapping } from '../lib/snapping'
 import type { PageSample } from '../lib/pageSamples'
 import { modifierLabel } from '../lib/keys'
 import { frameRect } from '../page/grid'
-import type { AcrylicPlate } from '../acrylic/acrylic'
-import type { FinishPlate } from '../finish/finish'
-import { effectPass, pageMoves } from '../page/effects'
+import { effectPass, pageMoves, type Plates } from '../page/effects'
 import { pageSeparation } from '../page/plates'
 import { pageDrawer, renderPage, sideOf } from '../page/render'
 import { separatedFrameSvg } from '../separation/browser'
@@ -99,7 +97,7 @@ const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRigh
 /** Columns and rows of a text frame when a click draws none, and of a picture dropped on the page. */
 const CLICKED = [6, 2] as const
 const DROPPED = [6, 6] as const
-/** How far the next of several things lies from the one before, canvas px each way. */
+/** Two of several things with their middles nearer than this, canvas px, hide each other. */
 const BESIDE = 64
 /** Of a new shape, in the middle of the page unless it is dropped somewhere: it is a ground, so it needs no room of its own. */
 const SHAPED = [8, 8] as const
@@ -332,18 +330,16 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       // A piece lies on the page and not in its grid: in the middle, or where it was dropped, unless it fills the page.
       const middle = at && (w < grid.area.w || h < grid.area.h) ? at : { x: width / 2, y: height / 2 }
       const lies = { x: Math.round(middle.x - w / 2), y: Math.round(middle.y - h / 2), w, h }
-      // The next of several does not hide the one that was put there before it.
+      // One of several goes by the grid like a photo, and the next does not hide the one that was put there before it.
+      let frame: Frame = !tool.piece.many ? lies : at ? snapFrame(grid, lies) : middleFrame(grid, lies)
       const hidden = () => elements.some((element) => {
         const own = element.kind === 'graphic' && element.config.tool.piece?.many && (overrides[element.id]?.frame ?? element.frame)
         if (!own) return false
-        const rect = frameRect(grid, own)
-        return Math.hypot(rect.x + rect.w / 2 - lies.x - w / 2, rect.y + rect.h / 2 - lies.y - h / 2) < BESIDE
+        const [rect, next] = [frameRect(grid, own), frameRect(grid, frame)]
+        return Math.hypot(rect.x + rect.w / 2 - next.x - next.w / 2, rect.y + rect.h / 2 - next.y - next.h / 2) < BESIDE
       })
-      for (let step = 0; !at && tool.piece.many && step < 8 && hidden(); step += 1) {
-        lies.x += BESIDE
-        lies.y += BESIDE
-      }
-      edit((now) => patchOverride(addElement(now, { id, tool: tool.id, preset: item.preset, ...(item.inputs ? { inputs: item.inputs } : {}), frame: lies }), id, { rotate: size.turn }))
+      for (let step = 0; !at && tool.piece.many && step < 8 && hidden(); step += 1) frame = besideFrame(grid, frame)
+      edit((now) => patchOverride(addElement(now, { id, tool: tool.id, preset: item.preset, ...(item.inputs ? { inputs: item.inputs } : {}), frame }), id, { rotate: size.turn }))
       setDrawing(undefined)
       setSelected(id)
       setWording(false)
@@ -584,13 +580,13 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       // The still is the frame on the canvas, and the file says which.
       const at = playheadTime()
       const pictures = await exportPictures(whole, editor.pictures, scale)
-      const { svg, print, width, height, finishes, acrylics } = renderPage({ ...sideOf(whole, 'front'), t: at }, pictures, { frames: await framesAt(whole, at) })
+      const { svg, print, width, height, ...plates } = renderPage({ ...sideOf(whole, 'front'), t: at }, pictures, { frames: await framesAt(whole, at) })
       const back = whole.fold && (await backCanvas({ ...whole, t: at }, pictures, scale))
       // The file carries its photos, so it opens on any computer; in the workspace the page is a file already.
       const file = source ? undefined : await carryPhotos({ ...page, t: (pageMoves(whole) && at) || undefined, output: { ...page.output, png: { scale }, svg: true } })
       // Beside a page that is a file, `saved` says where it went.
       const done = t(withSources ? 'export.done' : 'export.done.png', { width: Math.round(width * scale), height: Math.round(height * scale) })
-      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, at, finishes, acrylics), pageSeparation(whole, scale), print, back, mark, save, !source && !withSources), done)
+      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, at, plates), pageSeparation(whole, scale), print, back, mark, save, !source && !withSources), done)
       countExport('still')
     } catch (caught) {
       toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
@@ -641,7 +637,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       const share = size.width / RATIO_SIZES[canvas].width
       const draw = pageDrawer(sideOf(whole, 'front'), editor.pictures)
       /** The plates of the frame drawn last; its effects are asked for right after it. */
-      let plates: [FinishPlate[], AcrylicPlate[]] = [[], []]
+      let plates: Plates | undefined
       const separation = pageSeparation(whole, share)
       const back = whole.fold && (await backCanvas(whole, editor.pictures, share))
       const { blob, extension, codec } = await encodeLoop({
@@ -654,11 +650,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
           // The next few are drawn meanwhile, on the other workers.
           for (let ahead = 1; ahead <= AHEAD && index + ahead < total; ahead += 1) framesAt(whole, frameTime(timeline, index + ahead), controller.signal).catch(() => undefined)
           const t = frameTime(timeline, index)
-          const { print, finishes, acrylics } = draw(t, await framesAt(whole, t, controller.signal))
-          plates = [finishes, acrylics]
+          const { print, ...drawn } = draw(t, await framesAt(whole, t, controller.signal))
+          plates = drawn
           return separation ? separatedFrameSvg(print, size.width, size.height, separation) : print
         },
-        effects: (index) => effectPass(whole, frameTime(timeline, index), ...plates),
+        effects: (index) => effectPass(whole, frameTime(timeline, index), plates),
         back,
         mark,
       })
@@ -844,7 +840,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       onSelect={select}
       guides={guides || over}
       // A phone has no switch for it.
-      snapping={compact || snapping}
+      snapping={snapping}
       drawing={drawing?.kind === 'clear' ? 'free' : !!drawing}
       clear={clearShown}
       pulling={!!selected && pulled === selected}
@@ -971,6 +967,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
         element={shown}
         onSelect={select}
         guides={guides}
+        snapping={snapping}
+        onSnapping={snap}
         onGuides={setGuides}
         opened={opened}
         wording={wording}
