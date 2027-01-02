@@ -88,7 +88,7 @@ export const book: MockupKind = {
     { id: 'finish', values: FINISHES },
   ],
   views: VIEWS,
-  slider: { min: 0.05, max: 0.22 },
+  slider: { min: 0.05, max: 0.22, own: true },
   start: { choices: { binding: 'hard', finish: 'matte' }, view: 'stand', light: 'sun', ground: 'auto' },
   arrange,
   glsl: GLSL,

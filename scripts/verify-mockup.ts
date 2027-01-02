@@ -30,7 +30,7 @@ assert.deepEqual(readLook(record, { pressing: 'smoke', light: 'soft', view: 'bot
 // A kind is whole: its words in both languages, its pictures, a start that it has, and scenes that stand in their frame.
 for (const kind of MOCKUPS as readonly MockupKind[]) {
   const { id, sides, choices, views, start, plate } = kind
-  const words = ['', '.slider', ...(kind.spins ? ['.spin'] : []), ...sides.flatMap((side, at) => [`.side.${side.id}`, ...(at ? [`.side.${side.id}.of`] : [])]), ...choices.flatMap((choice) => ['', ...choice.values.map((value) => `.${value}`)].map((value) => `.${choice.id}${value}`)), ...Object.keys(views).map((view) => `.view.${view}`)]
+  const words = ['', '.slider', ...(kind.spins ? ['.spin'] : []), ...(kind.cut ? ['.fill'] : []), ...sides.flatMap((side, at) => [`.side.${side.id}`, ...(at ? [`.side.${side.id}.of`] : [])]), ...choices.flatMap((choice) => ['', ...choice.values.map((value) => `.${value}`)].map((value) => `.${choice.id}${value}`)), ...Object.keys(views).map((view) => `.view.${view}`)]
   for (const [locale, messages] of Object.entries(MESSAGES)) for (const word of words) assert.ok((messages as Record<string, string>)[`mockup.${id}${word}`], `${locale} has no word for mockup.${id}${word}`)
   const pictures = [id, ...choices.filter((choice) => choice.tiles && choice.id !== plate?.choice).flatMap((choice) => choice.values.map((value) => `${id}-${value}`))]
   for (const picture of pictures) assert.ok(existsSync(`public/mockups/${picture}.jpg`), `no public/mockups/${picture}.jpg: npm run render:mockup-tiles -- --only ${id}`)
@@ -63,6 +63,9 @@ for (const kind of MOCKUPS as readonly MockupKind[]) {
 }
 const wall = mockupKind('poster')!.views.side
 assert.ok(wall.camera.az + turnedBy(wall, STRAIGHT, { az: -900 }).az > -80, 'a hand can turn a poster until it is seen from behind the wall')
+assert.ok(mockupKind('poster')!.views.room.camera.el + turnedBy(mockupKind('poster')!.views.room, STRAIGHT, { el: -900 }).el >= 0, 'a hand can turn a poster until it is seen from under the floor')
+assert.equal(readLook(mockupKind('book')!, { amount: 0.2 }).amount, 0.2)
+assert.equal(readLook(mockupKind('book')!, { amount: 2 }).amount, undefined)
 console.log('ok every kind has its words, its pictures, and room for what stands in each view')
 
 // Two thirds red, a third near black: red is the vinyl, and a cover of one colour still has three.
@@ -376,6 +379,36 @@ try {
     for (const { id, values, tiles } of kind.choices) if (tiles) for (const value of values) if (value !== kind.start.choices[id]) await press('button', `${id}.${value}`)
     await other.context().close()
   }
+  // A back of another shape stands whole on one of the cover's, and one that cannot be drawn is forgotten with it.
+  const book = await open('#/mockup?page=cover&as=book')
+  await drawn(book)
+  await book.evaluate(() => {
+    const kept = JSON.parse(localStorage.getItem('axis-studio:page:cover')!)
+    localStorage.setItem('axis-studio:page:wide', JSON.stringify({ ...kept, name: 'Wide', page: { ...kept.page, canvas: '16:9' } }))
+    localStorage.setItem('axis-studio:page:broken', JSON.stringify({ ...kept, name: 'Broken', page: { ...kept.page, wear: { dirt: 0.6, wear: 0.6 } } }))
+    localStorage.setItem('axis-studio:mockup:book:cover', JSON.stringify({ sides: { back: 'wide' }, amount: 0.2 }))
+  })
+  await book.reload()
+  await drawn(book)
+  const shapes = await book.locator('.mockup-side img').evaluateAll((images: HTMLImageElement[]) => images.map((image) => image.naturalWidth / image.naturalHeight))
+  assert.ok(Math.abs(shapes[0] - shapes[2]) < 0.02, `a wide back is squeezed onto the book: ${shapes}`)
+  assert.equal(Number(await book.getByRole('slider', { name: 'Thickness' }).inputValue()), 0.2, 'the thickness of a book is forgotten')
+  const backMenu = (name: string) => book.locator('.mockup-side').filter({ hasText: 'Back' }).click().then(() => book.getByRole('menuitem', { name }).click())
+  // Its dirt never arrives.
+  await book.route('**/materials/**', (route) => route.fulfill({ contentType: 'image/webp', body: 'no picture' }))
+  await backMenu('Broken')
+  const save2 = book.getByRole('button', { name: 'Export PNG' })
+  await book.waitForFunction(() => /cannot be drawn|could not be drawn/i.test(document.body.innerText))
+  assert.ok(await save2.isDisabled())
+  await backMenu('Wide')
+  await book.waitForFunction(() => !/cannot be drawn|could not be drawn/i.test(document.body.innerText))
+  assert.ok(await save2.isEnabled(), 'a side that could not be drawn keeps the picture from being saved')
+  // A page that was a record before there were other kinds opens as one.
+  await book.evaluate(() => localStorage.setItem('axis-studio:record:wide', '{"pressing":"smoke"}'))
+  await book.goto(`${home}#/mockup?page=wide`)
+  await book.getByRole('radio', { name: 'Record', exact: true }).or(book.getByRole('button', { name: 'Record', exact: true })).first().waitFor()
+  assert.equal(await book.evaluate(() => localStorage.getItem('axis-studio:mockup-kind:wide')), 'record', 'a page with a record of its own opens as something else')
+  await book.context().close()
   // The address records had before there were other kinds.
   const before = await open('#/record?page=cover')
   await before.waitForURL(/#\/mockup\?page=cover&as=record$/)

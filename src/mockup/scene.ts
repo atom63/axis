@@ -91,8 +91,8 @@ export function into({ turn, tilt = 0, over }: Thing): number[] {
 }
 
 /** How far a hand can turn a view: over the table to just above it, before a wall never behind it. */
-export function turnedBy({ camera: { wall, el, az } }: View, now: Turned, by: Partial<Turned>): Turned {
-  const [low, high] = wall ? [-50, 60] : [8, 90]
+export function turnedBy({ camera: { wall, el, az, low: least } }: View, now: Turned, by: Partial<Turned>): Turned {
+  const [low, high] = wall ? [least ?? -50, 60] : [8, 90]
   const round = now.az + (by.az ?? 0)
   return { az: wall ? clamp(round, -72 - az, 72 - az) : round, el: clamp(now.el + (by.el ?? 0), low - el, high - el), zoom: clamp(now.zoom * (by.zoom ?? 1), 0.16, 2) }
 }

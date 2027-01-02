@@ -16,7 +16,7 @@ export interface Size {
 
 export interface Side {
   id: string
-  /** Of its print, px. Without it the print has the shape of its own page. */
+  /** Of its print, px. Without it the print is as large as the cover's, which has the shape of its page. */
   size?: Size
   round?: boolean
   /** What stands there until it has a page of its own. Every side but the first, which is the cover, has one. */
@@ -36,7 +36,7 @@ export interface Choice {
 
 export interface View {
   /** Around `at`, in degrees: over the table, or with `wall`, to the side and up from straight before it. */
-  camera: { at?: Point | ((shape: number) => Point); dist: number; el: number; az: number; lens?: number; wall?: boolean }
+  camera: { at?: Point | ((shape: number) => Point); dist: number; el: number; az: number; lens?: number; wall?: boolean; /** The least `el` a hand can turn it to. */ low?: number }
   /** How much of its height the picture sees at a distance of 1, and its width in those terms. Without them everything that stands there is in the picture, with this much air. */
   frame?: { fov: number; width: number }
   air?: number
@@ -71,15 +71,15 @@ export interface Arranged {
 export interface MockupKind {
   id: string
   sides: readonly [Side, ...Side[]]
-  choices: readonly Choice[]
+  choices: readonly [Choice, ...Choice[]]
   views: Readonly<Record<string, View>>
-  /** What the slider under the picture moves. */
-  slider: { min: number; max: number; when?: (choices: Choices) => boolean }
+  /** What the slider under the picture moves: how it lies in a view, or with `own` a measure it has in all of them, which is kept. */
+  slider: { min: number; max: number; own?: boolean; when?: (choices: Choices) => boolean }
   /** It can turn by itself. */
   spins?: boolean
   /** Whether a colour of the cover is part of it. */
   colored?: (choices: Choices) => boolean
-  /** A cover of another shape is cut to this one, or stands whole on it. */
+  /** A cover of another shape is cut to this one, or stands whole on it; `mockup.<id>.fill` is the word for cutting. */
   cut?: number
   start: { choices: Choices; view: string; light: LightId; ground: SheetGround }
   arrange: (setting: Setting) => Arranged

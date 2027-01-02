@@ -479,7 +479,7 @@ export const zh = {
   'mockup.made': '改回按封面生成',
   'mockup.pages': '换成我的画面',
   'mockup.chosen': '正在用',
-  'mockup.fill': '裁成方形铺满',
+  'mockup.record.fill': '裁成方形铺满',
   'mockup.color': '颜色',
   'mockup.color.nth': '封面里的第 {number} 个颜色',
   'mockup.scene': '场景',

@@ -15,11 +15,13 @@ export type Prints = Readonly<Record<string, HTMLCanvasElement>>
 interface Drawn {
   /** The page it shows, and how: another tab that writes any page has all of them read again, so what they say is compared. */
   of: string
-  size?: Size
   picture: HTMLCanvasElement
   tile: string
   colors?: CoverColors
 }
+
+/** Whether a picture is a print of this size. */
+const fits = (picture: HTMLCanvasElement, size: Size | undefined) => picture.width === size?.width && picture.height === size.height
 
 interface Shown {
   cover?: AxisPage
@@ -50,16 +52,24 @@ export function useSides({ sides }: MockupKind, { cover, name, own, fill }: Show
     const asked = JSON.parse(key) as Record<string, string | undefined>
     void (async () => {
       // One after the other, the cover first: they share the renderer, and the colours come from it.
-      for (const { id, size } of sides) {
+      for (const { id, size: own } of sides) {
         const of = asked[id]
-        if (!of || latest.current[id]?.of === of) continue
+        const cover = id === front ? undefined : latest.current[front]?.picture
+        const size = own ?? (cover && { width: cover.width, height: cover.height })
+        if (!of) continue
+        const now = latest.current[id]
+        if (now?.of === of && (id === front || fits(now.picture, size))) {
+          // It was there before one that could not be drawn.
+          setFailed((side) => (side === id ? undefined : side))
+          continue
+        }
         try {
           // Sides with the same page, as of one poster hung three times, are drawn once.
-          const same = Object.values(latest.current).find((other) => other.of === of && other.size === size)
+          const same = Object.values(latest.current).find((other) => other.of === of && fits(other.picture, size))
           const picture = same?.picture ?? (await drawSide(JSON.parse(of.replace(/^fill/, '')) as AxisPage, size, of.startsWith('fill'), stop.signal))
           if (stop.signal.aborted) return
           const colors = id === front ? coverColors(drawnAt(picture, READ, READ).getContext('2d')!.getImageData(0, 0, READ, READ).data) : undefined
-          latest.current = { ...latest.current, [id]: { of, size, picture, tile: same?.tile ?? shrunk(picture, TILE).toDataURL('image/jpeg', 0.85), colors } }
+          latest.current = { ...latest.current, [id]: { of, picture, tile: same?.tile ?? shrunk(picture, TILE).toDataURL('image/jpeg', 0.85), colors } }
           setDrawn(latest.current)
           setFailed((now) => (now === id ? undefined : now))
         } catch (caught) {

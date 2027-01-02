@@ -87,7 +87,7 @@ export function MockupPage({ id, as, listed }: { id: string; as?: string; listed
   const choices = choicesOf(kind, look.choices)
 
   const [moved, setMoved] = useState<Partial<Record<string, number>>>({})
-  const amount = moved[look.view] ?? kind.views[look.view].amount
+  const amount = look.amount ?? moved[look.view] ?? kind.views[look.view].amount
   const [spinning, setSpinning] = useState(false)
   const [turned, setTurned] = useState(false)
   const [works, setWorks] = useState(true)
@@ -251,7 +251,7 @@ export function MockupPage({ id, as, listed }: { id: string; as?: string; listed
           {!kind.slider.when || kind.slider.when(look.choices) ? (
             <div className="mockup-dock__pull">
               <span>{t(own('slider'))}</span>
-              <Slider min={kind.slider.min} max={kind.slider.max} step={0.01} value={amount} getThumbAriaLabel={() => t(own('slider'))} onValueChange={(next) => setMoved({ ...moved, [look.view]: next as number })} />
+              <Slider min={kind.slider.min} max={kind.slider.max} step={0.01} value={amount} getThumbAriaLabel={() => t(own('slider'))} onValueChange={(next) => (kind.slider.own ? change({ amount: next as number }) : setMoved({ ...moved, [look.view]: next as number }))} />
               {kind.spins ? (
                 <Button variant={spinning ? 'secondary' : 'ghost'} tone={spinning ? undefined : 'muted'} size="sm" aria-pressed={spinning} onClick={() => setSpinning(!spinning)}>
                   {spinning ? <Pause aria-hidden /> : <Disc3 aria-hidden />}
@@ -291,7 +291,7 @@ export function MockupPage({ id, as, listed }: { id: string; as?: string; listed
             ))}
           </div>
           <ImportInput ref={picker} onFile={bring} />
-          {!cut ? null : <SwitchField id="mockup-fill" label={t('mockup.fill')} checked={!!look.fill} onChange={(fill) => change({ fill: fill || undefined })} />}
+          {!cut ? null : <SwitchField id="mockup-fill" label={t(own('fill'))} checked={!!look.fill} onChange={(fill) => change({ fill: fill || undefined })} />}
         </Section>
         <Section title={t(own(choices[0].id))}>
           {choices.map((choice) =>

@@ -477,7 +477,7 @@ export const en: Messages = {
   'mockup.made': 'Make it from the cover again',
   'mockup.pages': 'Use one of my pages',
   'mockup.chosen': 'In use',
-  'mockup.fill': 'Crop to a square',
+  'mockup.record.fill': 'Crop to a square',
   'mockup.color': 'Colour',
   'mockup.color.nth': 'Colour {number} of the cover',
   'mockup.scene': 'Scene',

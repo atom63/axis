@@ -69,7 +69,7 @@ export function mockupHref(page: string, kind?: string, listed = false) {
 export type MockupSearch = { page?: string; as?: string; from?: 'list' }
 
 export function validateMockupSearch(search: Record<string, unknown>): MockupSearch {
-  const as = typeof search.as === 'string' && /^[a-z]+$/.test(search.as) ? { as: search.as } : {}
+  const as = typeof search.as === 'string' && /^[a-z][a-z0-9-]*$/.test(search.as) ? { as: search.as } : {}
   return isPageId(search.page) ? { page: search.page, ...as, ...(search.from === 'list' ? { from: 'list' as const } : {}) } : as
 }
 

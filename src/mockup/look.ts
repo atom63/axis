@@ -14,6 +14,8 @@ export interface MockupLook {
   ground: SheetGround
   view: string
   frame: FrameId
+  /** Where its slider stands, for a kind whose measure that is. */
+  amount?: number
   /** A cover of another shape than the kind's: cut to it, or whole on a ground of its own colour. */
   fill?: boolean
 }
@@ -45,6 +47,8 @@ export function readLook(kind: MockupKind, raw: unknown): MockupLook {
   }
   if (typeof given.color === 'string' && /^#[0-9a-f]{6}$/.test(given.color)) look.color = given.color
   if (given.fill === true) look.fill = true
+  const { own, min, max } = kind.slider
+  if (own && typeof given.amount === 'number' && given.amount >= min && given.amount <= max) look.amount = given.amount
   return look
 }
 
@@ -84,9 +88,9 @@ export function coverOf(page: string): string {
 
 export const keepKind = (page: string, kind: string) => write(LAST + page, kind)
 
-/** The kind a page was last shown as; else a square is a record, and any other shape a poster. */
+/** The kind a page was last shown as, a record if it was one before there were others; else a square is a record, and any other shape a poster. */
 export function kindOf(page: string): MockupKind {
-  const square = (keptPage(page)?.page as { canvas?: string } | undefined)?.canvas === '1:1'
-  return mockupKind(read(LAST + page)) ?? MOCKUPS.find(({ id }) => id === (square ? 'record' : 'poster'))!
+  const record = read(KEY('record') + page) !== null || (keptPage(page)?.page as { canvas?: string } | undefined)?.canvas === '1:1'
+  return mockupKind(read(LAST + page)) ?? MOCKUPS.find(({ id }) => id === (record ? 'record' : 'poster'))!
 }
 

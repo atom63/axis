@@ -100,7 +100,7 @@ const VIEWS: Record<string, View> = {
   front: { camera: { dist: 9, el: 0, az: 0, wall: true }, air: 0.16, amount: 0.5 },
   side: { camera: { dist: 7, el: -5, az: -36, wall: true, lens: 0.012 }, air: 0.1, amount: 0.7 },
   row: { camera: { dist: 11, el: 0, az: 0, wall: true }, air: 0.08, amount: 0.5 },
-  room: { camera: { dist: 9, el: 6, az: 20, wall: true }, air: 0.42, amount: 0.5 },
+  room: { camera: { dist: 9, el: 6, az: 20, wall: true, low: 0 }, air: 0.42, amount: 0.5 },
   detail: { camera: { at: (shape) => [half(shape)[0] * 0.62, half(shape)[1] * 0.68, 0], dist: 4, el: 10, az: 34, wall: true, lens: 0.03 }, frame: { fov: 0.24, width: 0.6 }, amount: 0.6 },
 }
 
