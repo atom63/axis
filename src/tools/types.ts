@@ -100,7 +100,7 @@ export interface ToolRunRequest {
   place?: { turn: number; w?: number; h?: number }
   /** Spot separation is on: a picture that places a photo is gradient-mapped at full strength first. */
   premap?: true
-  /** Shown for a moment while a loop plays: a tool with `drafts` draws it half as fine. */
+  /** Shown for a moment, while a loop plays or a hand changes it: a tool with `drafts` draws it half as fine. */
   draft?: true
 }
 
@@ -201,6 +201,8 @@ export interface ToolDefinition {
   inkOnly?: true
   /** Takes long to draw and can draw a frame half as fine, looking the same but for its finest detail. */
   drafts?: true
+  /** Turned by hand, so a change shows as a draft first and the fine picture follows. */
+  sketches?: true
   palettes: ToolPalettePreset[]
   presets: ToolPreset[]
   /** Default output size (its ratio is the default ratio); defaults to a 1600 square. */

@@ -374,5 +374,26 @@
       "desktop": "2dbb473184",
       "girder": "cdde3c0cad"
     }
+  },
+  "object-3d": {
+    "solid.kind": {
+      "ring": "149af3f586",
+      "knot": "9049b32a40",
+      "burr": "7f9f75426d",
+      "flare": "e2bb1b24b7",
+      "corner": "84b2c48af0",
+      "crest": "fde69ab1b6",
+      "frame": "6abe079a6f",
+      "vine": "7c4a69c6d5"
+    },
+    "solid.look": {
+      "chrome": "149af3f586",
+      "soft": "b38bf1e441",
+      "acid": "e0d29dceb1",
+      "black": "dab90d9a18",
+      "gold": "ca40d2e3f7",
+      "oil": "a823ea75b2",
+      "colour": "4f5c0789b7"
+    }
   }
 }

@@ -262,6 +262,9 @@ export async function drawGraphic(element: Graphic, request: ReturnType<typeof e
   return picture
 }
 
+/** How long a hand is still before the fine drawing starts, ms. */
+const REST = 180
+
 interface Wanted {
   id: string
   key: string
@@ -270,6 +273,8 @@ interface Wanted {
   draw: (signal: AbortSignal) => Promise<ShownPicture>
   /** A change waits for the drawing before it instead of ending it. */
   steady?: boolean
+  /** A rough drawing that is shown until the fine one is there. A change waits for it, so that a hand sees it move. */
+  sketch?: (signal: AbortSignal) => Promise<ShownPicture>
 }
 
 /** The drawing of an element's picture that was asked for last. */
@@ -295,6 +300,13 @@ function wantedOf(page: ResolvedPage, element: ResolvedElement): Wanted | undefi
         const picture = await drawGraphic(element, request, key, signal)
         return { ...picture, key, href: shownFrom(id, picture) }
       },
+      ...(element.config.tool.sketches && {
+        sketch: async (signal) => {
+          const draft = { ...request, draft: true as const }
+          const picture = pictureOf(await renderOutput(element.config.tool.id, draft, { lane: 0, signal }), draft)
+          return { ...picture, key: `${key} sketch`, href: shownFrom(id, picture) }
+        },
+      }),
     }
   }
   if (element.kind !== 'sheet') return undefined
@@ -340,16 +352,47 @@ export function usePagePictures(page: ResolvedPage | undefined, ready: boolean) 
       controller.abort()
       running.delete(id)
     }
-    const start = ({ id, key, draw }: Wanted) => {
+    const show = (id: string, picture: ShownPicture) =>
+      setPictures((current) => {
+        const old = current[id]
+        // The old address is still on screen until the next paint.
+        if (old) setTimeout(() => URL.revokeObjectURL(old.href), 1000)
+        return { ...current, [id]: picture }
+      })
+    const start = ({ id, key, draw, steady, sketch }: Wanted) => {
       const run: Run = { key, controller: new AbortController() }
       running.set(id, run)
       if (held.current.get(id) === key) return
-      run.busy = true
       const done = () => {
         run.busy = false
         if (run.next) start(run.next)
       }
-      draw(run.controller.signal).then(
+      const { signal } = run.controller
+      // One that is on the page already changes under a hand; one that comes onto it is drawn fine at once.
+      const first = sketch && held.current.has(id) && !cachedOutput(key) ? sketch : undefined
+      run.busy = Boolean(steady || first)
+      const drawn = async () => {
+        if (first) {
+          // Without it there is still the fine one.
+          const rough = await first(signal).catch(() => undefined)
+          if (rough && running.get(id) !== run) URL.revokeObjectURL(rough.href)
+          else if (rough) {
+            held.current.set(id, rough.key)
+            show(id, rough)
+          }
+          signal.throwIfAborted()
+          run.busy = false
+          if (run.next) {
+            start(run.next)
+            throw new DOMException('Overtaken', 'AbortError')
+          }
+          // A hand at rest for a moment may go on: a fine drawing under way cannot be stopped, and would hold up the next rough one.
+          await new Promise((rest) => setTimeout(rest, REST))
+          signal.throwIfAborted()
+        }
+        return draw(signal)
+      }
+      drawn().then(
         (picture) => {
           if (running.get(id) !== run) {
             URL.revokeObjectURL(picture.href)
@@ -357,12 +400,7 @@ export function usePagePictures(page: ResolvedPage | undefined, ready: boolean) 
           }
           setFailed((current) => (id in current ? Object.fromEntries(Object.entries(current).filter(([other]) => other !== id)) : current))
           held.current.set(id, key)
-          setPictures((current) => {
-            const old = current[id]
-            // The old address is still on screen until the next paint.
-            if (old) setTimeout(() => URL.revokeObjectURL(old.href), 1000)
-            return { ...current, [id]: picture }
-          })
+          show(id, picture)
           done()
         },
         (error: unknown) => {
@@ -381,7 +419,7 @@ export function usePagePictures(page: ResolvedPage | undefined, ready: boolean) 
         continue
       }
       // A hand that folds a sheet sees it move: what is being drawn is finished and shown, then only the newest is drawn.
-      if (run?.busy && item.steady) {
+      if (run?.busy && (item.steady || item.sketch)) {
         run.next = item
         continue
       }

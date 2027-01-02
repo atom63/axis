@@ -323,7 +323,10 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   `metal` or `flat`; `corner` grows from the top left, so turn it by 90, 180 or 270 for the other three. Frames and strips (`plate`, `pod`, `form`, `desktop`, `girder`, `chain`, `flow`, `phases`,
   `scope`, `ruler`, `matrix`, `speed`) fill any `w` and `h`; the others keep their shape. `future.line` is in page px at any size, at most a twelfth of the part's short side (on metal it is how thick the thorns are, and `ball`, `ripple`,
   `flow`, `finger`, `burst` and `speed` have none). Another `seed` is another one, but for `chain`, `phases`, `speed`, `plate`, `pod` and `desktop`. They carry no words:
-  set those as text. Key `<id>.parameters.future.run` from 0 to 1, linear, for a loop.
+  set those as text. Key `<id>.parameters.future.run` to 0 at `t` 0 and to 0.999 at `t` 0.999, linear, for a loop.
+- `object-3d` is a solid of liquid metal with clear ground round it; `solid.kind` picks it, `solid.look` the metal and its light, and another `seed` grows another one.
+  `solid.turn` (0 to 1, once round) and `solid.tilt` (degrees) say where it is seen from. It keeps its shape in any `w` and `h`. Key
+  `<id>.parameters.solid.turn` to 0 at `t` 0 and to 0.999 at `t` 0.999, linear, for a loop.
 - `every-version` lays one copy out `version.count` times and prints them all on one page; the last is on top, left open in the ink. In `facts` a
   line is a block, `/` breaks it and `#` is the number of the version. Another `seed` is another pile, and a lower count shows an earlier version of
   the same pile. Key `<id>.parameters.version.open` from 0 to 1 to take the print apart, or `version.count` from 1 up to watch it being printed.

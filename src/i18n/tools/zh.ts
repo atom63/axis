@@ -1921,6 +1921,67 @@ export const zhTools: ToolTexts = {
         "metal-wisteria": "液态金属 · 紫藤"
       }
     },
+    "object-3d": {
+      "name": "3D 物件",
+      "description": "液态金属的荆棘环、结、刺球和边框，八种真正的立体形。换种子就长成另一个，能转到任何角度，也能整圈转动。",
+      "inputs": {},
+      "params": {
+        "solid.kind": {
+          "label": "形体",
+          "options": {
+            "ring": "荆棘环",
+            "knot": "荆棘结",
+            "burr": "刺球",
+            "flare": "长芒星",
+            "corner": "荆棘角",
+            "crest": "荆棘横饰",
+            "frame": "荆棘框",
+            "vine": "荆棘条"
+          }
+        },
+        "solid.look": {
+          "label": "质感",
+          "hint": "金属和照着它的光。强调色跟着配色走。",
+          "options": {
+            "chrome": "镀铬",
+            "soft": "柔光铬",
+            "acid": "条纹铬",
+            "black": "黑铬",
+            "gold": "金",
+            "oil": "油膜",
+            "colour": "强调色"
+          }
+        },
+        "solid.turn": {
+          "label": "旋转",
+          "hint": "绕竖轴转一整圈。1 和 0 是同一张，能无缝循环。"
+        },
+        "solid.tilt": {
+          "label": "俯仰",
+          "hint": "往右，上边朝你倒过来。"
+        },
+        "solid.dense": {
+          "label": "疏密",
+          "hint": "往右，刺更多。"
+        },
+        "solid.weight": {
+          "label": "粗细"
+        },
+        "solid.long": {
+          "label": "刺长"
+        }
+      },
+      "presets": {
+        "ring": "荆棘环",
+        "knot": "荆棘结",
+        "burr": "刺球",
+        "flare": "长芒星",
+        "corner": "荆棘角",
+        "crest": "荆棘横饰",
+        "frame": "荆棘框",
+        "vine": "荆棘条"
+      }
+    },
     "future-parts": {
       "name": "复古未来元素",
       "description": "液态金属荆棘、线框空间、假仪表和信息框，三十种画好的小元素。都能换疏密，大多还能换粗细和样子，也都能动。",

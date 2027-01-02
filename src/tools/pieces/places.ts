@@ -1,4 +1,5 @@
 import { futureKind, FUTURE_PARTS } from '../future-parts/kinds'
+import { solidKind, SOLIDS } from '../object-3d/kinds'
 import { isCjk } from '../layout/typeset'
 import type { ToolDefinition, ToolInputValues, ToolParameterValues } from '../types'
 import { fmt } from './draw'
@@ -190,6 +191,13 @@ export const PLACES = {
     exact: true,
     size: (parameters) => {
       const { w, h } = FUTURE_PARTS[futureKind(parameters)]
+      return { w, h, turn: 0 }
+    },
+  },
+  'object-3d': {
+    printed: true,
+    size: (parameters) => {
+      const { w, h } = SOLIDS[solidKind(parameters)]
       return { w, h, turn: 0 }
     },
   },

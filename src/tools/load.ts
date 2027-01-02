@@ -44,6 +44,7 @@ const LOADERS: Record<string, Loader> = {
   texture: async () => (await import('./texture')).textureTool,
   'barrier-grid': async () => (await import('./barrier-grid')).barrierGridTool,
   'future-parts': async () => (await import('./future-parts')).futurePartsTool,
+  'object-3d': async () => (await import('./object-3d')).object3dTool,
   'every-version': async () => (await import('./every-version')).everyVersionTool,
 }
 
