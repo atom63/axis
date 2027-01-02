@@ -93,6 +93,23 @@ export const properties: Property[] = [
     },
   },
   {
+    name: 'a page opened from a thing that a page takes several of has it in a frame with room round it, for every preset',
+    fix: 'Future Parts opened over the whole page, where no hand could move it',
+    check: () => {
+      const many = tools.filter(({ piece }) => piece?.many)
+      assert(many.length > 1, 'no tool is a thing of which a page takes several')
+      for (const tool of many) {
+        for (const preset of tool.presets) {
+          const read = resolvePage(toolPage(tool, { preset: preset.id }), tools)
+          const frame = read.elements.find(({ id }) => id === tool.id)?.frame
+          const { width, height } = RATIO_SIZES[read.canvas]
+          assert(frame && 'x' in frame, `${tool.id}/${preset.id} lies over the whole page`)
+          assert(Math.min(frame.x, frame.y, width - frame.x - frame.w, height - frame.y - frame.h) >= 0.1 * width, `${tool.id}/${preset.id} has no room to be moved`)
+        }
+      }
+    },
+  },
+  {
     name: 'a character no face has is named, however often the picture is drawn, and nothing else is',
     fix: 'emoji and Arabic vanished from a picture without a word',
     check: async () => {
