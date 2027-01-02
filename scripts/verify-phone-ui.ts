@@ -191,7 +191,24 @@ try {
   await done.tap()
   await open.waitFor({ state: 'detached' })
 
-  // A finger drags what it is on, off the grid.
+  // A finger drags what it is on by whole columns and rows, like a mouse, until the grid lets go of it.
+  {
+    const snap = page.locator('.phone-strip').getByRole('button', { name: '吸附到网格' })
+    if ((await snap.getAttribute('aria-pressed')) !== 'true') throw new Error('a drag should keep to the grid until someone says otherwise')
+    const cells = () => page.evaluate(() => Object.keys(localStorage).filter((key) => /^axis-studio:page:/.test(key)).flatMap((key) => {
+      const { elements, overrides } = JSON.parse(localStorage.getItem(key)!).page
+      return elements.filter(({ text }: { text?: string }) => text).map((element: { id: string; frame?: unknown }) => overrides?.[element.id]?.frame ?? element.frame)
+    }))
+    const [stood] = await cells()
+    const from = middleOf(await boxOf('.phone-editor [data-element^="text"]'))
+    await gesture([from], [[from[0] + 35, from[1] + 52]])
+    await page.waitForTimeout(600)
+    const [stands] = await cells()
+    if (!stood?.columns || !stands?.columns || stands.rows[0] <= stood.rows[0]) throw new Error(`a finger should drag the words by whole rows: ${JSON.stringify([stood, stands])}`)
+    await undo.tap()
+    await snap.tap()
+  }
+  // Off the grid they go where the finger goes.
   const was = await frame()
   const at = middleOf(await boxOf('.phone-editor [data-element^="text"]'))
   await gesture([at], [[at[0] + 40, at[1] + 57]])

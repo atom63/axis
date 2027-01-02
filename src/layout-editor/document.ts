@@ -1,15 +1,15 @@
 import { inReadingOrder } from '../page/reading'
 import type { AxisConfig } from '../config/types'
-import type { PageGrid } from '../page/grid'
+import { pageGrid, type PageGrid } from '../page/grid'
 import { copyTracks, dropInnerTracks, dropLostTracks } from '../page/motion'
 import { LAYOUT_TEXTS, type AxisPage, type Frame, type GraphicElement, type Override, type ShapeElement, type SheetElement, type TextElement } from '../page/types'
 import { isCjk } from '../tools/layout/typeset'
-import { defaultRatio, RATIO_SIZES } from '../tools/ratios'
+import { defaultRatio, RATIO_SIZES, type RatioId } from '../tools/ratios'
 import { formOf } from '../tools/forms'
 import { defaultToolParameters, PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { isGraphic, isShape, isSheet, isText, type PageElement } from './elementKinds'
-import { fitFrame } from './frames'
+import { fitFrame, middleFrame } from './frames'
 
 /* The page being edited and what a hand changes in it. Every edit returns a new page; nothing is changed in place. */
 
@@ -28,12 +28,13 @@ const ownWords = (tool: ToolDefinition, preset?: ToolPreset) => (Object.values(p
 const ALONE = 0.64
 
 /** Where a thing that a page takes several of lies when the page opens with it: in the middle, with room to move it. */
-function aloneFrame(tool: ToolDefinition, preset: ToolPreset | undefined, { width, height }: { width: number; height: number }): Frame | undefined {
-  if (!tool.piece?.many) return undefined
+function aloneFrame(tool: ToolDefinition, preset: ToolPreset | undefined, canvas: RatioId): Frame | undefined {
+  const grid = pageGrid(canvas)
+  if (!tool.piece?.many || !grid) return undefined
+  const { width, height } = RATIO_SIZES[canvas]
   const size = tool.piece.size({ ...defaultToolParameters(tool), ...preset?.parameters }, { width, height, margin: 0 })
   const scale = Math.min((ALONE * width) / size.w, (ALONE * height) / size.h)
-  const [w, h] = [Math.round(size.w * scale), Math.round(size.h * scale)]
-  return { x: Math.round((width - w) / 2), y: Math.round((height - h) / 2), w, h }
+  return middleFrame(grid, { w: size.w * scale, h: size.h * scale })
 }
 
 /** A page that shows a tool as its own page does: its first preset over the whole page, or in the middle of it, in the tool's ratio and the preset's palette. */
@@ -48,7 +49,7 @@ export function toolPage(tool: ToolDefinition, { preset: named, seed }: { preset
     canvas,
     ...(typeof palette === 'string' && tool.palettes.some(({ id }) => id === palette) ? { palette } : {}),
     ...(under?.overrides ? { overrides: under.overrides } : {}),
-    elements: [...(under?.elements ?? []), without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset), frame: aloneFrame(tool, preset, RATIO_SIZES[canvas]) })],
+    elements: [...(under?.elements ?? []), without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset), frame: aloneFrame(tool, preset, canvas) })],
   }
 }
 

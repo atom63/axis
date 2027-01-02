@@ -116,6 +116,17 @@ export function snapFrame(grid: PageGrid, rect: Rect): Frame {
   return { columns: span('x', rect.x, rect.w), rows: span('y', rect.y, rect.h) }
 }
 
+/** The whole columns and rows nearest to a size, in the middle of the page: as many are free before it as after. */
+export function middleFrame(grid: PageGrid, { w, h }: { w: number; h: number }): Frame {
+  const span = (along: 'x' | 'y', length: number): [number, number] => {
+    const { step, count } = axis(grid, along)
+    const taken = count - 2 * clamp(Math.round((count - (length + grid.gutter) / step) / 2), 0, Math.floor((count - 1) / 2))
+    const first = (count - taken) / 2 + 1
+    return [first, first + taken - 1]
+  }
+  return { columns: span('x', w), rows: span('y', h) }
+}
+
 /** The same box in canvas px, off the grid. */
 export function freeFrame(grid: PageGrid, frame: Frame): Frame {
   const { x, y, w, h } = frameRect(grid, frame)
