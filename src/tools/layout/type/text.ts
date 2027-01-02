@@ -1,5 +1,5 @@
 import { isSymbol } from './symbols'
-import { titlePieces } from '../poster'
+import { titlePieces } from '../titlePieces'
 import { isCjk } from '../typeset'
 
 /** The layer's four text fields, as the type posters read them. */

@@ -1,5 +1,5 @@
 import { gapsMet } from '../../outlines'
-import { titlePieces } from '../poster'
+import { titlePieces } from '../titlePieces'
 import { byScript, isCjk, tokenize } from '../typeset'
 import { abs, STEP, union, type Box } from './common'
 import { pairMeasures, smallText, nearestInk, type ArtMask, type Placed } from './cut'

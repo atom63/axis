@@ -78,7 +78,8 @@ async function open(address: string, options: Parameters<typeof browser.newConte
 /** The object once it has been drawn anew after this. */
 async function drawn(page: Page, act?: () => Promise<unknown>) {
   const stage = page.locator('.object-stage')
-  const clean = () => page.waitForFunction(() => Number(document.querySelector<HTMLElement>('.object-stage')?.dataset.samples) >= 3)
+  // Without a graphics card, and beside other checks, the first picture of a page can take most of a minute.
+  const clean = () => page.waitForFunction(() => Number(document.querySelector<HTMLElement>('.object-stage')?.dataset.samples) >= 3, undefined, { timeout: 120_000 })
   if (act) {
     await clean()
     await act()
@@ -207,7 +208,8 @@ try {
     ] as const) {
       const next = await drawn(page, async () => {
         await act()
-        if (what !== 'gold') await page.waitForTimeout(2500)
+        // A metal that grows anew takes as long as the machine needs; only then can it be saved.
+        await page.locator('button:enabled', { hasText: 'Export PNG' }).waitFor()
       })
       assert.ok(change(now, next) > 0.8, `${what} does not change the metal (${change(now, next).toFixed(2)})`)
       now = next

@@ -4,11 +4,6 @@
 // apart within 2px, no pixel of the two overlaps, the pair stays inside the type area and reaches from its top
 // to its bottom (or from side to side), and the art keeps at least 28% of the page's height. A title is never
 // outlined whole. `--out <dir>` writes poster + overlay pairs.
-import { chromium } from 'playwright'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { findTool } from '../src/tools'
-import { loadAllSampleImages } from '../src/tools/image/store'
 import { layoutQa } from '../src/tools/layout/layer'
 import type { ArtInk, PictureType } from '../src/tools/layout/type'
 import { PAGE, STEP, TOL } from '../src/tools/layout/type/common'
@@ -16,10 +11,9 @@ import { PICTURE_MIN } from '../src/tools/layout/type/picture'
 import { baselineInk, TypeDrawer } from '../src/tools/layout/type/setter'
 import { buildToolRequest } from '../src/tools/request'
 import type { RatioId } from '../src/tools/ratios'
+import { anyFailed, cutoutTool, fail, measured, outDir, saveImage } from './posterCheck'
 import { readToolAsset } from './toolAssets'
 
-const outArg = process.argv.indexOf('--out')
-const outDir = outArg > 0 ? process.argv[outArg + 1] : undefined
 const CASES = [
   { sample: 'table-lamp', palette: 'paper-moss', title: '夜读', subtitle: 'Night Reading', meta: '每周五 · 21:00' },
   { sample: 'chair', palette: 'studio-white', title: '城市更新计划', subtitle: 'Urban Renewal', meta: '南岸码头 · 2026.12.20' },
@@ -33,16 +27,10 @@ const CASES = [
 const RATIOS: RatioId[] = ['4:5', '1:1']
 const PICKS = [1, 2, 3, 4]
 
-const tool = findTool('subject-mask')
-if (!tool) throw new Error('no subject-mask tool')
-await tool.prepare?.(readToolAsset)
-await loadAllSampleImages(readToolAsset)
-const preset = tool.presets.find((p) => p.id === 'cutout')
+const { tool, preset } = await cutoutTool()
 
 interface Case { id: string; width: number; height: number; margin: number; place: { art: string; align: string }; poster: string; art: string; runs: { svg: string; base?: number }[] }
 const cases: Case[] = []
-let ok = true
-const fail = (message: string) => { console.log(`FAIL ${message}`); ok = false }
 for (const [ci, item] of CASES.entries()) {
   const face = 'face' in item ? item.face : undefined
   for (const ratio of face ? RATIOS.slice(0, 1) : RATIOS) {
@@ -79,19 +67,14 @@ for (const [ci, item] of CASES.entries()) {
   }
 }
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
-const tab = await browser.newPage()
-await tab.addInitScript('globalThis.__name = (f) => f')
-await tab.goto('about:blank')
-const results = await tab.evaluate(async ({ cases, wantImages, SECTION }) => {
-  const load = (svg: string) => new Promise<HTMLImageElement>((done, failed) => { const im = new Image(); im.onload = () => done(im); im.onerror = failed; im.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` })
+const results = await measured({ cases, wantImages: !!outDir, SECTION: STEP.section }, async ({ cases, wantImages, SECTION }) => {
   const out = []
   for (const c of cases) {
     const [W, H] = [c.width, c.height]
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H
     const cx = cv.getContext('2d', { willReadFrequently: true })!
     const scan = async (svg: string) => {
-      cx.clearRect(0, 0, W, H); cx.drawImage(await load(svg), 0, 0, W, H)
+      cx.clearRect(0, 0, W, H); cx.drawImage(await loadSvg(svg), 0, 0, W, H)
       const d = cx.getImageData(0, 0, W, H).data
       const top = new Array(W).fill(-1), bottom = new Array(W).fill(-1), on = new Uint8Array(W * H)
       let [l, r, t, b, n] = [1e9, -1, 1e9, -1, 0]
@@ -121,7 +104,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, SECTION }) => {
       const sheet = document.createElement('canvas'); sheet.width = 2 * W + 16; sheet.height = H
       const s = sheet.getContext('2d')!
       s.fillStyle = '#777'; s.fillRect(0, 0, sheet.width, H)
-      const poster = await load(c.poster)
+      const poster = await loadSvg(c.poster)
       s.drawImage(poster, 0, 0, W, H); s.drawImage(poster, X, 0, W, H)
       s.fillStyle = 'rgba(239,230,216,0.78)'; s.fillRect(X, 0, W, H)
       s.strokeStyle = 'rgba(17,17,17,0.55)'; s.lineWidth = 1; s.setLineDash([4, 5]); s.strokeRect(X + c.margin, c.margin, W - 2 * c.margin, H - 2 * c.margin); s.setLineDash([])
@@ -141,8 +124,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, SECTION }) => {
     out.push({ id: c.id, gap, overlap, margins, fill, artShare: (A.b - A.t) / H, margin: c.margin, image })
   }
   return out
-}, { cases, wantImages: !!outDir, SECTION: STEP.section })
-await browser.close()
+})
 
 let [worstGap, worstMargin] = [0, 0]
 for (const r of results) {
@@ -158,8 +140,8 @@ for (const r of results) {
   const wide = l - r.margin <= TOL + 1 && right - r.margin <= TOL + 1
   if (!tall && !wide) fail(`${r.id}: the pair fills neither the height nor the width of the type area (margins ${t}/${right}/${b}/${l})`)
   if (r.artShare < PICTURE_MIN - 0.01) fail(`${r.id}: the art is ${(r.artShare * 100).toFixed(0)}% of the page's height`)
-  if (outDir && r.image) { mkdirSync(outDir, { recursive: true }); writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64')) }
+  saveImage(r.id, r.image)
 }
 console.log(`${results.length} picture posters (page ${PAGE}px short side): worst gap miss ${worstGap}px, worst margin miss ${worstMargin}px, smallest fill ${(Math.min(...results.map((r) => r.fill)) * 100).toFixed(0)}%`)
-if (!ok || !results.length) { console.log('verify:picture-posters FAILED'); process.exit(1) }
+if (anyFailed() || !results.length) { console.log('verify:picture-posters FAILED'); process.exit(1) }
 console.log('verify:picture-posters ok')

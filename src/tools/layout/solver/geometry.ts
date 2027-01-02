@@ -104,13 +104,6 @@ export function leadFactor(p: LayoutProblem): number {
   return pageGrid(p).lead / roleSizes(p).body
 }
 
-/** The first baseline-grid line at or below y. */
-export function snapToBaseline(p: LayoutProblem, y: number): number {
-  const c = contentBox(p)
-  const { lead } = pageGrid(p)
-  return c.y + Math.ceil((y - c.y) / lead - 1e-6) * lead
-}
-
 /** A break after one of these, or at a space, reads as a natural line end. */
 const BREAK_AFTER = new Set([...'，。：；、！？,.:;!?)）」』'])
 const LATIN = /[A-Za-z0-9]/
@@ -177,12 +170,6 @@ export function rawTitleSize(p: LayoutProblem, headWidth: number): number {
   const unit = Math.max(...titleLines(p, headWidth).map((line) => p.measure.width(line, 1, true)))
   if (unit <= 0) return 0
   return Math.min(headWidth / unit, roleSizes(p).titleMax)
-}
-
-/** 0 when there is no title or the title would fall below titleMin. */
-export function fitTitleSize(p: LayoutProblem, headWidth: number): number {
-  const size = rawTitleSize(p, headWidth)
-  return size >= roleSizes(p).titleMin ? size : 0
 }
 
 /** Role sizes with the layout's own overrides (the fallback's shrunk text). */

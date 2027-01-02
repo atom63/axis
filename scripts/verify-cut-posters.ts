@@ -11,11 +11,8 @@
 //    top left corner, the picture leaves the page at the right and the bottom and keeps two thirds of its ink.
 //
 // A title longer than three characters is never set behind the picture. `--out <dir>` writes poster + overlay pairs.
-import { chromium } from 'playwright'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { findTool } from '../src/tools'
-import { loadAllSampleImages } from '../src/tools/image/store'
 import { layoutQa } from '../src/tools/layout/layer'
 import type { ArtInk, CutType } from '../src/tools/layout/type'
 import { PAGE, STEP, TOL } from '../src/tools/layout/type/common'
@@ -23,10 +20,9 @@ import { BAND_MAX, BEHIND_CHARS, DROP_MAX, HIDDEN_MAX, KEPT_MIN, OCCLUSION } fro
 import { baselineInk, charInk, TypeDrawer } from '../src/tools/layout/type/setter'
 import { buildToolRequest } from '../src/tools/request'
 import type { RatioId } from '../src/tools/ratios'
+import { anyFailed, cutoutTool, fail, measured, outDir, saveImage } from './posterCheck'
 import { readToolAsset } from './toolAssets'
 
-const outArg = process.argv.indexOf('--out')
-const outDir = outArg > 0 ? process.argv[outArg + 1] : undefined
 const CASES = [
   { sample: 'chair', palette: 'studio-white', title: '城市更新计划', subtitle: 'Urban Renewal', meta: '南岸码头 · 2026.12.20' },
   { sample: 'moka-pot', palette: 'night-brass', title: '早晨的咖啡', subtitle: 'Morning Brew', meta: '器物 03 · 2026.12.20' },
@@ -41,18 +37,12 @@ const RATIOS: RatioId[] = ['4:5', '1:1']
 const KINDS = ['behind', 'crop'] as const
 const CODES = { behind: 14, crop: 15 }
 
-const tool = findTool('subject-mask')
-if (!tool) throw new Error('no subject-mask tool')
-await tool.prepare?.(readToolAsset)
-await loadAllSampleImages(readToolAsset)
-const preset = tool.presets.find((p) => p.id === 'cutout')
+const { tool, preset } = await cutoutTool()
 
 interface Box { l: number; r: number; t: number; b: number }
 interface Case { id: string; q: number; kind: 'behind' | 'crop'; width: number; height: number; margin: number; line?: number; dropped: boolean; poster: string; art: string; wideArt: string; runs: { svg: string; role: string; base?: number }[]; chars: Box[] }
 const cases: Case[] = []
-let ok = true
 let behindSet = 0
-const fail = (message: string) => { console.log(`FAIL ${message}`); ok = false }
 for (const item of CASES) {
   const face = 'face' in item ? item.face : undefined
   const chars = [...item.title.replace(/\s/g, '')].length
@@ -112,12 +102,7 @@ for (const item of CASES) {
   }
 }
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
-const tab = await browser.newPage()
-await tab.addInitScript('globalThis.__name = (f) => f')
-await tab.goto('about:blank')
-const results = await tab.evaluate(async ({ cases, wantImages, SECTION, LIMITS }) => {
-  const load = (svg: string) => new Promise<HTMLImageElement>((done, failed) => { const im = new Image(); im.onload = () => done(im); im.onerror = failed; im.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` })
+const results = await measured({ cases, wantImages: !!outDir, SECTION: STEP.section, LIMITS: { hidden: HIDDEN_MAX } }, async ({ cases, wantImages, SECTION, LIMITS }) => {
   // Squared distance to the nearest set pixel (two passes of the 1D lower envelope).
   const edt = (on: Uint8Array, W: number, H: number) => {
     const INF = 1e12, n = Math.max(W, H)
@@ -142,7 +127,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, SECTION, LIMITS }
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H
     const cx = cv.getContext('2d', { willReadFrequently: true })!
     const scan = async (svg: string) => {
-      cx.clearRect(0, 0, W, H); cx.drawImage(await load(svg), 0, 0, W, H)
+      cx.clearRect(0, 0, W, H); cx.drawImage(await loadSvg(svg), 0, 0, W, H)
       const d = cx.getImageData(0, 0, W, H).data
       const on = new Uint8Array(W * H)
       let [l, r, t, b, n, sx, sy] = [1e9, -1, 1e9, -1, 0, 0, 0]
@@ -198,7 +183,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, SECTION, LIMITS }
       const sheet = document.createElement('canvas'); sheet.width = 2 * W + 16; sheet.height = H
       const s = sheet.getContext('2d')!
       s.fillStyle = '#777'; s.fillRect(0, 0, sheet.width, H)
-      const poster = await load(c.poster)
+      const poster = await loadSvg(c.poster)
       s.drawImage(poster, 0, 0, W, H); s.drawImage(poster, X, 0, W, H)
       s.fillStyle = 'rgba(239,230,216,0.8)'; s.fillRect(X, 0, W, H)
       const good = '#0a8a4a', bad = '#e0245e'
@@ -226,8 +211,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, SECTION, LIMITS }
     out.push({ id: c.id, kind: c.kind, q: c.q, W, H, margin: M, line: c.line, dropped: c.dropped, m, image })
   }
   return out
-}, { cases, wantImages: !!outDir, SECTION: STEP.section, LIMITS: { hidden: HIDDEN_MAX } })
-await browser.close()
+})
 
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`
 let [worstGap, worstLine] = [0, 0]
@@ -259,7 +243,7 @@ for (const r of results) {
     if (m.A.r < W || m.A.b < H) fail(`${r.id}: the picture does not leave the page at the right and the bottom (${m.A.r}, ${m.A.b})`)
     if (m.kept < KEPT_MIN - 0.03) fail(`${r.id}: ${pct(m.kept)} of the picture stays on the page (at least ${pct(KEPT_MIN)})`)
   }
-  if (outDir && r.image) { mkdirSync(outDir, { recursive: true }); writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64')) }
+  saveImage(r.id, r.image)
   if (process.env.AUDIT) console.log(r.id, `q ${r.q.toFixed(2)} ratio 1:${m.ratio.toFixed(1)} occ ${pct(m.occ)} worst ${pct(m.worst)} gap ${m.gap.toFixed(1)} kept ${pct(m.kept)} band ${pct(m.band)} off ${pct(m.offX)}/${pct(m.offY)}`)
 }
 if (outDir) writeFileSync(join(outDir, 'results.json'), JSON.stringify(results.map((r) => ({ ...r, image: undefined }))))
@@ -267,5 +251,5 @@ const behind = results.filter((r) => r.kind === 'behind')
 const crop = results.filter((r) => r.kind === 'crop')
 if (!behind.length || !crop.length || !behindSet) fail(`${behind.length} behind and ${crop.length} crop posters`)
 console.log(`${behind.length} behind + ${crop.length} crop posters (page ${PAGE}px short side): crop worst gap miss ${worstGap.toFixed(1)}px, worst line miss ${worstLine}px`)
-if (!ok) { console.log('verify:cut-posters FAILED'); process.exit(1) }
+if (anyFailed()) { console.log('verify:cut-posters FAILED'); process.exit(1) }
 console.log('verify:cut-posters ok')

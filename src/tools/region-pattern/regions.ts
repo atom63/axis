@@ -1,6 +1,7 @@
 import type { RasterImage } from '../image/raster'
 import { simplifyLoop, traceContours, type Point } from '../mask/contour'
 import type { SubjectMask } from '../mask/extract'
+import { soften } from '../soften'
 
 /**
  * Region partition for Region Pattern: the photo is sampled on a grid of square cells, the
@@ -180,31 +181,6 @@ function absorbSpecks(labels: Int16Array, cols: number, rows: number, k: number,
   return out
 }
 
-/** Separable box blur (radius 1), `passes` times. */
-function blur(values: Float32Array, cols: number, rows: number, passes: number) {
-  let src = values
-  for (let p = 0; p < passes; p += 1) {
-    const tmp = new Float32Array(src.length)
-    for (let y = 0; y < rows; y += 1) {
-      for (let x = 0; x < cols; x += 1) {
-        const l = src[y * cols + Math.max(0, x - 1)]
-        const r = src[y * cols + Math.min(cols - 1, x + 1)]
-        tmp[y * cols + x] = (l + src[y * cols + x] + r) / 3
-      }
-    }
-    const next = new Float32Array(src.length)
-    for (let y = 0; y < rows; y += 1) {
-      for (let x = 0; x < cols; x += 1) {
-        const u = tmp[Math.max(0, y - 1) * cols + x]
-        const d = tmp[Math.min(rows - 1, y + 1) * cols + x]
-        next[y * cols + x] = (u + tmp[y * cols + x] + d) / 3
-      }
-    }
-    src = next
-  }
-  return src
-}
-
 function fmt(value: number) {
   return Number(value.toFixed(1)).toString()
 }
@@ -382,11 +358,11 @@ export function partitionRegions(input: PartitionInput): RegionMap {
   {
     const weight = new Float32Array(n)
     for (const i of insideCells) weight[i] = 1
-    const w = blur(weight, cols, rows, 2)
+    const w = soften(weight, cols, rows, 2)
     for (const field of [L, A, B]) {
       const weighted = new Float32Array(n)
       for (const i of insideCells) weighted[i] = field[i]
-      const smooth = blur(weighted, cols, rows, 2)
+      const smooth = soften(weighted, cols, rows, 2)
       for (const i of insideCells) field[i] = smooth[i] / Math.max(1e-6, w[i])
     }
   }
@@ -438,7 +414,7 @@ export function partitionRegions(input: PartitionInput): RegionMap {
     if (s.cells === 0) continue
     const indicator = new Float32Array(n)
     for (let i = 0; i < n; i += 1) indicator[i] = cleaned[i] === j ? 1 : 0
-    const field = blur(indicator, cols, rows, blurPasses)
+    const field = soften(indicator, cols, rows, blurPasses)
     const traced = new Uint8Array(n)
     for (let i = 0; i < n; i += 1) traced[i] = field[i] >= 0.5 ? 1 : 0
     const asMask = { width: cols, height: rows, alpha: field } as unknown as SubjectMask

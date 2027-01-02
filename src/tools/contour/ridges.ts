@@ -4,7 +4,8 @@ import type { ResolvedSubject } from '../mask'
 import { createOccupancy, stampRect } from '../occupancy'
 import { contrast, mix, rgbToHex } from '../sign-wall/colours'
 import type { ToolLoop, ToolOutput, ToolPreset, ToolRunRequest } from '../types'
-import { landform, soften, terrainNoise } from './field'
+import { landform, terrainNoise } from './field'
+import { soften } from '../soften'
 import { clamp, FORM } from './form'
 
 /* Cut after cut through the relief, one in front of the other from top to foot, each in the photo's own colours. */

@@ -1,5 +1,5 @@
 import { Button, MediaTile, ScrollArea, SearchField } from '@atom63/ui-react'
-import { PanelLeftClose, Plus, Upload } from 'lucide-react'
+import { PanelLeftClose, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SliderField } from '../components/fields'
 import { CopyPanel } from './CopyPanel'
@@ -9,13 +9,11 @@ import { PresetCard, type PresetStatus } from '../components/PresetGrid'
 import { StudioRail } from '../components/StudioRail'
 import { useCompact } from '../hooks/useCompact'
 import { useI18n } from '../i18n/context'
-import { UPLOAD_ACCEPT } from '../lib/imageUpload'
 import { GRID_DEFAULTS, GRID_RANGES } from '../page/grid'
 import { DEFAULT_PALETTE, pagePalettes } from '../page/resolve'
 import type { AxisPage, GraphicElement, PageGridSettings } from '../page/types'
 import { tools } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
-import { SAMPLE_IMAGES } from '../tools/image/store'
 import { PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { isGraphic } from './document'
@@ -38,6 +36,7 @@ import { givenInputs, givenPhoto, photoHolder, photoInput, photoKey } from './ph
 import { PagesPanel } from './PagesPanel'
 import { PanelHead } from './PanelHead'
 import type { PageActions } from './pageActions'
+import { PhotoLibrary } from './PhotoLibrary'
 import type { Uploads } from './PhotoPicker'
 import type { Playhead } from './playhead'
 import { GRID_PARTS, OVERLAY_TOOLS, SHEETS, STICKERS, type GridPart, type ToolGroup } from './phoneSteps'
@@ -335,44 +334,21 @@ function TextsPanel({ onAdd }: Pick<LibraryProps, 'onAdd'>) {
 }
 
 function PhotosPanel({ editor, uploads, graphic, onPhoto }: LibraryProps & { graphic?: GraphicElement }) {
-  const { t, sample: sampleName, tool: localize } = useI18n()
-  const picker = useRef<HTMLInputElement>(null)
+  const { t, tool: localize } = useI18n()
   const holder = photoHolder(editor.page, graphic?.id)
   const input = holder && photoInput(holder.tool)
   const tool = tools.find(({ id }) => id === holder?.tool)
   const own = input ? holder.inputs?.[input] : undefined
   const chosen = tools.find(({ id }) => id === graphic?.tool)
   const current = tool && input ? (own && typeof own !== 'string' ? photoKey(own) : (tool.presets.find(({ id }) => id === holder?.preset)?.inputs[input] ?? '')) : ''
-  const photos = [...uploads.list, ...SAMPLE_IMAGES.map(({ key, label, thumb }) => ({ key, label: sampleName(key, label), href: `${import.meta.env.BASE_URL}${thumb}` }))]
   return (
     <div className="library-panel">
-      <Button variant="secondary" size="sm" loading={uploads.busy} onClick={() => picker.current?.click()}>
-        <Upload aria-hidden />
-        {t('page.library.upload')}
-      </Button>
-      {/* eslint-disable-next-line atom63/no-raw-control -- the browser's file picker; the button above opens it */}
-      <input
-        ref={picker}
-        type="file"
-        hidden
-        accept={UPLOAD_ACCEPT}
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0]
-          event.currentTarget.value = ''
-          if (file) void uploads.add(file).then((key) => key && onPhoto(key))
-        }}
+      <PhotoLibrary
+        uploads={uploads}
+        current={current}
+        note={holder && chosen ? t(holder.id === graphic?.id ? 'page.library.photoSwaps' : 'page.library.photoUnder', { name: localize(chosen).name }) : t('page.library.photoAdds')}
+        onChoose={onPhoto}
       />
-      {uploads.error ? (
-        <p className="library-none" role="alert">
-          {t('upload.failed', { error: uploads.error })}
-        </p>
-      ) : null}
-      <p className="library-note">{holder && chosen ? t(holder.id === graphic?.id ? 'page.library.photoSwaps' : 'page.library.photoUnder', { name: localize(chosen).name }) : t('page.library.photoAdds')}</p>
-      <div className="library-grid">
-        {photos.map(({ key, label, href }) => (
-          <MediaTile key={key} size="sm" media={<img src={href} alt="" loading="lazy" draggable={false} />} label={label} pressed={key === current} onPressedChange={() => onPhoto(key)} />
-        ))}
-      </div>
     </div>
   )
 }

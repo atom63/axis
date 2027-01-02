@@ -5,9 +5,6 @@
 // centre (half ink box, half ink mass) lands within 2px of the page's axis at 45% height, and every run on a
 // type ladder has the ink height its level asks for within 4px (a height is two edges of 2px each). The relations the
 // solver wrote down are measured again on the outlines. `--out <dir>` writes poster + overlay pairs.
-import { chromium } from 'playwright'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { loadFaces } from '../src/tools/layout/face'
 import { loadPhrases } from '../src/tools/layout/phrases'
 import { INTERLOCK_STYLES, interlockFaces, type InterlockStyle } from '../src/tools/layout/type/interlock'
@@ -16,13 +13,12 @@ import { offLadder, PAGE, relationError, STEP, TOL } from '../src/tools/layout/t
 import { LADDERS, ladderInk, type LadderName } from '../src/tools/layout/type/ladder'
 import { PAIRINGS, type PairingName } from '../src/tools/layout/type/vertical'
 import { TypeDrawer, drawnBox, missingIn } from '../src/tools/layout/type/setter'
+import { anyFailed, fail, measured, outDir, saveImage } from './posterCheck'
 import { readToolAsset } from './toolAssets'
 
 // What a run's pixels are held to: its drawn shape. A symbol's layout box is optical (its text's lines, its optical edges); its pixels are not.
 const drawn = (run: Parameters<typeof drawnBox>[0]) => { const b = drawnBox(run); return { l: run.x + b.l, r: run.x + b.r, t: run.y + b.t, b: run.y + b.b } }
 
-const outArg = process.argv.indexOf('--out')
-const outDir = outArg > 0 ? process.argv[outArg + 1] : undefined
 const COPIES = [
   { title: '城市更新计划', subtitle: 'Urban Renewal', meta: '南岸码头 · 2026.12.20', body: '' },
   { title: '夜读', subtitle: 'Night Reading', meta: '每周五 · 21:00', body: '' },
@@ -59,16 +55,16 @@ for (const { kind, ladder, pairing, style, name, copies } of VARIANTS) {
       const layouts = typeLayouts(kind, copy, ratio, ladder, pairing, style)
       // The title column needs a title of three or more characters (the layer falls back to justified).
       if (!layouts.length && kind === 'column' && [...copy.title].length < 3) continue
-      if (!layouts.length) { console.log(`FAIL ${name} copy ${ci} ${ratio}: no layout`); process.exitCode = 1 }
+      if (!layouts.length) fail(`${name} copy ${ci} ${ratio}: no layout`)
       for (const [pi, layout] of layouts.slice(0, kind === 'foot' ? layouts.length : style === 'auto' ? PICKS : 2).entries()) {
         const { width, height } = layout
         // No character falls out of its face: a Traditional title finds its glyphs in the faces loaded for it.
         const lost = layout.runs.flatMap((run) => missingIn(run))
-        if (lost.length) { console.log(`FAIL ${name} copy ${ci} pick ${pi}: no glyph for ${[...new Set(lost)].join('')}`); process.exitCode = 1 }
+        if (lost.length) fail(`${name} copy ${ci} pick ${pi}: no glyph for ${[...new Set(lost)].join('')}`)
         // Interlocked lockups: every gap the eye reads lands on a step of the ladder (a Latin line counts from its baseline).
         const off = offLadder(layout.runs)
         if (process.env.AUDIT && off.length) console.log(`audit ${name} copy ${ci} pick ${pi}: ${off.map((g) => g.toFixed(0)).join(' ')}`)
-        if (kind === 'interlock' && off.length) { console.log(`FAIL ${name} copy ${ci} pick ${pi}: facing ink ${off.map((g) => g.toFixed(1)).join(', ')} px apart, on no step`); process.exitCode = 1 }
+        if (kind === 'interlock' && off.length) fail(`${name} copy ${ci} pick ${pi}: facing ink ${off.map((g) => g.toFixed(1)).join(', ')} px apart, on no step`)
         const page = (body: string, defs: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs}</defs>${body}</svg>`
         const all = new TypeDrawer()
         const body = layout.runs.map((run) => all.draw(run, run.accent ? '#a0702a' : '#1d3326')).join('')
@@ -93,13 +89,7 @@ for (const { kind, ladder, pairing, style, name, copies } of VARIANTS) {
   }
 }
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
-const tab = await browser.newPage()
-// tsx keeps function names with a `__name` helper that the page does not have.
-await tab.addInitScript('globalThis.__name = (f) => f')
-await tab.goto('about:blank')
-const results = await tab.evaluate(async ({ cases, wantImages, STEP_TIGHT }) => {
-  const load = (svg: string) => new Promise<HTMLImageElement>((done, fail) => { const im = new Image(); im.onload = () => done(im); im.onerror = fail; im.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` })
+const results = await measured({ cases, wantImages: !!outDir, STEP_TIGHT: STEP.tight }, async ({ cases, wantImages, STEP_TIGHT }) => {
   const out = []
   for (const c of cases) {
     const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height
@@ -110,7 +100,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, STEP_TIGHT }) => 
     const pix: { l: number; r: number; t: number; b: number }[] = []
     for (const run of c.runs) {
       cx.clearRect(0, 0, c.width, c.height)
-      cx.drawImage(await load(run.svg), 0, 0)
+      cx.drawImage(await loadSvg(run.svg), 0, 0)
       const d = cx.getImageData(0, 0, c.width, c.height).data
       let [l, r, t, b] = [1e9, -1, 1e9, -1]
       const g = groups.indexOf(run.group)
@@ -146,7 +136,7 @@ const results = await tab.evaluate(async ({ cases, wantImages, STEP_TIGHT }) => 
       const sheet = document.createElement('canvas'); sheet.width = 2 * W + 16; sheet.height = c.height
       const s = sheet.getContext('2d')!
       s.fillStyle = '#777'; s.fillRect(0, 0, sheet.width, sheet.height)
-      const poster = await load(c.poster)
+      const poster = await loadSvg(c.poster)
       s.drawImage(poster, 0, 0); s.drawImage(poster, W + 16, 0)
       s.fillStyle = 'rgba(239,230,216,0.55)'; s.fillRect(W + 16, 0, W, c.height)
       s.lineWidth = 1
@@ -161,17 +151,15 @@ const results = await tab.evaluate(async ({ cases, wantImages, STEP_TIGHT }) => 
     out.push({ id: c.id, centred: c.centred, ladderErr, boxErr, overlap, minGap, centreErr, relErr: c.relErr, image, clearOk: minGap >= STEP_TIGHT - 2 })
   }
   return out
-}, { cases, wantImages: !!outDir, STEP_TIGHT: STEP.tight })
-await browser.close()
+})
 
-let ok = process.exitCode !== 1
 const worst = { box: 0, centre: 0, rel: 0, ladder: 0 }
 for (const r of results) {
   worst.box = Math.max(worst.box, r.boxErr); worst.centre = Math.max(worst.centre, r.centred ? r.centreErr : 0); worst.rel = Math.max(worst.rel, r.relErr); worst.ladder = Math.max(worst.ladder, r.ladderErr)
   const fails = [r.boxErr > TOL && `ink box off ${r.boxErr.toFixed(1)}px`, r.overlap > 0 && `${r.overlap} px overlap`, !r.clearOk && `gap ${r.minGap}px < tight`, r.centred && r.centreErr > TOL && `centre off ${r.centreErr.toFixed(1)}px`, r.relErr > TOL && `relation off ${r.relErr.toFixed(1)}px`, r.ladderErr > 2 * TOL && `ladder level off ${r.ladderErr.toFixed(1)}px`].filter(Boolean)
-  if (fails.length) { ok = false; console.log(`FAIL ${r.id}: ${fails.join(', ')}`) }
-  if (outDir && r.image) { mkdirSync(outDir, { recursive: true }); writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64')) }
+  if (fails.length) fail(`${r.id}: ${fails.join(', ')}`)
+  saveImage(r.id, r.image)
 }
 console.log(`${results.length} engine type posters (${TYPE_POSTERS.join(', ')}; page ${PAGE}px short side): worst ink box ${worst.box.toFixed(1)}px, centre ${worst.centre.toFixed(1)}px, relation ${worst.rel.toFixed(2)}px, ladder level ${worst.ladder.toFixed(1)}px`)
-if (!ok) process.exit(1)
+if (anyFailed()) process.exit(1)
 console.log('verify:type-posters ok')
