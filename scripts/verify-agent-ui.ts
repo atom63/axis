@@ -314,8 +314,11 @@ try {
     if (JSON.stringify(onDisk().elements) !== JSON.stringify((JSON.parse(readFileSync(join(root, 'leap-v2.axis.json'), 'utf8')) as typeof start).elements)) throw new Error('the chosen version is not the poster')
     await shot('14-picked')
     await button(talk, '撤回', 'Take back').click()
-    await page.waitForTimeout(800)
-    if (JSON.stringify(onDisk().elements) !== JSON.stringify(before.elements)) throw new Error('the poster did not come back')
+    // A busy machine can take longer than usual to write the file.
+    const back = () => JSON.stringify(onDisk().elements) === JSON.stringify(before.elements)
+    for (let wait = 0; wait < 25 && !back(); wait += 1) await page.waitForTimeout(200)
+    await page.waitForTimeout(200)
+    if (!back()) throw new Error('the poster did not come back')
     // It was for that one request.
     if ((await button(talk, '出三版', 'Three versions').getAttribute('aria-pressed')) !== 'false') throw new Error('the next request would make three versions again')
   })
