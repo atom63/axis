@@ -1,0 +1,437 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "tri-graphite",
+  "elements": [
+    {
+      "id": "t1",
+      "text": "Long",
+      "face": "zalandoWideBold",
+      "size": 340.9,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 84,
+        "w": 6000,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "t2",
+      "text": "Wave",
+      "face": "zalandoWideBold",
+      "size": 326.9,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 394,
+        "y": 930,
+        "w": 6000,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "s",
+      "text": "A night of\nlistening\nto radio not\nmeant for us",
+      "face": "zalandoWideBold",
+      "size": 46,
+      "color": "ink",
+      "leading": 1.2,
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 92,
+        "w": 1500,
+        "h": 1900
+      },
+      "tracking": 0
+    },
+    {
+      "id": "r0",
+      "tool": "future-parts",
+      "preset": "ruler",
+      "seed": 4,
+      "frame": {
+        "x": 76,
+        "y": 1240,
+        "w": 1448,
+        "h": 40
+      },
+      "parameters": {
+        "future.line": 2.5,
+        "future.dense": 0.2,
+        "future.colour": "secondary"
+      }
+    },
+    {
+      "id": "k0",
+      "text": "153",
+      "face": "zalandoWideBold",
+      "size": 58,
+      "color": "accent",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1289,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n0",
+      "text": "Weather for boats",
+      "face": "zalandoWideBold",
+      "size": 44,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 330,
+        "y": 1292,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l0",
+      "text": "Somebody reads it slowly",
+      "face": "zalandoWide",
+      "size": 36,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 1299,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "r1",
+      "tool": "future-parts",
+      "preset": "ruler",
+      "seed": 5,
+      "frame": {
+        "x": 76,
+        "y": 1344,
+        "w": 1448,
+        "h": 40
+      },
+      "parameters": {
+        "future.line": 2.5,
+        "future.dense": 0.35,
+        "future.colour": "secondary"
+      }
+    },
+    {
+      "id": "k1",
+      "text": "171",
+      "face": "zalandoWideBold",
+      "size": 58,
+      "color": "accent",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1392,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n1",
+      "text": "Folk songs",
+      "face": "zalandoWideBold",
+      "size": 44,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 330,
+        "y": 1396,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l1",
+      "text": "Same singer for thirty years",
+      "face": "zalandoWide",
+      "size": 36,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 1403,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "r2",
+      "tool": "future-parts",
+      "preset": "ruler",
+      "seed": 6,
+      "frame": {
+        "x": 76,
+        "y": 1448,
+        "w": 1448,
+        "h": 40
+      },
+      "parameters": {
+        "future.line": 2.5,
+        "future.dense": 0.5,
+        "future.colour": "secondary"
+      }
+    },
+    {
+      "id": "k2",
+      "text": "198",
+      "face": "zalandoWideBold",
+      "size": 58,
+      "color": "accent",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1497,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n2",
+      "text": "Shipping, then an anthem",
+      "face": "zalandoWideBold",
+      "size": 44,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 330,
+        "y": 1501,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l2",
+      "text": "Stand up if you like",
+      "face": "zalandoWide",
+      "size": 36,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 1507,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "r3",
+      "tool": "future-parts",
+      "preset": "ruler",
+      "seed": 7,
+      "frame": {
+        "x": 76,
+        "y": 1552,
+        "w": 1448,
+        "h": 40
+      },
+      "parameters": {
+        "future.line": 2.5,
+        "future.dense": 0.6499999999999999,
+        "future.colour": "secondary"
+      }
+    },
+    {
+      "id": "k3",
+      "text": "225",
+      "face": "zalandoWideBold",
+      "size": 58,
+      "color": "accent",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1601,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n3",
+      "text": "Numbers",
+      "face": "zalandoWideBold",
+      "size": 44,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 330,
+        "y": 1604,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l3",
+      "text": "Please do not write them down",
+      "face": "zalandoWide",
+      "size": 36,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 1610,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "r4",
+      "tool": "future-parts",
+      "preset": "ruler",
+      "seed": 8,
+      "frame": {
+        "x": 76,
+        "y": 1656,
+        "w": 1448,
+        "h": 40
+      },
+      "parameters": {
+        "future.line": 2.5,
+        "future.dense": 0.8,
+        "future.colour": "secondary"
+      }
+    },
+    {
+      "id": "k4",
+      "text": "252",
+      "face": "zalandoWideBold",
+      "size": 58,
+      "color": "accent",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1705,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n4",
+      "text": "Nothing",
+      "face": "zalandoWideBold",
+      "size": 44,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 330,
+        "y": 1708,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l4",
+      "text": "The best one",
+      "face": "zalandoWide",
+      "size": 36,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 1714,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "f1",
+      "text": "Fri 29 Jan, 11 pm to 3 am",
+      "face": "zalandoWideBold",
+      "size": 36,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1887,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "f2",
+      "text": "Roof, 40 Mill Street. Bring a blanket",
+      "face": "zalandoWideBold",
+      "size": 36,
+      "color": "ink",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 1887,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    }
+  ],
+  "paper": {
+    "kind": "black",
+    "amount": 0.6,
+    "seed": 4
+  },
+  "effects": {
+    "grain": {
+      "amount": 0.22,
+      "size": 2.5
+    },
+    "chromatic": {
+      "amount": 2
+    }
+  },
+  "wear": {
+    "dirt": 0.35,
+    "wear": 0,
+    "seed": 3
+  },
+  "film": {
+    "kind": "scuffed",
+    "amount": 0.5,
+    "shine": 0.45,
+    "seed": 6
+  }
+}

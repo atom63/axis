@@ -1,0 +1,422 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-cream-blue",
+  "elements": [
+    {
+      "id": "sand",
+      "shape": [
+        {
+          "d": "M0 660H1600V2000H0Z",
+          "fill": "#134097"
+        }
+      ]
+    },
+    {
+      "id": "t1",
+      "text": "Everything",
+      "face": "youngSerif",
+      "size": 259.2,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 97,
+        "w": 6000,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "t2",
+      "text": "but the ring",
+      "face": "youngSerif",
+      "size": 170.7,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 339,
+        "w": 6000,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "s",
+      "text": "A day on the beach with metal detectors",
+      "face": "instrumentSansBold",
+      "size": 54,
+      "color": "ink",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 557,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "k0",
+      "text": "2 cm",
+      "face": "youngSerif",
+      "size": 80,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 744,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n0",
+      "text": "Bottle cap",
+      "face": "instrumentSansBold",
+      "size": 62,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 420,
+        "y": 760,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l0",
+      "text": "Forty-one of them",
+      "face": "instrumentSans",
+      "size": 38,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 422,
+        "y": 828,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "k1",
+      "text": "6 cm",
+      "face": "youngSerif",
+      "size": 80,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 929,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n1",
+      "text": "Teaspoon",
+      "face": "instrumentSansBold",
+      "size": 62,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 420,
+        "y": 928,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l1",
+      "text": "From the café, returned",
+      "face": "instrumentSans",
+      "size": 38,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 422,
+        "y": 997,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "k2",
+      "text": "11 cm",
+      "face": "youngSerif",
+      "size": 80,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1081,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n2",
+      "text": "House key",
+      "face": "instrumentSansBold",
+      "size": 62,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 420,
+        "y": 1096,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l2",
+      "text": "Fits nothing here",
+      "face": "instrumentSans",
+      "size": 38,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 422,
+        "y": 1164,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "k3",
+      "text": "19 cm",
+      "face": "youngSerif",
+      "size": 80,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1263,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n3",
+      "text": "Toy car",
+      "face": "instrumentSansBold",
+      "size": 62,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 420,
+        "y": 1264,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l3",
+      "text": "Still rolls",
+      "face": "instrumentSans",
+      "size": 38,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 422,
+        "y": 1332,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "k4",
+      "text": "27 cm",
+      "face": "youngSerif",
+      "size": 80,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1417,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "n4",
+      "text": "Half a watch",
+      "face": "instrumentSansBold",
+      "size": 62,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 420,
+        "y": 1433,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "l4",
+      "text": "Right twice a day",
+      "face": "instrumentSans",
+      "size": 38,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 422,
+        "y": 1500,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "r",
+      "text": "41 cm",
+      "face": "youngSerif",
+      "size": 150,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1612,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "rl",
+      "text": "Hers. 1974.",
+      "face": "instrumentSansBold",
+      "size": 62,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1777,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "f",
+      "text": "Sun 31 Jan, low tide 9:12 am. Meet at the lifeguard hut.",
+      "face": "instrumentSansBold",
+      "size": 38,
+      "color": "background",
+      "align": "start",
+      "frame": {
+        "x": 76,
+        "y": 1880,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "p0",
+      "text": "bip",
+      "face": "youngSerif",
+      "size": 54,
+      "color": "secondary",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 765,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "p1",
+      "text": "bip bip",
+      "face": "youngSerif",
+      "size": 84,
+      "color": "secondary",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 860,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    },
+    {
+      "id": "p2",
+      "text": "BEEEP",
+      "face": "youngSerif",
+      "size": 140,
+      "color": "secondary",
+      "align": "end",
+      "frame": {
+        "x": 24,
+        "y": 970,
+        "w": 1500,
+        "h": 1900
+      },
+      "leading": 1.2,
+      "tracking": 0
+    }
+  ],
+  "paper": {
+    "kind": "map",
+    "amount": 0.9,
+    "seed": 5
+  },
+  "effects": {
+    "grain": {
+      "amount": 0.22,
+      "size": 2.5
+    }
+  },
+  "wear": {
+    "dirt": 0.7,
+    "wear": 0.03,
+    "seed": 4
+  },
+  "film": {
+    "kind": "sleeve",
+    "amount": 0.4,
+    "shine": 0.45,
+    "seed": 9
+  }
+}
