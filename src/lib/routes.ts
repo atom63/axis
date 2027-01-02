@@ -55,6 +55,17 @@ export function pageHref(page: string, select?: string) {
   return `${LAYOUT_HREF}?page=${page}${select ? `&select=${select}` : ''}`
 }
 
+/** A page kept here, shown as a vinyl record. */
+export function recordHref(page: string) {
+  return `#/record?page=${page}`
+}
+
+export type RecordSearch = { page?: string }
+
+export function validateRecordSearch(search: Record<string, unknown>): RecordSearch {
+  return isPageId(search.page) ? { page: search.page } : {}
+}
+
 /** A new page with a tool's picture on it. */
 export function newPageHref(toolId: string) {
   return `${LAYOUT_HREF}?tool=${toolId}`

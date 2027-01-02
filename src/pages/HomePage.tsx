@@ -11,7 +11,8 @@ import { pageContent } from '../layout-editor/pageStore'
 import { usePages } from '../layout-editor/usePages'
 import { newPageId, pagePicture } from '../lib/keptPages'
 import { PAGE_SAMPLES } from '../lib/pageSamples'
-import { HOME_HREF, pageHref, samplePageHref, type LibrarySearch } from '../lib/routes'
+import { HOME_HREF, pageHref, recordHref, samplePageHref, type LibrarySearch } from '../lib/routes'
+import { recordOf } from '../mockup/look'
 import { HOME_TOOLS } from '../tools/catalog'
 
 /** The samples with a tile: what a page does that no tool's picture shows. */
@@ -63,6 +64,7 @@ export function HomePage({ place, search = {}, onSearch = NOTHING }: HomePagePro
                   <>
                     <DropdownMenuItem onClick={() => actions.rename(id)}>{t('page.rename')}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => actions.copy(id)}>{t('page.duplicatePage')}</DropdownMenuItem>
+                    <DropdownMenuItem render={<a href={recordHref(recordOf(id))} />}>{t('record.open')}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => actions.remove(id)}>{t('page.deletePage')}</DropdownMenuItem>
                   </>
                 }

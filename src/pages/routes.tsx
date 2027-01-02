@@ -5,7 +5,7 @@ import { useCompact } from '../hooks/useCompact'
 import { loadPage } from '../lib/loadPage'
 import { presetNow, retiredTool } from '../tools/retired'
 import { workspaceEnabled } from '../workspace/api'
-import type { LayoutSearch, LibraryCanvasSearch, LibrarySearch, ToolSearch, WorkSearch } from '../lib/routes'
+import type { LayoutSearch, LibraryCanvasSearch, LibrarySearch, RecordSearch, ToolSearch, WorkSearch } from '../lib/routes'
 
 /* The route components: each reads its address and hands the page what it needs. */
 
@@ -15,6 +15,7 @@ const LibraryPage = lazy(() => loadPage(() => import('./LibraryPage')).then((mod
 const HomePage = lazy(() => loadPage(() => import('./HomePage')).then((module) => ({ default: module.HomePage })))
 const LibraryCanvasPage = lazy(() => loadPage(() => import('./LibraryCanvasPage')).then((module) => ({ default: module.LibraryCanvasPage })))
 const LayoutPage = lazy(() => loadPage(() => import('./LayoutPage')).then((module) => ({ default: module.LayoutPage })))
+const RecordPage = lazy(() => loadPage(() => import('./RecordPage')).then((module) => ({ default: module.RecordPage })))
 // Only `npm run studio` has a workspace, and with it a page for each tool: the public build folds these away and never emits them.
 // The flag is read inline (not through an import) so the bundler folds it and drops the dead branch.
 const ToolPage = import.meta.env.AXIS_WORKSPACE ? lazy(() => loadPage(() => import('./ToolPage')).then((module) => ({ default: module.ToolPage }))) : () => null
@@ -48,6 +49,12 @@ export function GraphicsRoute() {
 export function LayoutRoute() {
   const { page, tool, preset, seed, sample, select } = useSearch({ strict: false }) as LayoutSearch
   return page ? <LayoutPage id={page} tool={tool} preset={preset} seed={seed} sample={sample} initialSelected={select ?? tool} /> : null
+}
+
+/** `#/record?page=<id>`: a page kept in this browser as a vinyl record. */
+export function RecordRoute() {
+  const { page } = useSearch({ strict: false }) as RecordSearch
+  return page ? <RecordPage key={page} id={page} /> : <Navigate to="/" replace />
 }
 
 /** `#/library`: the finished posters, maybe of one set or by words, `?poster=<set>/<poster>` with one of them large. */
