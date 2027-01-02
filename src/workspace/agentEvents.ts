@@ -9,7 +9,7 @@ export interface AgentRequest {
   selected?: string
   /** The conversation this goes on with, as the last `done` named it. */
   session?: string
-  /** Locked elements the person lets it change this once; they are unlocked in what it writes. */
+  /** Locked elements the person lets it change this once; they are unlocked in what it writes. Named as in `kept`. */
   unlock?: string[]
   /** Three versions at once, as new files beside the page, instead of a change to it. */
   versions?: true
@@ -38,7 +38,7 @@ export type AgentEvent =
       session?: string
       /** The page was written. */
       changed: boolean
-      /** Locked elements the request is about: it left them alone, or had changed them and they were put back. */
+      /** Locked elements the request is about: it left them alone, or had changed them and they were put back. One on a sheet is `<sheet>/<id>`. */
       kept: string[]
       /** What the change left wrong by the measures of `axis inspect`; missing where the page could not be measured. */
       left?: string[]

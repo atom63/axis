@@ -225,6 +225,10 @@ The flat shapes (`page-shapes.ts`): path data reads and writes back the same and
 round, no file puts markup in the picture, a drawing lands where its transforms put it, and text turns colour on exactly
 the shapes behind it that ask.
 
+The agent in the local studio (`agent-locks.ts`): whatever it writes, a locked element stays as it was, with the tracks that
+move it and on a sheet too, and everything else is as it was written. The photos a browser keeps (`kept-uploads.ts`): one
+that no longer decodes takes no other photo of the page with it.
+
 ### Found by the properties
 
 - **Defringe band just over the analysis size.** The halo property failed on `main`: a photo a little larger than

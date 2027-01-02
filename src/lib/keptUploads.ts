@@ -158,16 +158,22 @@ export function restoreUploads(): Promise<RestoredUpload[]> {
  */
 export async function restoreNamed(file: string) {
   if (!file.includes('"upload:')) return
+  let all: KeptUpload[]
   try {
     const db = await openDb()
-    const all = await readAll(db)
+    all = await readAll(db)
     db.close()
-    for (const item of all) {
-      if (!file.includes(JSON.stringify(item.key)) || renderPool().holds(item.key)) continue
+  } catch {
+    // The page then shows the sample in the photos' places and says so.
+    return
+  }
+  for (const item of all) {
+    if (!file.includes(JSON.stringify(item.key)) || renderPool().holds(item.key)) continue
+    try {
       const image = await renderPool().decode(new File([item.file], item.label, { type: item.file.type }))
       registerToolImageInfo(toolImageInfo(image))
+    } catch {
+      // One that no longer decodes: the sample stands in its place, and the others come back.
     }
-  } catch {
-    // The page then shows the sample in the photo's place and says so.
   }
 }
