@@ -36,7 +36,7 @@ export interface Flow {
 }
 
 /** The fields that finish a poster once it is arranged. */
-const FINISH = ['effects', 'paper', 'finish', 'light', 'wear', 'fold', 'film', 'mono'] as const
+const FINISH = ['effects', 'ink', 'paper', 'finish', 'light', 'wear', 'fold', 'slide', 'film', 'drops', 'mono'] as const
 
 const toolOf = (element: GraphicElement) => tools.find(({ id }) => id === element.tool)
 

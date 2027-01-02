@@ -30,7 +30,7 @@ const FIELDS: Record<string, ElementChange> = {
 const ORDER: ElementChange[] = ['text', 'place', 'size', 'turn', 'face', 'color', 'spacing', 'finish', 'look', 'hidden', 'shown']
 
 /** The page's own fields that are told, by name; the rest is bookkeeping. */
-export const TOLD_FIELDS = ['canvas', 'palette', 'grid', 'paper', 'effects', 'finish', 'wear', 'fold', 'film', 'timeline', 'sheets'] as const
+export const TOLD_FIELDS = ['canvas', 'palette', 'grid', 'paper', 'effects', 'ink', 'finish', 'wear', 'fold', 'slide', 'film', 'drops', 'timeline', 'sheets'] as const
 
 function elementChanges(before: AxisPage, after: AxisPage, was: PageElement, is: PageElement): ElementChange[] {
   const set = (page: AxisPage) => page.overrides?.[is.id]

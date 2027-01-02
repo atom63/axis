@@ -5,6 +5,7 @@ import { EFFECTS } from '../src/effects/effects'
 import { FOLD_AMOUNT, FOLD_DEPTH, FOLD_GROUND, FOLD_LINES, FOLD_THICKNESS } from '../src/fold/fold'
 import { ACRYLIC, ACRYLICS, TOUCHES } from '../src/acrylic/acrylic'
 import { FINISHES, LIGHT_AT, PATTERNS, reliefRange, SHEET_FINISHES, TINTS } from '../src/finish/finish'
+import { DROPS, INK, INK_KINDS, SLIDE } from '../src/surface/marks'
 import { PAPER_AMOUNT, PAPER_KINDS, PAPER_SEED } from '../src/paper/paper'
 import { CORNER_RANGE, MOVE_RANGES, MOVES, PAGE_TARGETS } from '../src/page/motion'
 import { freePhotoName, mapPhotos, pagePhotos, photoDataUrl, photoType, readPhoto } from '../src/page/photos'
@@ -61,8 +62,8 @@ async function loadSides(page: ResolvedPage, absolute: string, session: () => Pr
   const { draw, warnings } = await loadSide(sideOf(page, 'front'), absolute, session, photos, options)
   if (!hasBack(page)) return { draw, warnings }
   const behind = await loadSide(sideOf(page, 'back'), absolute, session, photos)
-  const { print, finishes } = behind.draw()
-  return { draw, back: { svg: print, effects: backPass(page, finishes, trim) }, warnings: warnings + behind.warnings }
+  const { print, ...plates } = behind.draw()
+  return { draw, back: { svg: print, effects: backPass(page, plates, trim) }, warnings: warnings + behind.warnings }
 }
 
 async function loadSide(page: ResolvedPage, absolute: string, session: () => Promise<RenderSession>, photos: Record<string, string>, options: { guides?: boolean } = {}): Promise<Pick<LoadedPage, 'draw' | 'warnings'>> {
@@ -96,8 +97,8 @@ export async function drawnPictures(page: ResolvedPage, absolute: string, sessio
     const { sheet, flip } = element
     const { width, height } = RATIO_SIZES[sheet.canvas]
     const { draw, back, warnings: about } = await loadSides(sheet, absolute, session, photos, {}, LYING_TRIM)
-    const { print, finishes } = draw()
-    const png = await (await session()).rasterize(print, width * SHEET_SCALE, height * SHEET_SCALE, lyingPass(sheet, flip, finishes), back)
+    const { print, ...plates } = draw()
+    const png = await (await session()).rasterize(print, width * SHEET_SCALE, height * SHEET_SCALE, lyingPass(sheet, flip, plates), back)
     pictures[id] = lyingPicture(sheet, `data:image/png;base64,${Buffer.from(png).toString('base64')}`, page.palette.roles.background)
     warnings += about
   }
@@ -182,6 +183,9 @@ export function describePage() {
     separation: { inks: ['palette', ...RISO_INKS.map(({ id }) => id)], defaults: DEFAULT_SEPARATION, ranges: SEPARATION_LIMITS },
     paper: { kinds: PAPER_KINDS, amount: PAPER_AMOUNT, seed: PAPER_SEED },
     finish: { element: FINISHES, sheet: SHEET_FINISHES, tints: TINTS, patterns: PATTERNS, relief: { foil: reliefRange('foil'), holo: reliefRange('holo'), uv: reliefRange('uv'), emboss: reliefRange('emboss') }, light: LIGHT_AT },
+    ink: { kinds: INK_KINDS, ranges: INK },
+    slide: SLIDE,
+    drops: DROPS,
     acrylic: { kinds: ACRYLICS, ranges: ACRYLIC, touch: TOUCHES },
     versions: 'other versions of the page, { "at", "others" }: whole pages, and where this one stands among them; only the page itself is drawn',
     photos: 'data URLs by file name; `axis pack` writes them, `axis unpack` takes them out',

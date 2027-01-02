@@ -17,9 +17,9 @@ export const STEP_TOOLS = {
   grid: ['grid', 'margin', 'bleed'],
   layout: ['copy', 'draw', 'drawn', 'text', 'photos', 'graphics', 'generate'],
   paper: ['paper', 'wear', 'fold'],
-  print: ['sheetFinish', 'effects', 'separation'],
+  print: ['sheetFinish', 'effects', 'ink', 'slide', 'separation'],
   stack: ['papers', 'boards', 'cards', 'sheets'],
-  extras: ['stickers', 'film'],
+  extras: ['stickers', 'film', 'drops'],
   motion: ['enter', 'sweep', 'order', 'curve', 'length', 'still'],
 } as const satisfies Record<Step, readonly string[]>
 
@@ -62,7 +62,7 @@ export const BOARDS: readonly ToolGroup[] = [{ name: 'board', note: 'board', too
 export const CARDS: readonly ToolGroup[] = [{ note: 'card', tools: ['cut-card'] }]
 export const SHEETS = [...PAPERS, ...BOARDS, ...CARDS]
 /** What is stuck on when the poster is done. */
-export const STICKERS: readonly ToolGroup[] = ['tape', 'sticker', 'object'].map((tool) => ({ tools: [tool] }))
+export const STICKERS: readonly ToolGroup[] = ['tape', 'sticker', 'object', 'paint-mark'].map((tool) => ({ tools: [tool] }))
 
 const SHEET_TOOLS = SHEETS.flatMap(({ tools }) => tools)
 const STICKER_TOOLS = STICKERS.flatMap(({ tools }) => tools)
