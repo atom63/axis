@@ -187,6 +187,7 @@ export const PLACES = {
   },
   // Printed, so its lines are as thick as they say however large it is.
   'future-parts': {
+    many: true,
     printed: true,
     exact: true,
     size: (parameters) => {
@@ -195,6 +196,7 @@ export const PLACES = {
     },
   },
   'object-3d': {
+    many: true,
     printed: true,
     size: (parameters) => {
       const { w, h } = SOLIDS[solidKind(parameters)]

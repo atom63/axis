@@ -6,7 +6,7 @@ import { LAYOUT_TEXTS, type AxisPage, type Frame, type GraphicElement, type Over
 import { isCjk } from '../tools/layout/typeset'
 import { defaultRatio, RATIO_SIZES } from '../tools/ratios'
 import { formOf } from '../tools/forms'
-import { PALETTE_PARAMETER } from '../tools/request'
+import { defaultToolParameters, PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { isGraphic, isShape, isSheet, isText, type PageElement } from './elementKinds'
 import { fitFrame } from './frames'
@@ -24,7 +24,19 @@ export function emptyPage(): AxisPage {
 /** What a tool that sets the page's words says where a preset has no words and the page none to take. */
 const ownWords = (tool: ToolDefinition, preset?: ToolPreset) => (Object.values(preset?.inputs ?? {}).some((text) => text.trim()) ? undefined : tool.piece?.alone)
 
-/** A page that shows a tool as its own page does: its first preset over the whole page, in the tool's ratio and the preset's palette. */
+/** The share of the page that a thing takes up where the page opens with it alone. */
+const ALONE = 0.64
+
+/** Where a thing that a page takes several of lies when the page opens with it: in the middle, with room to move it. */
+function aloneFrame(tool: ToolDefinition, preset: ToolPreset | undefined, { width, height }: { width: number; height: number }): Frame | undefined {
+  if (!tool.piece?.many) return undefined
+  const size = tool.piece.size({ ...defaultToolParameters(tool), ...preset?.parameters }, { width, height, margin: 0 })
+  const scale = Math.min((ALONE * width) / size.w, (ALONE * height) / size.h)
+  const [w, h] = [Math.round(size.w * scale), Math.round(size.h * scale)]
+  return { x: Math.round((width - w) / 2), y: Math.round((height - h) / 2), w, h }
+}
+
+/** A page that shows a tool as its own page does: its first preset over the whole page, or in the middle of it, in the tool's ratio and the preset's palette. */
 export function toolPage(tool: ToolDefinition, { preset: named, seed }: { preset?: string; seed?: number } = {}): AxisPage {
   const preset = tool.presets.find(({ id }) => id === named) ?? tool.presets[0]
   // A preset that names no palette is drawn in the tool's own.
@@ -36,7 +48,7 @@ export function toolPage(tool: ToolDefinition, { preset: named, seed }: { preset
     canvas,
     ...(typeof palette === 'string' && tool.palettes.some(({ id }) => id === palette) ? { palette } : {}),
     ...(under?.overrides ? { overrides: under.overrides } : {}),
-    elements: [...(under?.elements ?? []), without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset) })],
+    elements: [...(under?.elements ?? []), without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset), frame: aloneFrame(tool, preset, RATIO_SIZES[canvas]) })],
   }
 }
 

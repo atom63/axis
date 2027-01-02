@@ -99,6 +99,8 @@ const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRigh
 /** Columns and rows of a text frame when a click draws none, and of a picture dropped on the page. */
 const CLICKED = [6, 2] as const
 const DROPPED = [6, 6] as const
+/** How far the next of several things lies from the one before, canvas px each way. */
+const BESIDE = 64
 /** Of a new shape, in the middle of the page unless it is dropped somewhere: it is a ground, so it needs no room of its own. */
 const SHAPED = [8, 8] as const
 /** Frames of a video whose pictures are drawn before their turn. */
@@ -330,6 +332,17 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       // A piece lies on the page and not in its grid: in the middle, or where it was dropped, unless it fills the page.
       const middle = at && (w < grid.area.w || h < grid.area.h) ? at : { x: width / 2, y: height / 2 }
       const lies = { x: Math.round(middle.x - w / 2), y: Math.round(middle.y - h / 2), w, h }
+      // The next of several does not hide the one that was put there before it.
+      const hidden = () => elements.some((element) => {
+        const own = element.kind === 'graphic' && element.config.tool.piece?.many && (overrides[element.id]?.frame ?? element.frame)
+        if (!own) return false
+        const rect = frameRect(grid, own)
+        return Math.hypot(rect.x + rect.w / 2 - lies.x - w / 2, rect.y + rect.h / 2 - lies.y - h / 2) < BESIDE
+      })
+      for (let step = 0; !at && tool.piece.many && step < 8 && hidden(); step += 1) {
+        lies.x += BESIDE
+        lies.y += BESIDE
+      }
       edit((now) => patchOverride(addElement(now, { id, tool: tool.id, preset: item.preset, ...(item.inputs ? { inputs: item.inputs } : {}), frame: lies }), id, { rotate: size.turn }))
       setDrawing(undefined)
       setSelected(id)
