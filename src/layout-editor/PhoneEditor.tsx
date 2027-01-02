@@ -89,7 +89,7 @@ import { DrawnParts } from './DrawControl'
 import type { Draw } from './useDraw'
 import { usePhoneLoop, type PhoneLoop, type Posing } from './usePhoneLoop'
 import { WearPanel } from './WearPanel'
-import { WordsField } from './WordsField'
+import { PhoneTyping } from './PhoneTyping'
 
 const PAGE_ICONS: Record<PageTool, LucideIcon> = {
   draw: Dices,
@@ -342,7 +342,7 @@ export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosi
     >
       <div className="phone-editor__body">
         <div className="phone-view" data-narrow={(!layering && width / height <= 0.8) || undefined}>
-          <div className="phone-editor__stage editor-canvas layout-view" data-layers={layering || undefined}>
+          <div className="phone-editor__stage editor-canvas layout-view" data-layers={layering || undefined} data-words={open?.tool === 'words' || undefined}>
             {canvas}
             {layering ? (
               <PhoneLayers
@@ -381,7 +381,9 @@ export function PhoneEditor({ card, playhead, playing, onPlaying, posing, onPosi
         {inMotion && resolved ? <LoopBar page={resolved} playhead={playhead} loop={loop} selected={chosen?.id} /> : null}
         {/* The setting that matters most for the chosen kind. */}
         <div ref={setSlot} className="phone-main editor-column" />
-        {open ? (
+        {open?.tool === 'words' ? (
+          element?.kind === 'text' ? <PhoneTyping editor={editor} element={element} asked={wording} onDone={finish} /> : null
+        ) : open ? (
           <section ref={sheet} tabIndex={-1} className="phone-tool-sheet" aria-label={settling ? t('phone.settings', { name: nameOf(open.tool) }) : nameOf(open.tool)} data-a63-ground="base">
             {layering ? (
               <LayerTools editor={editor} selected={chosen?.id} onDuplicate={onDuplicate} onRemove={onRemove} />
@@ -539,12 +541,6 @@ function LayerTools({ editor: { page, inside, edit }, selected, onDuplicate, onR
 function ToolPart({ card, tool, library, element, playhead, loop, span, onMotion, onPhotos }: { card: Draw; tool: PhoneTool; library: LibraryProps; element?: ResolvedElement; playhead: Playhead; loop: PhoneLoop; span?: readonly [number, number]; onMotion: (id: string, part?: MotionPart) => void; onPhotos: (id: string) => void }) {
   const { editor, uploads, onSelect } = library
   switch (tool) {
-    case 'words':
-      return element?.kind === 'text' ? (
-        <div className="phone-sheet__words">
-          <WordsField key={element.id} id="phone-words" editor={editor} element={element.id} text={element.text.text} />
-        </div>
-      ) : null
     case 'look':
       return element ? <LookPanel editor={editor} element={element} uploads={uploads} playhead={playhead} /> : null
     case 'finish':

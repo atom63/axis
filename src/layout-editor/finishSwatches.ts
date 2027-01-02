@@ -10,7 +10,7 @@ import type { AxisPage, ShapeColor, ShapeElement } from '../page/types'
 import { tools } from '../tools'
 
 const SIZE = 160
-const SQUARE = 'M0 0H100V100H0Z'
+export const SQUARE = 'M0 0H100V100H0Z'
 const DISC = 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z'
 
 /** A disc with the finish: on a printed ground, or on what the finish needs to show. */
@@ -45,7 +45,8 @@ function acrylicSwatch(kind: AcrylicKind): AxisPage {
   }
 }
 
-async function draw<K extends string>(kinds: readonly K[], swatch: (kind: K) => AxisPage): Promise<Partial<Record<K, string>>> {
+/** Each kind's page, drawn small by the page's own shader. Its faces have to be loaded. */
+export async function drawSwatches<K extends string>(kinds: readonly K[], swatch: (kind: K) => AxisPage): Promise<Partial<Record<K, string>>> {
   const drawn: Partial<Record<K, string>> = {}
   const glass = document.createElement('canvas')
   for (const kind of kinds) {
@@ -56,7 +57,7 @@ async function draw<K extends string>(kinds: readonly K[], swatch: (kind: K) => 
     raster.width = raster.height = SIZE
     await drawSvg(raster.getContext('2d')!, print, SIZE, SIZE)
     const pass = effectPass(page, 0, finishes, acrylics)
-    const done = pass && (await drawThrough(raster, pass, () => glass))
+    const done = pass ? await drawThrough(raster, pass, () => glass) : raster
     // The drawing buffer is gone once this turn of the browser is over, so it is read at once.
     if (done) drawn[kind] = done.toDataURL('image/webp', 0.9)
   }
@@ -66,12 +67,12 @@ async function draw<K extends string>(kinds: readonly K[], swatch: (kind: K) => 
 
 /** Small pictures of each kind, drawn by the page's own shader once and kept. */
 function swatchesOf<K extends string>(kinds: readonly K[], swatch: (kind: K) => AxisPage) {
-  let swatches: ReturnType<typeof draw<K>> | undefined
+  let swatches: ReturnType<typeof drawSwatches<K>> | undefined
   return function useSwatches() {
     const [pictures, setPictures] = useState<Partial<Record<K, string>>>({})
     useEffect(() => {
       let gone = false
-      swatches ??= draw(kinds, swatch)
+      swatches ??= drawSwatches(kinds, swatch)
       swatches.then(
         (drawn) => !gone && setPictures(drawn),
         () => (swatches = undefined),

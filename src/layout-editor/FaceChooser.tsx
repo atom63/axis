@@ -1,10 +1,10 @@
 import { useEffect, type CSSProperties } from 'react'
 import { useI18n } from '../i18n/context'
-import type { MessageKey } from '../i18n/messages/zh'
 import { nameAsset, type FaceName } from '../tools/layout/face'
 import { isCjk } from '../tools/layout/typeset'
 import { Chooser } from './Chooser'
 import { FAMILIES, faceIn, familyOf, type Family } from './families'
+import { useFamilyName } from './useFamilyName'
 
 const loading = new Set<FaceName>()
 
@@ -23,7 +23,7 @@ function useFaceInList(face: FaceName) {
 }
 
 /** A typeface's name, set in it. */
-function FamilyLook({ family, name }: { family: Family; name: string }) {
+export function FamilyLook({ family, name }: { family: Family; name: string }) {
   const face = faceIn(family, 'regular')
   useFaceInList(face)
   return (
@@ -47,7 +47,7 @@ interface FaceChooserProps {
 export function FaceChooser({ id, value, words, onPreview, onChange }: FaceChooserProps) {
   const { t } = useI18n()
   const { family, weight } = familyOf(value)
-  const nameOf = ({ id: item, name }: Family) => name ?? t(`page.family.${item}` as MessageKey)
+  const nameOf = useFamilyName()
   const chinese = Array.from(words).some(isCjk)
   const face = (item: string) => faceIn(FAMILIES.find(({ id: option }) => option === item)!, weight)
   return (

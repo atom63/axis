@@ -771,7 +771,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           {caught.map(({ along, at }) => (along === 'x' ? <line key="x" className="layout-canvas__caught" x1={at} y1={0} x2={at} y2={canvas.height} /> : <line key="y" className="layout-canvas__caught" x1={0} y1={at} x2={canvas.width} y2={at} />))}
           {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={!!touch || !!typing} pulling={pulling} astray={astray(chosen)} /> : null}
           {touch && chosen && !typing && !drawing && !playing && !editor.dragging && !editor.previewing ? <TouchMarks target={chosen} px={px} view={{ x: view.x, y: view.y, w: size.w * px, h: size.h * px }} still={!loosened(chosen)} only={!!end} /> : null}
-          {typing && typingSlot && !playing ? <InlineTyping key={typing} editor={editor} layers={layers} element={typing} host={typingSlot} view={view} touch={!!touch} onEnd={onTyped} /> : null}
+          {typing && typingSlot && !playing ? <InlineTyping key={typing} editor={editor} layers={layers} element={typing} host={typingSlot} view={view} onEnd={onTyped} /> : null}
         </svg>
       ) : null}
       <div ref={setTypingSlot} />

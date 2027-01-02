@@ -350,7 +350,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     setDrawing(undefined)
     setSelected(id)
     setWording(false)
-    setTyping(item.kind === 'text' ? id : undefined)
+    // A phone has a bar for it.
+    setTyping(item.kind === 'text' && !compact ? id : undefined)
   }
 
   /** A photo for the chosen picture, or the one under the chosen glass, or on the page by itself. */
@@ -854,7 +855,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
         setSelected(id)
         const element = page.elements.find((item) => item.id === id)
         // At once: a phone opens its keyboard only within the press that asks for it.
-        if (element && isText(element)) flushSync(() => setTyping(id))
+        if (element && isText(element)) flushSync(() => (compact ? setWording(true) : setTyping(id)))
         else if (element && isSheet(element) && !compact) go({ element: id, side: element.flip ? 'back' : 'front' })
         else if (!compact) setDetails(true)
       }}

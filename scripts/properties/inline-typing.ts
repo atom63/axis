@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { caretBox, indexAt, lineEnd, lineFrom, spansOf, stopsOf, type Piece } from '../../src/layout-editor/caret'
-import { lettersOf, writeLetters } from '../../src/layout-editor/letters'
+import { facesIn, keepTitle, lettersOf, refaceTitle, resizeTitle, titleIn, typedTitle, wordsIn, writeLetters } from '../../src/layout-editor/letters'
 import { resolvePage, TEXT_DEFAULTS } from '../../src/page/resolve'
 import { setText } from '../../src/page/text'
 import type { Align, AxisPage } from '../../src/page/types'
@@ -75,6 +75,31 @@ export const properties: Property[] = [
         const back = writeLetters(now, ids, own)
         const plain = ({ elements, overrides }: AxisPage) => JSON.stringify([elements.map((element) => ('text' in element ? { ...element, text: element.text.trim() } : element)), Object.entries(overrides ?? {}).filter(([, own]) => Object.keys(own).length).sort(([a], [b]) => (a < b ? -1 : 1))])
         assert(plain(back) === plain(page), `${file}: its own words do not bring the page back`)
+      })
+    },
+  },
+  {
+    name: 'typing on the page: a title in single characters that gets another face keeps it, and is still one title, however long it is',
+    fix: 'the next character typed brought the face back that the title had before',
+    check: () => {
+      const pages = titled()
+      holds(fc.record({ at: fc.nat(), text: words, face: fc.constantFrom(...FACES) }), 60, ({ at, text, face }) => {
+        const { file, page, ids } = pages[at % pages.length]
+        const before = new Map(ids.flatMap((id) => page.elements.flatMap((own) => (own.id === id && 'text' in own ? [[id, { own, text: { ...TEXT_DEFAULTS, text: own.text, size: own.size ?? TEXT_DEFAULTS.size, face: own.face ?? TEXT_DEFAULTS.face } }] as const] : []))))
+        const typed = writeLetters(page, ids, text)
+        const title = keepTitle({ ids, before, said: new Set([wordsIn(page, ids), wordsIn(typed, ids)]), faces: new Set([facesIn(page, ids), facesIn(typed, ids)]) })
+        const faced = { ...typed, elements: typed.elements.map((element) => (ids.includes(element.id) ? { ...element, face } : element)) } as AxisPage
+        assert(titleIn(faced, faced.elements).join() === ids.join(), `${file}: ${JSON.stringify(text)} in ${face} is no longer one title`)
+        refaceTitle(title, faced, new Map(faced.elements.flatMap((own) => (ids.includes(own.id) && 'text' in own ? [[own.id, { own, text: { ...TEXT_DEFAULTS, text: own.text, face } }] as const] : []))))
+        assert([...typedTitle(faced, ids)!.before.values()].every(({ own, text }) => own.face === face && text.face === face), `${file}: the next character would not be in ${face}`)
+        // A drag through many sizes is one more title, and a step back from it finds the one before.
+        const sized = (now: AxisPage, size: number) => ({ ...now, elements: now.elements.map((element) => (ids.includes(element.id) ? { ...element, size } : element)) }) as AxisPage
+        let dragged = faced
+        for (let size = 200; size < 240; size += 1) {
+          resizeTitle(dragged, ids, size)
+          dragged = sized(dragged, size)
+        }
+        for (const now of [dragged, faced]) assert(titleIn(now, now.elements).join() === ids.join(), `${file}: ${JSON.stringify(text)} is no longer one title after its size was dragged`)
       })
     },
   },

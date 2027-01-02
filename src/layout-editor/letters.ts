@@ -69,6 +69,10 @@ export interface Title {
   ids: readonly string[]
   before: Map<string, { own: TextElement; text: ResolvedText }>
   said: Set<string>
+  /** The faces that typing left it in. */
+  faces: Set<string>
+  /** It is another title in another size, and nothing was typed since. */
+  sized?: true
 }
 
 /** For the canvas and the list alike: a title that got more characters than places is still one. The last ones only. */
@@ -85,6 +89,27 @@ export function keepTitle(title: Title): Title {
   titles.unshift(title)
   titles.length = Math.min(titles.length, MOST)
   return title
+}
+
+/** The faces of a title's places. They change without its being another title. */
+export const facesIn = ({ elements }: Pick<AxisPage, 'elements'>, ids: readonly string[]) => JSON.stringify(ids.map((id) => elements.find((element) => element.id === id)).map((element) => element && isText(element) && element.face))
+
+/** A typed title whose face was changed since: what is typed next keeps to that one. `now` is its characters as they are. */
+export function refaceTitle(title: Title, page: Pick<AxisPage, 'elements'>, now: Title['before']) {
+  const faces = facesIn(page, title.ids)
+  if (title.faces.has(faces)) return
+  title.faces = new Set([faces])
+  title.before = new Map([...title.before].map(([id, { own, text }]) => [id, { own: { ...own, face: now.get(id)?.own.face }, text: { ...text, face: now.get(id)?.text.face ?? text.face } }]))
+}
+
+/** All of a typed title in another size: what is typed next starts from that, and a longer one is still known. */
+export function resizeTitle(page: AxisPage, ids: readonly string[], size: number) {
+  const title = typedTitle(page, ids)
+  if (!title) return
+  const before = new Map([...title.before].map(([id, { own, text }]) => [id, { own: { ...own, size }, text: { ...text, size } }]))
+  // One drag goes through many sizes: only the last is kept.
+  if (title.sized && title.said.size === 1) titles.splice(titles.indexOf(title), 1)
+  keepTitle({ ids, before, sized: true, faces: new Set(title.faces), said: new Set([wordsIn(ids.reduce((now, id) => patchElement(now, id, { size }), page), ids)]) })
 }
 
 /** The places of the title among `elements`, those included that what was typed has no character for; empty when there is none. */

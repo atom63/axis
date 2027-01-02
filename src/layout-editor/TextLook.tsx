@@ -21,10 +21,12 @@ interface TextLookProps {
   onPreview: (patch?: ElementPatch) => void
   /** The colour and the size alone, for the bar at the text; their names are for assistive tech. */
   bare?: boolean
+  /** The typeface is chosen elsewhere. */
+  faceless?: boolean
 }
 
 /** Typeface, weight, colour and size: what every text is set with. */
-export function TextLook({ id, text, palette, onChange, onPreview, bare }: TextLookProps) {
+export function TextLook({ id, text, palette, onChange, onPreview, bare, faceless }: TextLookProps) {
   const { t } = useI18n()
   const { family, weight } = familyOf(text.face)
   const weights = weightsOf(family)
@@ -40,7 +42,7 @@ export function TextLook({ id, text, palette, onChange, onPreview, bare }: TextL
     )
   return (
     <>
-      <ControlRow label={t('page.face')}>{face}</ControlRow>
+      {faceless ? null : <ControlRow label={t('page.face')}>{face}</ControlRow>}
       {weights.length > 1 ? (
         <SelectField
           id={`${id}-weight`}
