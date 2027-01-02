@@ -179,6 +179,15 @@ try {
   await title.waitFor()
   await noSidewaysScroll('words')
   await phoneType('words')
+  // The keyboard gone, what the words look like takes its place, and the bar stays.
+  const hide = page.getByRole('button', { name: '收起键盘' })
+  await hide.tap()
+  await hide.waitFor({ state: 'detached' })
+  await page.getByRole('tab', { name: '字体' }).tap()
+  await page.getByRole('button', { name: '宋体', exact: true }).tap()
+  await page.getByRole('tab', { name: '微调' }).tap()
+  await noSidewaysScroll('how the words are set')
+  await phoneType('how the words are set')
   await done.tap()
   await open.waitFor({ state: 'detached' })
 
@@ -555,7 +564,7 @@ try {
     await page.keyboard.type(typed)
     if ((await copied.nth(at).inputValue()) !== typed) throw new Error(`typing in the list of words gives ${await copied.nth(at).inputValue()}`)
   }
-  // Words are typed where they stand, after two taps.
+  // Two taps on words open them in the bar, which stands on the keyboard and stays there when that goes.
   await page.getByRole('button', { name: '完成' }).tap()
   const onPage = (await page.locator('.phone-editor [data-element="t36"]').boundingBox())!
   const middle = [onPage.x + onPage.width / 2, onPage.y + onPage.height / 2] as const
@@ -563,11 +572,31 @@ try {
   await page.waitForTimeout(600)
   await page.touchscreen.tap(...middle)
   await page.touchscreen.tap(...middle)
-  await page.locator('.inline-typing__chosen').first().waitFor()
+  await page.waitForFunction(() => document.activeElement?.id === 'phone-words')
+  const keyboard = (height: number) =>
+    page.evaluate((up) => {
+      Object.defineProperty(window.visualViewport!, 'height', { configurable: true, get: () => window.innerHeight - up })
+      window.visualViewport!.dispatchEvent(new Event('resize'))
+    }, height)
+  const barFoot = async () => {
+    await page.waitForFunction(() => document.querySelector('.phone-typing')!.getAnimations().every(({ playState }) => playState === 'finished'))
+    return page.locator('.phone-typing__bar').evaluate((bar) => window.innerHeight - bar.getBoundingClientRect().bottom)
+  }
+  await keyboard(300)
+  const stood = await barFoot()
+  if (!near(stood, 300, 1)) throw new Error(`the bar should stand on a keyboard of 300 px, and stands at ${stood}`)
   await page.keyboard.type('旧书')
-  // A tap beside the page ends it, and what is chosen with it.
+  await page.getByRole('button', { name: '收起键盘' }).tap()
+  await keyboard(0)
+  if (!near(await barFoot(), stood, 1)) throw new Error(`the bar should stay at ${stood} without the keyboard, and stands at ${await barFoot()}`)
+  // What the words are made of.
+  const outlined = page.getByRole('button', { name: '描边', exact: true })
+  await outlined.tap()
+  await page.locator('.phone-typing__looks [aria-pressed="true"]', { hasNot: page.locator('.finish-none') }).waitFor()
+  await page.getByRole('button', { name: '完成' }).tap()
+  await page.locator('.phone-typing').waitFor({ state: 'detached' })
+  // Nothing chosen, the step's own tools are back.
   await page.touchscreen.tap(8, 200)
-  await page.locator('.inline-typing').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: '改文案' }).tap()
   await copied.first().waitFor()
   const inList = await copied.evaluateAll((all) => all.map((field) => (field as HTMLTextAreaElement).value))

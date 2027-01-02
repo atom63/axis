@@ -192,8 +192,8 @@
   white-space: nowrap;
 }
 
-/* The list has these beside the page, which is small now. */
-.phone-editor__stage[data-layers] .layout-marks {
+/* The list has these beside the page, which is small now; over words that are typed they would hide them. */
+.phone-editor__stage:is([data-layers], [data-words]) .layout-marks {
   display: none;
 }
 
@@ -311,8 +311,67 @@
   overscroll-behavior: contain;
 }
 
-.phone-sheet__words {
-  padding: var(--a63-spacing-item) var(--a63-spacing-inset) var(--a63-spacing-inset);
+/* The words in a bar, and under it a panel as high as the keyboard, which gives way to it: the bar stays where it is. */
+.phone-typing {
+  grid-template-rows: auto minmax(0, max(0px, min(var(--keyboard), 60dvh) - var(--a63-keyboard-size, 0px)));
+  max-block-size: none;
+}
+
+.phone-typing__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--a63-spacing-tight);
+  padding: var(--a63-spacing-item);
+  padding-inline-start: var(--a63-spacing-inset);
+}
+
+.phone-typing__field textarea {
+  min-block-size: 1lh;
+  resize: none;
+}
+
+.phone-typing__panel {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 0;
+  min-block-size: 0;
+}
+
+.phone-editor[data-keyboard] .phone-typing__panel {
+  visibility: hidden;
+}
+
+.phone-typing__tabs {
+  inline-size: 100%;
+  padding-inline: var(--a63-spacing-tight);
+}
+
+.phone-typing__part {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.phone-typing__looks,
+.phone-typing__faces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--a63-spacing-item);
+  padding: var(--a63-spacing-inset);
+}
+
+.phone-typing__faces {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.phone-typing__face {
+  display: grid;
+  grid-template-columns: minmax(0, auto);
+  place-content: center;
+  block-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 /* Groups are named by their weight; the rows under them are as large. */

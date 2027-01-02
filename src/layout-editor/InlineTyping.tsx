@@ -1,15 +1,10 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useI18n } from '../i18n/context'
 import { layerTransform, type Layer } from '../page/render'
 import { caretBox, indexAt, lineEnd, lineFrom, spansOf, stopsOf, type Piece } from './caret'
-import { printsOf } from './copy'
-import { isText, patchOverride } from './document'
-import { titleIn } from './letters'
-import { elementsOn } from './sheets'
 import type { LayoutEditor } from './useLayoutEditor'
-import { useTypedLetters } from './useTypedLetters'
-import { useTypedWords } from './useTypedWords'
+import { useWords } from './useWords'
 
 type TextLayer = Extract<Layer, { kind: 'text' }>
 
@@ -19,11 +14,9 @@ interface InlineTypingProps {
   layers: readonly Layer[]
   /** The text that was opened. */
   element: string
-  /** Where the field lies: over the canvas, at the caret, so that a phone keeps it in sight and an input method opens there. */
+  /** Where the field lies: over the canvas, at the caret, so that an input method opens there. */
   host: HTMLElement
   view: { zoom: number; x: number; y: number }
-  /** A finger holds it. */
-  touch: boolean
   onEnd: () => void
 }
 
@@ -34,31 +27,16 @@ const CARET = 2
  * Typing on the page itself: the words stay as they are drawn, in their face, turn and effects. A field that is not seen
  * has the keyboard, and its caret and what is chosen in it are drawn over the words.
  */
-export function InlineTyping({ editor, layers, element, host, view, touch, onEnd }: InlineTypingProps) {
+export function InlineTyping({ editor, layers, element, host, view, onEnd }: InlineTypingProps) {
   const { t } = useI18n()
-  const { page } = editor.held
-  const elements = elementsOn(page, editor.inside.side)
-  // What is written together is found once: while it is typed in, it says something else.
-  const [letters] = useState(() => {
-    const ids = titleIn(page, elements)
-    return ids.includes(element) ? ids : []
-  })
-  const [prints] = useState(() => (letters.length ? [] : printsOf(elements, element)))
-  const ids = letters.length ? letters : [element]
-  const texts = ids.flatMap((id) => elements.filter(isText).find((item) => item.id === id && !page.overrides?.[id]?.hidden) ?? [])
-  const text = letters.length ? texts.map(({ text }) => text.trim()).join('') : (texts[0]?.text ?? '')
-
-  const writeWords = useTypedWords(editor, prints, text)
-  const writeLetters = useTypedLetters(editor, letters)
-  /** The page has no empty text: the words are only hidden until the next ones come, and are back when none do. */
-  const [emptied, setEmptied] = useState(false)
+  const { letters, texts, text, emptied, write, restore } = useWords(editor, element)
   const [composing, setComposing] = useState<string>()
   const [range, setRange] = useState<[number, number]>([0, text.length])
 
   // While they are hidden, or a font is on its way, the caret stands where the words last were.
   const drawn = texts.flatMap(({ id, text }) => {
     const layer = layers.find((item): item is TextLayer => item.id === id && item.kind === 'text')
-    return layer?.runs.length ? [{ layer, text: letters.length ? text.trim() : text }] : []
+    return layer?.runs.length ? [{ layer, text: letters ? text.trim() : text }] : []
   })
   const [last, setLast] = useState(drawn)
   const stale = drawn.length === texts.length && drawn.length > 0 && !emptied && (last.length !== drawn.length || drawn.some(({ layer, text }, i) => last[i].layer !== layer || last[i].text !== text))
@@ -73,33 +51,19 @@ export function InlineTyping({ editor, layers, element, host, view, touch, onEnd
   const field = useRef<HTMLTextAreaElement>(null)
   const groups = useRef<(SVGGElement | null)[]>([])
   useLayoutEffect(() => {
-    // At once, within the press that asked for it: a phone opens its keyboard for no other.
-    // There the page may move, or the keyboard would lie over the words.
-    field.current!.focus({ preventScroll: !touch })
+    // At once, within the press that asked for it: a tablet opens its keyboard for no other.
+    field.current!.focus({ preventScroll: true })
     field.current!.select()
-  }, [touch])
+  }, [])
   // Where the page took other words than were typed, as a title does without its spaces, the field would lose its place.
   useLayoutEffect(() => {
     const node = field.current!
     if (composing === undefined && document.activeElement === node && (node.selectionStart !== range[0] || node.selectionEnd !== range[1])) node.setSelectionRange(...range)
   }, [text, range, composing])
-  const showWords = useEffectEvent(() => editor.preview(undefined))
-  useEffect(() => {
-    if (!emptied) return
-    return () => showWords()
-  }, [emptied])
-
   function take(words: string, from: number, to: number) {
-    const before = (index: number) => (letters.length ? words.slice(0, index).replace(/\s+/gu, '').length : index)
+    const before = (index: number) => (letters ? words.slice(0, index).replace(/\s+/gu, '').length : index)
     setRange([before(from), before(to)])
     write(words)
-  }
-  function write(words: string) {
-    const empty = !words.trim()
-    setEmptied(empty)
-    if (empty) return editor.preview((now) => ids.concat(prints).reduce((next, id) => patchOverride(next, id, { hidden: true }), now))
-    if (letters.length) writeLetters(words)
-    else writeWords(words)
   }
   function choose(from: number, to = from) {
     field.current!.setSelectionRange(Math.min(from, to), Math.max(from, to), to < from ? 'backward' : 'forward')
@@ -123,7 +87,7 @@ export function InlineTyping({ editor, layers, element, host, view, touch, onEnd
     const [held, moved] = back ? [selectionEnd, selectionStart] : [selectionStart, selectionEnd]
     const command = event.metaKey || event.ctrlKey
     const act = ((): (() => void) | undefined => {
-      if (event.key === 'Escape' || (event.key === 'Enter' && (command || letters.length))) {
+      if (event.key === 'Escape' || (event.key === 'Enter' && (command || letters))) {
         return () => {
           // The next keys are for what is chosen.
           groups.current.find((node) => node)?.ownerSVGElement?.focus({ preventScroll: true })
@@ -133,7 +97,7 @@ export function InlineTyping({ editor, layers, element, host, view, touch, onEnd
       // What was emptied is not written yet: a step back brings its words.
       if (emptied && command && event.key.toLowerCase() === 'z' && !event.shiftKey) {
         return () => {
-          setEmptied(false)
+          restore()
           setRange([text.length, text.length])
         }
       }
@@ -143,7 +107,7 @@ export function InlineTyping({ editor, layers, element, host, view, touch, onEnd
       if (command || event.altKey || emptied || !stops.length) return undefined
       // The lines are the page's, and not the field's.
       const to =
-        event.key === 'ArrowUp' ? lineFrom(stops, moved, -1) : event.key === 'ArrowDown' ? lineFrom(stops, moved, 1) : event.key === 'Home' ? (letters.length ? 0 : lineEnd(stops, moved, 'start')) : event.key === 'End' ? (letters.length ? text.length : lineEnd(stops, moved, 'end')) : undefined
+        event.key === 'ArrowUp' ? lineFrom(stops, moved, -1) : event.key === 'ArrowDown' ? lineFrom(stops, moved, 1) : event.key === 'Home' ? (letters ? 0 : lineEnd(stops, moved, 'start')) : event.key === 'End' ? (letters ? text.length : lineEnd(stops, moved, 'end')) : undefined
       return to === undefined ? undefined : () => choose(event.shiftKey ? held : to, to)
     })()
     if (!act) return

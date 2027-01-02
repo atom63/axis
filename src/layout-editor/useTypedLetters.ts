@@ -3,7 +3,7 @@ import type { AxisPage, ResolvedText } from '../page/types'
 import type { FaceName } from '../tools/layout/face'
 import { isText } from './document'
 import { faceFor } from './fitWords'
-import { dealt, keepTitle, typedTitle, wordsIn, writeLetters } from './letters'
+import { dealt, facesIn, keepTitle, refaceTitle, typedTitle, wordsIn, writeLetters } from './letters'
 import type { LayoutEditor } from './useLayoutEditor'
 
 /** One character may be this much wider than the widest was: they are drawn for the same square. */
@@ -27,7 +27,8 @@ export function useTypedLetters({ page, resolved, edit }: LayoutEditor, ids: rea
         return element.kind === 'text' && own && isText(own) && ids.includes(element.id) ? [[element.id, { own, text: element.text }] as const] : []
       }),
     )
-    const title = typedTitle(page, ids) ?? keepTitle({ ids, before, said: new Set([wordsIn(page, ids)]) })
+    const title = typedTitle(page, ids) ?? keepTitle({ ids, before, said: new Set([wordsIn(page, ids)]), faces: new Set([facesIn(page, ids)]) })
+    refaceTitle(title, page, before)
     const places = [...title.before.values()]
     const dealtOut = dealt(words, ids.length)
     const shares = ids.flatMap((id, i) => {
@@ -47,6 +48,7 @@ export function useTypedLetters({ page, resolved, edit }: LayoutEditor, ids: rea
         return { size: scale === 1 ? own.size : Math.floor(text.size * scale * 10) / 10, face: face === text.face ? own.face : face }
       })
     title.said.add(wordsIn(write(page), ids))
+    title.faces.add(facesIn(write(page), ids))
     edit(write, `${ids.join(' ')}:text`)
   }
 }
