@@ -353,7 +353,7 @@ try {
     await page.waitForTimeout(560)
     write('race.axis.json', { tool: 'contour', seed: 30 })
     await page.waitForTimeout(2500)
-    if (fileSeed('race.axis.json') !== 31) throw new Error(`the save overwrote the agent: seed ${String(fileSeed('race.axis.json'))}`)
+    if (fileSeed('race.axis.json') !== 30) throw new Error(`the save overwrote the agent: seed ${String(fileSeed('race.axis.json'))}`)
     if ((await seedField.inputValue()) !== '30') throw new Error(`the editor shows ${await seedField.inputValue()}, not the agent's 30`)
   })
 
