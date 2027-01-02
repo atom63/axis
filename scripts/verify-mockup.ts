@@ -144,7 +144,7 @@ const change = (a: number[], b: number[]) => a.reduce((sum, value, at) => sum + 
 const look = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('axis-studio:record:cover') ?? '{}'))
 
 try {
-  // Two parts that share nothing, for two processes (`shard.ts`).
+  // Parts that share nothing, for two processes (`shard.ts`).
   if (mine(100)) {
     const page = await open('#/layout?page=cover')
     await page.getByRole('button', { name: /^Export/ }).first().click()
@@ -364,30 +364,32 @@ try {
     console.log('ok the menu leads to the mockups, and a cover and a back come from files')
 
   }
-  if (mine(90)) {
-    // Every view and every choice of the other kinds is a picture of its own.
-    for (const kind of MOCKUPS.filter(({ id }) => id !== 'record') as readonly MockupKind[]) {
-      const other = await open(`#/mockup?page=cover&as=${kind.id}`)
-      const words = MESSAGES.en as Record<string, string>
-      let was = await drawn(other)
-      await typeOnRoles(other, kind.id)
-      await cornersShareCentre(other, kind.id)
-      const press = async (role: 'radio' | 'button', key: string) => {
-        const next = await drawn(other, () => other.getByRole(role, { name: words[`mockup.${kind.id}.${key}`], exact: true }).click())
-        assert.ok(change(was, next) > 0.8, `${kind.id} ${key} does not change the picture (${change(was, next).toFixed(2)})`)
-        if (process.env.SHOW_CHANGE) console.log(kind.id, key, change(was, next).toFixed(2))
-        was = next
-      }
-      for (const view of Object.keys(kind.views)) if (view !== kind.start.view) await press('radio', `view.${view}`)
-      await press('radio', `view.${kind.start.view}`)
-      // Closer, as a binding is told by its edges.
-      was = await drawn(other, async () => {
-        await other.locator('.mockup-stage').focus()
-        for (let step = 0; step < 3; step += 1) await other.keyboard.press('+')
-      })
-      for (const { id, values, tiles } of kind.choices) if (tiles) for (const value of values) if (value !== kind.start.choices[id]) await press('button', `${id}.${value}`)
-      await other.context().close()
+  // Every view and every choice of the other kinds is a picture of its own.
+  for (const kind of MOCKUPS.filter(({ id }) => id !== 'record') as readonly MockupKind[]) {
+    if (!mine(45)) continue
+    const other = await open(`#/mockup?page=cover&as=${kind.id}`)
+    const words = MESSAGES.en as Record<string, string>
+    let was = await drawn(other)
+    await typeOnRoles(other, kind.id)
+    await cornersShareCentre(other, kind.id)
+    const press = async (role: 'radio' | 'button', key: string) => {
+      const next = await drawn(other, () => other.getByRole(role, { name: words[`mockup.${kind.id}.${key}`], exact: true }).click())
+      assert.ok(change(was, next) > 0.8, `${kind.id} ${key} does not change the picture (${change(was, next).toFixed(2)})`)
+      if (process.env.SHOW_CHANGE) console.log(kind.id, key, change(was, next).toFixed(2))
+      was = next
     }
+    for (const view of Object.keys(kind.views)) if (view !== kind.start.view) await press('radio', `view.${view}`)
+    await press('radio', `view.${kind.start.view}`)
+    // Closer, as a binding is told by its edges.
+    was = await drawn(other, async () => {
+      await other.locator('.mockup-stage').focus()
+      for (let step = 0; step < 3; step += 1) await other.keyboard.press('+')
+    })
+    for (const { id, values, tiles } of kind.choices) if (tiles) for (const value of values) if (value !== kind.start.choices[id]) await press('button', `${id}.${value}`)
+    await other.context().close()
+    console.log(`ok each view and choice of a ${kind.id} shows`)
+  }
+  if (mine(25)) {
     // A back of another shape stands whole on one of the cover's, and one that cannot be drawn is forgotten with it.
     const book = await open('#/mockup?page=cover&as=book')
     await drawn(book)
@@ -422,7 +424,7 @@ try {
     const before = await open('#/record?page=cover')
     await before.waitForURL(/#\/mockup\?page=cover&as=record$/)
     await before.context().close()
-    console.log('ok each view and choice of the other kinds shows, and the old address still leads to the record')
+    console.log('ok a side of another shape, one that cannot be drawn, and the old address of the record')
 
   }
   if (mine(25)) {
