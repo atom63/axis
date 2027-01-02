@@ -1,10 +1,12 @@
 import { besideFrame, onGrid } from '../../src/layout-editor/frames'
-import { fitWords, type Standing } from '../../src/layout-editor/fitWords'
+import { faceFor, fitWords, type Standing } from '../../src/layout-editor/fitWords'
 import { frameRect, pageGrid, type Rect } from '../../src/page/grid'
-import { TEXT_DEFAULTS } from '../../src/page/resolve'
+import { resolvePage, TEXT_DEFAULTS } from '../../src/page/resolve'
 import { setText } from '../../src/page/text'
 import type { Align, Frame } from '../../src/page/types'
 import { loadFaces, type FaceName } from '../../src/tools/layout/face'
+import { missingIn } from '../../src/tools/layout/type/setter'
+import { tools } from '../../src/tools'
 import { loadPhrases } from '../../src/tools/layout/phrases'
 import { readToolAsset } from '../toolAssets'
 import { assert, fc, holdsAsync, type Property } from './harness'
@@ -87,6 +89,24 @@ export const properties: Property[] = [
         const line = { x: 800 - 1300, y: 900, w: 2600, h: 200 }
         const now = fitWords({ text: { ...text, size: 100 }, frame: line, align: 'center', anchor: 'center', rotate: turn, grid, others: [] }, '今晚一起去海边当猪吧还要吃宵夜呢')
         assert(now.size === 100 && JSON.stringify(now.frame) === JSON.stringify(line), `a turned line with room is set anew: ${JSON.stringify(now)}`)
+      })
+    },
+  },
+  {
+    name: 'fit words: Chinese typed over Latin is seen, in a Chinese face of the page, about as large as what it replaces',
+    fix: 'Chinese typed into a text set in a Latin face was not drawn at all',
+    check: async () => {
+      await Promise.all([ready(), loadFaces(['bebas', 'interTight', 'poppinsBold'], readToolAsset)])
+      await holdsAsync(fc.record({ face: fc.constantFrom<FaceName>('bebas', 'interTight', 'poppinsBold'), size: fc.integer({ min: 60, max: 260 }), typed: fc.constantFrom('旧书', '春天', '唱片 2'), own: fc.boolean() }), 60, async ({ face, size, typed, own }) => {
+        const frame = { x: 96, y: 96, w: 1400, h: 900 }
+        const read = resolvePage({ format: 'axis/2', canvas: '4:5', elements: [{ id: 'latin', text: 'Night market', face, size, frame }, ...(own ? [{ id: 'han', text: '夜市', face: 'hanSongLight' as const, size: 90 }] : [])] }, tools)
+        assert('elements' in read, 'the page does not open')
+        const text = { ...TEXT_DEFAULTS, text: 'Night market', face, size, leading: 1 }
+        const next = faceFor(read, text, typed)
+        assert(next === (own ? 'hanSongLight' : 'hanSans') && faceFor(read, text, 'Spring') === face, `${typed} is set in ${next}`)
+        assert(!missingIn({ role: 'row', text: typed.replace(/\s/g, ''), face: next, size, x: 0, y: 0 }).length, `${next} has no ${typed}`)
+        const fit = fitWords({ text, frame, align: 'start', anchor: 'start', rotate: 0, grid, others: [] }, typed, next)
+        assert(fit.size > 0.85 * size, `${typed} is set at ${fit.size} and not ${size}`)
       })
     },
   },

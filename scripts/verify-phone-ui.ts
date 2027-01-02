@@ -541,6 +541,46 @@ try {
   await noSidewaysScroll('my pages with a page')
   if (await page.locator('.home__library, .home__tools').count()) throw new Error('with a page kept, my pages should show the pages alone')
 
+  // A remixed poster has all its words in one list, which stays open from one to the next.
+  await page.goto(`${url}#/library?poster=${encodeURIComponent('christmas/mind-the-tree')}`)
+  await page.getByRole('dialog').getByRole('button', { name: 'Remix' }).tap()
+  await page.getByRole('button', { name: '改文案' }).tap()
+  const copied = page.locator('.copy-field textarea')
+  await copied.first().waitFor()
+  await noSidewaysScroll('the list of words')
+  await phoneType('the list of words')
+  for (const [at, typed] of [[0, '春天'], [1, '河边']] as const) {
+    await copied.nth(at).tap()
+    await copied.nth(at).press('ControlOrMeta+a')
+    await page.keyboard.type(typed)
+    if ((await copied.nth(at).inputValue()) !== typed) throw new Error(`typing in the list of words gives ${await copied.nth(at).inputValue()}`)
+  }
+  // Words are typed where they stand, after two taps.
+  await page.getByRole('button', { name: '完成' }).tap()
+  const onPage = (await page.locator('.phone-editor [data-element="t36"]').boundingBox())!
+  const middle = [onPage.x + onPage.width / 2, onPage.y + onPage.height / 2] as const
+  await page.touchscreen.tap(...middle)
+  await page.waitForTimeout(600)
+  await page.touchscreen.tap(...middle)
+  await page.touchscreen.tap(...middle)
+  await page.locator('.inline-typing__chosen').first().waitFor()
+  await page.keyboard.type('旧书')
+  // A tap beside the page ends it, and what is chosen with it.
+  await page.touchscreen.tap(8, 200)
+  await page.locator('.inline-typing').waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: '改文案' }).tap()
+  await copied.first().waitFor()
+  const inList = await copied.evaluateAll((all) => all.map((field) => (field as HTMLTextAreaElement).value))
+  if (!inList.includes('旧书')) throw new Error(`typed on the page, the list says ${inList.slice(0, 4)}`)
+  // A photo opens from the list and leads back to it.
+  await page.getByRole('region', { name: '图片', exact: true }).getByRole('button', { name: '原图' }).first().tap()
+  await copied.first().waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: '完成' }).tap()
+  await copied.first().waitFor()
+  await page.getByRole('button', { name: '完成' }).tap()
+  await page.getByRole('link', { name: '返回目录' }).tap()
+  await page.locator('.home__pages').waitFor()
+
   // A link to a tool's old page opens in the editor too.
   await page.goto(`${url}#/tools/image-stretch?seed=2`)
   await page.waitForFunction(() => location.hash.startsWith('#/layout?'))

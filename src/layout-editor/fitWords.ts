@@ -3,7 +3,9 @@ import { setText, type SetText } from '../page/text'
 import { TEXT_RANGES } from '../page/resolve'
 import type { Align, Frame, ResolvedPage, ResolvedText } from '../page/types'
 import type { Layer } from '../page/render'
-import { getFace } from '../tools/layout/face'
+import { getFace, type FaceName } from '../tools/layout/face'
+import { isCjk } from '../tools/layout/typeset'
+import { familyOf } from './families'
 import { onGrid } from './frames'
 
 /*
@@ -31,6 +33,8 @@ const CLOSER = 4
 /** Words in a frame that runs off the page are one line; smaller than this share of their size they break into several instead. */
 const LINE_LEAST = 0.4
 const LEAST = 0.15
+/** Chinese stands taller and wider in its line than Latin: in another face, words may pass where the others ended by this share of their size. */
+const OTHER_FACE = 0.12
 /** Rounding, px. */
 const SLACK = 1
 
@@ -54,7 +58,7 @@ function turned(box: Rect, frame: Rect, rotate: number): Rect {
   const [w, h] = [box.w * Math.abs(cos) + box.h * Math.abs(sin), box.w * Math.abs(sin) + box.h * Math.abs(cos)]
   return { x: cx + dx * cos - dy * sin - w / 2, y: cy + dx * sin + dy * cos - h / 2, w, h }
 }
-const within = (a: Rect, b: Rect) => a.x >= b.x - SLACK && a.y >= b.y - SLACK && a.x + a.w <= b.x + b.w + SLACK && a.y + a.h <= b.y + b.h + SLACK
+const within = (a: Rect, b: Rect, by = SLACK) => a.x >= b.x - by && a.y >= b.y - by && a.x + a.w <= b.x + b.w + by && a.y + a.h <= b.y + b.h + by
 
 /** The frame `by` px longer across the lines, on the side the words do not stand against. */
 function grown(grid: PageGrid, frame: Frame, by: number, vertical: boolean, anchor: Align): Frame {
@@ -89,10 +93,10 @@ function onPage(rect: Rect, room: Rect, [along, down]: [Align, Align]): Frame {
 }
 
 /** The size and the frame that `words` take in the place of the ones before. */
-export function fitWords({ text, frame, align, anchor, rotate, grid, others }: Standing, words: string): { size: number; frame?: Frame } {
+export function fitWords({ text, frame, align, anchor, rotate, grid, others }: Standing, words: string, face = text.face): { size: number; frame?: Frame } {
   const kept = { size: text.size, frame }
-  if (!getFace(text.face) || !words.trim()) return kept
-  const set = (size: number, value: string, at: Frame | undefined): SetText => setText({ ...text, text: value, size }, at ? frameRect(grid, at) : grid.area, align, anchor)
+  if (!getFace(text.face) || !getFace(face) || !words.trim()) return kept
+  const set = (size: number, value: string, at: Frame | undefined): SetText => setText({ ...text, face: value === words ? face : text.face, text: value, size }, at ? frameRect(grid, at) : grid.area, align, anchor)
   const before = set(text.size, text.text, frame)
   // Words may have stood past the margin, over a picture or out of their frame: that was meant, and they may again.
   const rect = frame ? frameRect(grid, frame) : grid.area
@@ -117,7 +121,8 @@ export function fitWords({ text, frame, align, anchor, rotate, grid, others }: S
       at = grown(grid, at, past, text.vertical, anchor)
       now = set(size, words, at)
     }
-    const fits = now.over.w <= before.over.w + SLACK && now.over.h <= before.over.h + SLACK && (!now.cut.length || before.cut.length > 0) && within(stands(now.box), room) && !stops.some(({ box, over }) => deep(box, stands(now.box)) > over + SLACK)
+    const slack = face === text.face ? SLACK : OTHER_FACE * size
+    const fits = now.over.w <= before.over.w + slack && now.over.h <= before.over.h + slack && (!now.cut.length || before.cut.length > 0) && within(stands(now.box), room, slack) && !stops.some(({ box, over }) => deep(box, stands(now.box)) > over + slack)
     return { size, frame: at, fits }
   }
   /** The largest size that fits, down to a share of the one before; the smallest when none does. */
@@ -148,6 +153,15 @@ export function fitWords({ text, frame, align, anchor, rotate, grid, others }: S
     best.frame = { ...best.frame, h: Math.ceil(box.y + box.h - best.frame.y) }
   }
   return { size: best.size, frame: best.frame }
+}
+
+/** The face that `words` take in a text: its own, or where that has no Chinese, the face of the page's Chinese nearest in size. */
+export function faceFor(page: Pick<ResolvedPage, 'elements'>, { face, size }: ResolvedText, words: string): FaceName {
+  const chinese = (value: string) => Array.from(value).some(isCjk)
+  if (!chinese(words) || familyOf(face).family.han) return face
+  const far = (other: number) => Math.abs(Math.log(other / size))
+  const others = page.elements.flatMap((element) => (element.kind === 'text' && familyOf(element.text.face).family.han && chinese(element.text.text) ? [element.text] : []))
+  return others.sort((a, b) => far(a.size) - far(b.size))[0]?.face ?? 'hanSans'
 }
 
 /** What stands around a text, for `fitWords`; undefined when it is not on the page. */

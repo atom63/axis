@@ -2,6 +2,7 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMe
 import { AppView } from '@atom63/ui-react/layout'
 import { ChevronDown, PanelRight, Pin, PinOff, Redo2, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Hint } from '../components/Hint'
 import { LoopExport } from '../components/LoopExport'
 import { ToolExportMenu } from '../components/ToolExportMenu'
@@ -162,7 +163,7 @@ const tabOf = (tool: string | undefined): LibraryTab => (tool && OVERLAY_TOOLS.i
 export function LayoutPage(props: LayoutPageProps) {
   const compact = useCompact()
   // What is open stays open from page to page, so the list of pages can be walked.
-  const [first] = useState<LibraryTab>(() => (props.sample ? SAMPLE_TABS[props.sample] : props.source || (props.id && keptPage(props.id)) ? 'layers' : tabOf(props.tool)))
+  const [first] = useState<LibraryTab>(() => (props.sample ? SAMPLE_TABS[props.sample] : !props.source && props.id && keptPage(props.id)?.was ? 'copy' : props.source || (props.id && keptPage(props.id)) ? 'layers' : tabOf(props.tool)))
   const [tab, setTab] = useState<LibraryTab>(isPagePart(first) ? 'layers' : first)
   const [part, setPart] = useState<LibraryTab | undefined>(isPagePart(first) ? first : undefined)
   const [timing, setTiming] = useState(false)
@@ -216,6 +217,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       document.title = site
     }
   }, [name])
+  const [was] = useState(() => (source ? undefined : keptPage(id)?.was))
   const [selected, setSelected] = useState(initialSelected)
   const [drawing, setDrawing] = useState<Drawing>()
   /** The panel that lists the areas without words is open, so the page shows them. */
@@ -237,6 +239,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   const [pinAsked, setPinned] = useState<boolean>()
   const [details, setDetails] = useState(!!tool && !keptPage(id))
   const [wording, setWording] = useState(false)
+  /** The text that is typed in on the page itself. */
+  const [typing, setTyping] = useState<string>()
   /** The page shows as the steps it is made of, not as its canvas. */
   const [inFlow, setInFlow] = useState(false)
   // The agent's versions stand in its place until one is chosen.
@@ -269,6 +273,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   function select(id: string | undefined) {
     setSelected(id)
     if (id !== selected) setWording(false)
+    if (id !== typing) setTyping(undefined)
   }
 
   /** To a side of the page or of a sheet on it. The sheet that is left is the chosen element. */
@@ -283,9 +288,6 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     setSnapping(on)
     rememberSnapping(on)
   }
-
-  /** After the press that asked for it has ended: its click would close what it opened. */
-  const openWords = () => requestAnimationFrame(() => setWording(true))
 
   /** So many columns and rows about the middle of the page. */
   function middleOf(columns: number, rows: number): Frame {
@@ -347,8 +349,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     else if (style) edit((now) => addElement(now, { id, text: t(style.words), ...style.set, frame }))
     setDrawing(undefined)
     setSelected(id)
-    if (item.kind === 'text') openWords()
-    else setWording(false)
+    setWording(false)
+    setTyping(item.kind === 'text' ? id : undefined)
   }
 
   /** A photo for the chosen picture, or the one under the chosen glass, or on the page by itself. */
@@ -378,7 +380,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     const size = Math.round(Math.min(400, Math.max(32, frameRect(grid, frame).h / 2)))
     edit((now) => addElement(now, { id, text: t('page.newText'), size, frame }))
     setSelected(id)
-    openWords()
+    setTyping(id)
   }
 
   function remove() {
@@ -845,10 +847,14 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
         ) : undefined
       }
       touch={compact ? { onDuplicate: duplicate, onRemove: remove, end: posing && { id: posing.id, frame: (resolved && endFrame(resolved.timeline, posing.id, posing.end)) ?? 0, set: (now, before, pose) => setEnd(now, before, posing.id, posing.end, pose) } } : undefined}
+      // An undo may have taken it away.
+      typing={page.elements.some(({ id }) => id === typing) ? typing : undefined}
+      onTyped={() => setTyping(undefined)}
       onOpen={(id) => {
         setSelected(id)
         const element = page.elements.find((item) => item.id === id)
-        if (element && isText(element)) openWords()
+        // At once: a phone opens its keyboard only within the press that asks for it.
+        if (element && isText(element)) flushSync(() => setTyping(id))
         else if (element && isSheet(element) && !compact) go({ element: id, side: element.flip ? 'back' : 'front' })
         else if (!compact) setDetails(true)
       }}
@@ -896,6 +902,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     tab,
     selected,
     onSelect: select,
+    was,
+    onPhotos: (id) => {
+      select(id)
+      openTab('photos')
+    },
     uploads,
     pages: pageActions,
     folder,

@@ -1,5 +1,6 @@
 import { isSymbol } from './symbols'
 import { titlePieces } from '../poster'
+import { isCjk } from '../typeset'
 
 /** The layer's four text fields, as the type posters read them. */
 export interface TypeText {
@@ -19,13 +20,13 @@ const DATE = /\d{4}|\d{1,2}[./:]\d{1,2}/
 /** A phone number has a year's four figures, and is no date. */
 export const PHONE = /(?<!\d)(?:\+\d{1,3}[-\s]?)?(?:\(?0?\d{2,4}\)?[-\s])\d{3,4}[-\s]?\d{4}(?!\d)|(?<!\d)1[3-9]\d{9}(?!\d)/u
 
-/** Splits the meta field at its separators (· | ｜ /): the part with a date becomes the date line. */
+/** Splits the meta field at its separators (· | ｜ /): the part with a date becomes the date line. That line is set in Latin faces, so a date written in Chinese (1月16日 18:00) stays with the small text. */
 export function typeText(fields: { title: string; subtitle: string; body: string; meta: string }): TypeText {
   const parts = fields.meta
     .split(/\s*[·|｜/]\s*/u)
     .map((part) => part.trim())
     .filter(Boolean)
-  const date = parts.find((part) => DATE.test(part) && !PHONE.test(part)) ?? ''
+  const date = parts.find((part) => DATE.test(part) && ![...part].some(isCjk) && !PHONE.test(part)) ?? ''
   return { title: fields.title.trim(), subtitle: fields.subtitle.trim(), info: parts.filter((part) => part !== date).join('　'), date, body: fields.body.trim() }
 }
 

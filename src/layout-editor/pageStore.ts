@@ -35,16 +35,16 @@ export function readPagesWith(reader: typeof read) {
 
 /** Names a page; an empty name gives it back the one it has by itself. */
 export function namePage(id: string, name: string, page: AxisPage): boolean {
-  const { made, at } = keptPage(id) ?? {}
+  const { made, at, was } = keptPage(id) ?? {}
   const now = Date.now()
-  return writePage(id, { ...(name.trim() ? { name: name.trim() } : {}), made: made ?? now, at: at ?? now, page })
+  return writePage(id, { ...(name.trim() ? { name: name.trim() } : {}), made: made ?? now, at: at ?? now, ...(was ? { was } : {}), page })
 }
 
-/** Keeps a page beside the others and gives its id; undefined when the browser would not keep it. */
-export function addPage(page: AxisPage, name?: string): string | undefined {
+/** Keeps a page beside the others, with what the poster it was made from said (`was`), and gives its id; undefined when the browser would not keep it. */
+export function addPage(page: AxisPage, name?: string, was?: string[]): string | undefined {
   const id = newPageId()
   const now = Date.now()
-  return writePage(id, { ...(name ? { name } : {}), made: now, at: now, page }) ? id : undefined
+  return writePage(id, { ...(name ? { name } : {}), made: now, at: now, ...(was ? { was } : {}), page }) ? id : undefined
 }
 
 /** The page's name from what is on it: its largest words, else its first picture's tool, by the tool's id. Undefined for an empty page. */

@@ -16,6 +16,8 @@ export interface PageRecord {
   /** When it was first kept and when it last changed, in ms. */
   made: number
   at: number
+  /** What a poster of the library said and showed when this page was made from it. */
+  was?: string[]
   /** The page file's content, not checked. */
   page: unknown
 }
@@ -42,8 +44,8 @@ function parseRecord(text: string | null): PageRecord | undefined {
   try {
     const raw: unknown = JSON.parse(text ?? 'null')
     if (typeof raw !== 'object' || raw === null || !('page' in raw)) return undefined
-    const { name, made, at, page } = raw as Partial<PageRecord>
-    return { ...(typeof name === 'string' && name ? { name } : {}), made: Number(made) || 0, at: Number(at) || 0, page }
+    const { name, made, at, was, page } = raw as Partial<PageRecord>
+    return { ...(typeof name === 'string' && name ? { name } : {}), made: Number(made) || 0, at: Number(at) || 0, ...(Array.isArray(was) ? { was: was.filter((item) => typeof item === 'string') } : {}), page }
   } catch {
     return undefined
   }

@@ -36,7 +36,7 @@ const MARKS = /^(?:#{1,6}\s+|[-*•●▪◦]\s+|>\s+|\d{1,2}[.)、]\s+)/u
 const plain = (line: string) => line.replace(MARKS, '').replace(/(\*\*|__)(.+?)\1/gu, '$2').trim()
 
 /** What opens the copy is its title far more often than a fact, so there only figures say otherwise. */
-const isFact = (line: string, opens = false) => (!opens || /\d/u.test(line)) && [DAY, HOUR, PHONE, LINK, PRICE, PLACE, LABEL].some((mark) => mark.test(line))
+export const isFact = (line: string, opens = false) => (!opens || /\d/u.test(line)) && [DAY, HOUR, PHONE, LINK, PRICE, PLACE, LABEL].some((mark) => mark.test(line))
 
 interface Line {
   text: string

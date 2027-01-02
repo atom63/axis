@@ -22,6 +22,7 @@ import { scaleElement, setFrame } from './document'
 import { CanvasWait } from './CanvasWait'
 import { EffectsCanvas } from './EffectsCanvas'
 import { catchDrag, catchEdges, drawFrame, freeFrame, growFrame, HANDLES, hits, moveFrame, onGrid, onSteps, ownFrame, pinch, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, upright, uprightBox, type Caught, type Handle, type Point } from './frames'
+import { InlineTyping } from './InlineTyping'
 import { clearAreas } from './clear'
 import { canPull, isMoving, setCorners, setMove, setMoves, type Pose } from './moves'
 import { turnWhole } from './phoneMotion'
@@ -55,6 +56,9 @@ interface LayoutCanvasProps {
   onDraw: (frame: Frame, clicked: boolean) => void
   /** Double click on an element. */
   onOpen: (id: string) => void
+  /** The text that is typed in where it stands. */
+  typing?: string
+  onTyped: () => void
   /** Shown over an empty page. */
   empty?: ReactNode
   /** What an agent is at on the page: marked where it is. */
@@ -222,7 +226,7 @@ let openedOnce = false
 const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows: [1, grid.rows] })
 
 /** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
-export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, snapping, drawing, clear, pulling, onDraw, onOpen, empty, work, bar, zoomSlot, touch }: LayoutCanvasProps) {
+export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, snapping, drawing, clear, pulling, onDraw, onOpen, typing, onTyped, empty, work, bar, zoomSlot, touch }: LayoutCanvasProps) {
   const { t } = useI18n()
   const { resolved: all, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
   const end = touch?.end
@@ -232,6 +236,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const at = resolved ? Math.min(frame, frameCount(resolved.timeline) - 1) / frameCount(resolved.timeline) : 0
   const layers = useMemo(() => (resolved ? moveLayers(resting, resolved.timeline, at) : resting), [resting, resolved, at])
   const { frames, waiting: framesWaiting } = useFramePictures(resolved, playhead, playing)
+  const [typingSlot, setTypingSlot] = useState<HTMLElement | null>(null)
   const host = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -764,10 +769,12 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
             : null}
           {drawn ? <FrameBox className="layout-canvas__drawn" rect={frameRect(grid, drawn)} /> : null}
           {caught.map(({ along, at }) => (along === 'x' ? <line key="x" className="layout-canvas__caught" x1={at} y1={0} x2={at} y2={canvas.height} /> : <line key="y" className="layout-canvas__caught" x1={0} y1={at} x2={canvas.width} y2={at} />))}
-          {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={!!touch} pulling={pulling} astray={astray(chosen)} /> : null}
-          {touch && chosen && !drawing && !playing && !editor.dragging && !editor.previewing ? <TouchMarks target={chosen} px={px} view={{ x: view.x, y: view.y, w: size.w * px, h: size.h * px }} still={!loosened(chosen)} only={!!end} /> : null}
+          {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={!!touch || !!typing} pulling={pulling} astray={astray(chosen)} /> : null}
+          {touch && chosen && !typing && !drawing && !playing && !editor.dragging && !editor.previewing ? <TouchMarks target={chosen} px={px} view={{ x: view.x, y: view.y, w: size.w * px, h: size.h * px }} still={!loosened(chosen)} only={!!end} /> : null}
+          {typing && typingSlot && !playing ? <InlineTyping key={typing} editor={editor} layers={layers} element={typing} host={typingSlot} view={view} touch={!!touch} onEnd={onTyped} /> : null}
         </svg>
       ) : null}
+      <div ref={setTypingSlot} />
       {opening && picture && size.w > 0 ? (
         <img
           ref={standIn}
@@ -793,7 +800,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
         />
       ) : null}
       {work && size.w > 0 && !playing ? <WorkMarks work={work} targets={targets} page={{ x: 0, y: 0, w: canvas.width, h: canvas.height }} view={view} /> : null}
-      {bar && chosen && !drawing && !playing && !editor.dragging ? (
+      {bar && chosen && !typing && !drawing && !playing && !editor.dragging ? (
         <BarPlace box={astray(chosen) ? chosen.touch : chosen.rect} target={chosen} others={targets.filter(({ id }) => id !== chosen.id).map(({ touch }) => touch)} view={view} room={size}>
           {bar}
         </BarPlace>

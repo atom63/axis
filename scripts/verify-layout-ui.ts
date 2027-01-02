@@ -2183,6 +2183,135 @@ try {
     await ok('a page with entrances opens on a frame where all of it is there')
   })
 
+  await part('a remixed poster has all its words in one list', 25, async () => {
+    await echoPage()
+    await page.goto(`${url}#/library?poster=${encodeURIComponent('christmas/mind-the-tree')}`)
+    await page.getByRole('dialog').getByRole('button', { name: 'Remix' }).click()
+    const fields = page.locator('.copy-field textarea')
+    const left = page.locator('.library-panel > [role=status]')
+    await fields.first().waitFor()
+    await typeOnRoles(page, 'the list of words')
+    const listed = await fields.count()
+    assert.ok((await left.innerText()).startsWith(`${listed} `), `${listed} places are listed and the note says: ${await left.innerText()}`)
+    const values = () => fields.evaluateAll((all) => all.map((field) => (field as HTMLTextAreaElement).value))
+    const title = (await values()).indexOf('MIND THE TREE')
+    // Typed one after the other, each stays where it is, and Chinese typed over Latin is drawn.
+    await fields.nth(title).fill('')
+    await page.keyboard.type('河边')
+    assert.equal((await values())[title], '河边')
+    assert.equal(await fields.nth(title).evaluate((field) => field === document.activeElement), true, 'the field loses the hand')
+    await page.waitForFunction((count) => document.querySelector('.library-panel > [role=status]')!.textContent!.startsWith(`${count} `), listed - 1)
+    await page.locator('.layout-notices').getByText(/^This typeface has no/).waitFor({ state: 'detached' })
+    const kept = () => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith('axis-studio:page:')).map(([, value]) => JSON.parse(value)).find(({ was }) => was))
+    // A mark typed first does not take the field away.
+    await fields.nth(title).fill('')
+    await page.keyboard.type('¥50')
+    assert.equal((await values())[title], '¥50')
+    // Emptied and left, a field has its words back.
+    await fields.nth(0).fill('')
+    await fields.nth(0).blur()
+    assert.ok((await values())[0], 'a field is left empty')
+    // A sticker without its words goes, and an undo brings it back to its place.
+    const before = await values()
+    const sticker = page.locator('.copy-field').filter({ has: page.getByRole('textbox', { name: /最后一棵/ }) })
+    const stickers = (await kept()).page.elements.filter((element: { tool?: string }) => element.tool === 'sticker').length
+    await sticker.getByRole('button').click()
+    await page.locator('.copy-field').filter({ has: page.getByRole('textbox', { name: /LAST ONE/ }) }).getByRole('button').click()
+    await page.waitForFunction((count) => document.querySelectorAll('.copy-field').length === count, listed - 2)
+    assert.equal((await kept()).page.elements.filter((element: { tool?: string }) => element.tool === 'sticker').length, stickers - 1, 'an empty sticker stays on the page')
+    await button('Undo').click()
+    await button('Undo').click()
+    await page.waitForFunction((count) => document.querySelectorAll('.copy-field').length === count, listed)
+    assert.deepEqual(await values(), before)
+    // What the poster said is still known when the page is opened again.
+    await page.reload()
+    await fields.first().waitFor()
+    assert.ok((await left.innerText()).startsWith(`${listed - 1} `), `after a reload the note says: ${await left.innerText()}`)
+    // A photo leads to the photos, for the picture it is in.
+    await page.getByRole('region', { name: 'Photos', exact: true }).getByRole('button', { name: 'Original' }).first().click()
+    await page.getByText(/^Click to change the photo in/).waitFor()
+    await ok('a remixed poster has all its words in one list')
+  })
+
+  await part('words are typed where they stand on the page', 25, async () => {
+    await echoPage()
+    const field = page.getByLabel('Words', { exact: true })
+    const drawn = (id: string) => page.locator(`.layout-canvas__svg [data-element="${id}"]`)
+    const open = async (id: string) => {
+      const box = (await drawn(id).boundingBox())!
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+      await field.waitFor({ state: 'attached' })
+    }
+    const said = async (id: string) => ((await element(id)) as { text: string } | undefined)?.text
+    await settled()
+    await open('text')
+    assert.ok(await page.locator('.inline-typing__chosen').count(), 'the words are not chosen when they open')
+    await page.keyboard.type('Hall')
+    await page.waitForFunction(() => document.querySelector('.inline-typing__caret'))
+    assert.equal(await said('text'), 'Hall')
+    // The caret is at the end of the words as they are drawn, and a press puts it before them.
+    await settled()
+    const [caret, ink] = [(await page.locator('.inline-typing__caret').boundingBox())!, (await drawn('text').boundingBox())!]
+    assert.ok(Math.abs(caret.x - (ink.x + ink.width)) < 0.1 * ink.height + 4, `the caret is at ${caret.x}, the words end at ${ink.x + ink.width}`)
+    await page.mouse.click(ink.x + 2, ink.y + ink.height / 2)
+    await page.keyboard.type('The ')
+    assert.equal(await said('text'), 'The Hall')
+    // Emptied and left, the words are back.
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Escape')
+    await field.waitFor({ state: 'detached' })
+    assert.equal(await said('text'), 'The Hall')
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('layout-canvas__svg')), true, 'the canvas does not get the keyboard back')
+
+    // A title whose characters are elements of their own is typed as one, and is one field in the list.
+    await page.goto(`${url}#/library?poster=${encodeURIComponent('ideas/type-does-it')}`)
+    await page.getByRole('dialog').getByRole('button', { name: 'Remix' }).click()
+    const title = page.locator('.copy-field textarea').first()
+    await title.waitFor()
+    assert.equal(await title.inputValue(), '再睡五分钟')
+    await drawn('t2').waitFor({ state: 'attached' })
+    await settled()
+    await open('t2')
+    await page.keyboard.type('起床')
+    await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>('.copy-field textarea')!.value === '起床')
+    await drawn('t6').waitFor({ state: 'detached' })
+    await page.keyboard.press('Escape')
+    await title.fill('今晚早点睡')
+    // The canvas shows its effects over the drawing, which is hidden then.
+    await drawn('t6').waitFor({ state: 'attached' })
+    // A place that was moved stays there through a shorter title, and one that is opened again is still one title.
+    const place = async () => JSON.stringify([((await element('t6')) as { frame: Frame }).frame, (await kept()).overrides?.t6?.frame])
+    await drawn('t6').waitFor({ state: 'attached' })
+    const last = (await drawn('t6').boundingBox())!
+    await page.mouse.click(last.x + last.width / 2, last.y + last.height / 2)
+    await page.keyboard.press('Shift+ArrowUp')
+    await settled()
+    const moved = await place()
+    await open('t2')
+    // A space says nothing in such a title, and leaves the caret where it was.
+    await page.keyboard.press('Home')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Space')
+    assert.equal(await field.evaluate((node) => (node as HTMLTextAreaElement).selectionStart), 1, 'a space throws the caret off')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('起床了')
+    // Emptied, a step back brings the words typed last.
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('ControlOrMeta+z')
+    assert.equal(await field.inputValue(), '起床了')
+    await page.keyboard.press('Escape')
+    await settled()
+    await page.reload()
+    await title.waitFor()
+    assert.equal(await title.inputValue(), '起床了', 'opened again, a title is no longer one')
+    await title.fill('今晚早点睡')
+    await drawn('t6').waitFor({ state: 'attached' })
+    assert.equal(await place(), moved, 'a longer title does not find its place')
+    await ok('words are typed where they stand on the page')
+  })
+
   await part('words are held by themselves, photos stay whole, and an export is one file', 20, async () => {
     // A line in a frame far larger than it is, and one whose frame runs off the page, as posters are made.
     const poster = {

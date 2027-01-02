@@ -71,6 +71,37 @@
   padding-block-start: 0;
 }
 
+.copy-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-item);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.copy-field {
+  display: flex;
+  align-items: start;
+  gap: var(--a63-spacing-tight);
+}
+
+.copy-field__box {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+/* One line until there is more to say. */
+.copy-field textarea {
+  min-block-size: 1lh;
+  resize: none;
+}
+
+/* Words of the poster this page was made from, until they are written over. */
+.copy-field[data-old] .copy-field__words {
+  color: var(--a63-text-secondary);
+}
+
 .library-section__header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -592,6 +623,80 @@
   stroke: currentColor;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
+}
+
+/* Typing on the page: the words are the page's own, with the field's caret and choice over them. */
+.inline-typing {
+  color: var(--a63-text-accent);
+}
+
+.inline-typing__words {
+  fill: transparent;
+  cursor: text;
+  touch-action: none;
+}
+
+.inline-typing__chosen {
+  fill: currentColor;
+  fill-opacity: 0.35;
+  pointer-events: none;
+}
+
+.inline-typing__caret {
+  stroke: currentColor;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  animation: inline-typing-caret 1.1s steps(1) infinite;
+}
+
+@keyframes inline-typing-caret {
+  55% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inline-typing__caret {
+    animation: none;
+  }
+}
+
+.inline-typing__field {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  translate: var(--caret-x) var(--caret-y);
+  pointer-events: none;
+}
+
+/* A phone zooms in on a field with type under 16px. */
+.inline-typing__field textarea {
+  @apply text-headline;
+  display: block;
+  inline-size: 1px;
+  block-size: 1lh;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+}
+
+.inline-typing__composing {
+  @apply text-subhead;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding-inline: var(--a63-spacing-tight);
+  border-radius: --theme(--radius-sm);
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-primary);
+  text-decoration: underline;
+  white-space: pre;
 }
 
 /* Marks for a finger: they lie on any picture, so they carry a ground of their own. */

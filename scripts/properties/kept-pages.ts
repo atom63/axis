@@ -37,7 +37,7 @@ const ids = ['pa', 'pb', 'pc', 'pd']
 const words = fc.string({ maxLength: 60 })
 const steps = fc.array(
   fc.oneof(
-    fc.record({ do: fc.constant('write' as const), id: fc.constantFrom(...ids), name: fc.option(words, { nil: undefined }), at: fc.nat(1000), text: words }),
+    fc.record({ do: fc.constant('write' as const), id: fc.constantFrom(...ids), name: fc.option(words, { nil: undefined }), at: fc.nat(1000), was: fc.option(fc.array(words, { maxLength: 3 }), { nil: undefined }), text: words }),
     fc.record({ do: fc.constant('remove' as const), id: fc.constantFrom(...ids) }),
     fc.record({ do: fc.constant('picture' as const), id: fc.constantFrom(...ids), text: words }),
   ),
@@ -61,7 +61,7 @@ export const properties: Property[] = [
           const model = new Map<string, PageRecord>()
           for (const step of todo) {
             if (step.do === 'write') {
-              const record: PageRecord = { ...(step.name ? { name: step.name } : {}), made: 1, at: step.at, page: { text: step.text } }
+              const record: PageRecord = { ...(step.name ? { name: step.name } : {}), made: 1, at: step.at, ...(step.was ? { was: step.was } : {}), page: { text: step.text } }
               if (pages.writePage(step.id, record)) model.set(step.id, record)
               else {
                 assert(room !== Infinity, 'a page was refused with room to spare')

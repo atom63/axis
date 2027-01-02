@@ -688,4 +688,28 @@ export const properties: Property[] = [
       assert(Object.values(splitCopy(' \n ')).every((part) => part === ''), 'nothing pasted gives words')
     },
   },
+  {
+    name: 'a date written in Chinese is set, not refused',
+    fix: 'the date line went to a Latin face, so 1月16日 18:00 was refused: the faces have no 月 日',
+    check: async () => {
+      const day = fc.tuple(fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 28 })).map(([m, d]) => `${m}月${d}日`)
+      const hour = fc.tuple(fc.integer({ min: 0, max: 23 }), fc.constantFrom(':', '：')).map(([h, colon]) => `${h}${colon}30`)
+      const date = fc.oneof(
+        fc.tuple(day, hour).map(([d, h]) => `${d} ${h}`),
+        fc.tuple(day, hour, hour).map(([d, from, to]) => `${d} ${from} 到 ${to}`),
+        fc.tuple(fc.constantFrom('2026', '2027'), day).map(([y, d]) => `${y}年${d}`),
+        hour.map((h) => `周六 ${h} 开门`),
+      )
+      await Promise.all([loadFaces(GENERATE_FACES, readToolAsset), loadPhrases(readToolAsset)])
+      const drawn = picture([0.5, 0.5, 0.5, 0.5])
+      holds(fc.record({ date, title: fc.constantFrom('夜读', '睡不着的城市'), subtitle: fc.constantFrom('', 'Night Reading'), pick: fc.integer({ min: 1, max: 30 }) }), 8, ({ date, title, subtitle, pick }) => {
+        const start: AxisPage = { format: 'axis/2', canvas: '4:5', elements: [{ id: 'art', tool: 'contour', frame: { columns: [2, 8], rows: [3, 9] } }, { id: 'words', text: title, size: 300 }], layout: { title, subtitle, meta: `${date} · 南岸旧仓库`, picture: 'art', made: { words: 'title' } } }
+        const page = read(start)
+        const got = generateLayout(start, page, composePage(page, { art: drawn.picture }).layers, pick, drawn.pixels)
+        assert(!('refused' in got), `${date} is refused: ${JSON.stringify(got)}`)
+        const said = got.page.elements.flatMap((element) => ('text' in element ? [JSON.stringify(element)] : []))
+        assert(said.some((text) => text.includes(date)), `${date} is lost`)
+      })
+    },
+  },
 ]

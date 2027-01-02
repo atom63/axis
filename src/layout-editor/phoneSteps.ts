@@ -15,7 +15,7 @@ export type Step = (typeof STEPS)[number]
 export const STEP_TOOLS = {
   canvas: ['ratio', 'palettes'],
   grid: ['grid', 'margin', 'bleed'],
-  layout: ['draw', 'drawn', 'text', 'photos', 'graphics', 'generate'],
+  layout: ['copy', 'draw', 'drawn', 'text', 'photos', 'graphics', 'generate'],
   paper: ['paper', 'wear', 'fold'],
   print: ['sheetFinish', 'effects', 'separation'],
   stack: ['papers', 'boards', 'cards', 'sheets'],
@@ -92,9 +92,12 @@ function ownTools(element: PageElement, page: Pick<AxisPage, 'elements'>): Eleme
   return [...(photoHolder(page, element.id) ? (['photos'] as const) : []), 'look', ...(tools.some(({ id }) => id === element.tool) ? (['graphics'] as const) : []), 'finish']
 }
 
+/** A list of all that is on the page: choosing in it, or on the page, leaves it open. */
+export const isList = (tool: PhoneTool) => tool === 'layers' || tool === 'copy'
+
 /** The tool that stays open when something else is chosen: the same one, or for new words the one they are typed in and for a new board its own. */
 export function toolAfter(tool: PhoneTool, element: PageElement | undefined, page: Pick<AxisPage, 'elements'>): PhoneTool | undefined {
-  if (tool === 'layers') return tool
+  if (isList(tool)) return tool
   if (!element) return undefined
   const own = toolsFor(element, page)
   const next = tool === 'text' ? 'words' : tool === 'boards' ? 'acrylic' : tool
