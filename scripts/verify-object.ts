@@ -165,6 +165,14 @@ try {
     assert.notDeepEqual(await look(page, 'cherry'), set)
     await page.getByRole('button', { name: 'Step back' }).click()
     assert.deepEqual(await look(page, 'cherry'), set, 'a step back is not what was there')
+    // A tile takes away what the parts were given one by one: that comes back too, and a drag is one step.
+    await page.getByRole('button', { name: 'Satin metal', exact: true }).click()
+    assert.notEqual((await look(page, 'cherry')).stuffs[0], 'cord')
+    await page.waitForTimeout(900)
+    await page.locator('.object-stage').focus()
+    for (let times = 0; times < 4; times++) await page.keyboard.press('ArrowLeft')
+    for (let times = 0; times < 2; times++) await page.getByRole('button', { name: 'Step back' }).click()
+    assert.deepEqual(await look(page, 'cherry'), set, 'two steps back are not what was there')
     await page.reload()
     await drawn(page)
     assert.equal(await page.getByRole('button', { name: 'Corduroy', exact: true }).getAttribute('aria-pressed'), 'true', 'the look is gone after a reload')
@@ -204,6 +212,24 @@ try {
       assert.ok(change(now, next) > 0.8, `${what} does not change the metal (${change(now, next).toFixed(2)})`)
       now = next
     }
+    // While another shape is made, the one before stays as it was.
+    let release = () => {}
+    const held = new Promise<void>((done) => (release = done))
+    await page.context().route(/volume\.worker/, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto(`${home}#/object?kind=star`)
+    await page.waitForTimeout(700)
+    const shot = async () => (await page.locator('.object-stage').screenshot()).toString('base64')
+    const meanwhile = await shot()
+    await page.waitForTimeout(700)
+    assert.equal(await shot(), meanwhile, 'a shape that is not there yet is drawn from the one before')
+    assert.equal(await page.locator('.object-stage').getAttribute('data-samples'), '0')
+    release()
+    assert.ok(change(now, await drawn(page)) > 2)
+    await page.goto(`${home}#/object?kind=ring`)
+    await drawn(page)
     // Put on a page that is kept, it lies over what is there; put on none, a new one opens.
     await page.getByRole('button', { name: 'Put on a poster' }).click()
     await page.getByRole('menuitem', { name: 'Last Ferry' }).click()

@@ -37,6 +37,16 @@ function standing({ turn, tilt, lean }: ObjectLook): [V3, V3, V3] {
   return [x.map((v, k) => cc * v - sc * y[k]) as V3, x.map((v, k) => sc * v + cc * y[k]) as V3, [-cb * sa, sb, cb * ca]]
 }
 
+/** A turn of the page's loop that is not held back in a tab out of sight, where a timer waits a second and a large picture would take an hour. */
+function soon(then: (value: unknown) => void) {
+  const { port1, port2 } = new MessageChannel()
+  port1.onmessage = (event) => {
+    port1.close()
+    then(event)
+  }
+  port2.postMessage(0)
+}
+
 /** What a picture shows of the plane through the object's middle: where its own middle is, and half its size. */
 type Crop = [x: number, y: number, halfWide: number, halfTall: number]
 
@@ -287,7 +297,7 @@ export class ObjectRenderer {
     const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     if (!done) return
     gl.flush()
-    while (!gl.isContextLost() && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise((next) => setTimeout(next, 1))
+    while (!gl.isContextLost() && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise((next) => (document.hidden ? soon(next) : setTimeout(next, 1)))
     gl.deleteSync(done)
   }
 

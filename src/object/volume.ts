@@ -14,6 +14,7 @@ export interface Grown {
 
 /** The distances to one to four parts on one grid, as a graphics card takes them: one number a place, or four. */
 export interface Volume {
+  kind: SolidKind
   data: Float32Array<ArrayBuffer>
   dim: Field['dim']
   from: Field['from']
@@ -48,12 +49,12 @@ export function volumeOf({ kind, ...numbers }: Grown): Volume {
     const data = new Float32Array(fields[0].data.length * 4).fill(FAR)
     fields.forEach((field, part) => field.data.forEach((distance, i) => (data[i * 4 + part] = distance)))
     const { dim, from, cell, band } = fields[0]
-    return { data, dim, from, cell, band, keen: 1, parts: fields.length, reach: reachOf(fields) }
+    return { kind, data, dim, from, cell, band, keen: 1, parts: fields.length, reach: reachOf(fields) }
   }
   const strokes = grown(kind, numbers)
   const field = meltedField(strokes, THORN_CELLS[kind])
   const { dim, from, cell, band } = field
   // A flattened stroke measures its depth too long: a ray that trusted it would step through.
   const keen = Math.min(1, strokes.flat) * 0.9
-  return { data: field.data.map((distance) => distance * keen) as Volume['data'], dim, from, cell, band, keen, parts: 1, reach: reachOf([field]) }
+  return { kind, data: field.data.map((distance) => distance * keen) as Volume['data'], dim, from, cell, band, keen, parts: 1, reach: reachOf([field]) }
 }

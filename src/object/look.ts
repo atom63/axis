@@ -43,7 +43,7 @@ export function startLook(kind: SolidKind): ObjectLook {
     five: five(own?.five ?? COLOURS.signal.five),
     light: own?.light ?? 'soft',
     metal: (look[SOLID_LOOK] as Metal | undefined) ?? 'chrome',
-    tint: '#ff4b1f',
+    tint: '#134097',
     lamp: 0,
     seed: 1,
     dense: 0.5,

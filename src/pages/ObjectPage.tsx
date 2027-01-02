@@ -45,7 +45,9 @@ type Ground = keyof typeof GROUNDS
 /** What a set of five that has been changed is called in a list. */
 const MIXED = 'mixed'
 /** Steps back that are kept. */
-const STEPS = 30
+const STEPS = 50
+/** How long a hand may rest and still be at the same step, ms. */
+const PAUSE = 800
 
 const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
 const wrapped = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180
@@ -70,22 +72,33 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
   useEffect(() => {
     latest.current = look
   }, [look])
-  function change(next: Partial<ObjectLook>) {
-    latest.current = { ...latest.current, ...next }
-    setLooks((now) => ({ ...now, [kind]: latest.current }))
-    keepObjectLook(kind, latest.current)
-  }
-  // A throw of the dice and a way back to the start take away what a hand has set: there is a step back from each.
+  // There is a step back from everything a hand does. What it goes on changing without a pause is one step.
   const [before, setBefore] = useState<{ kind: SolidKind; look: ObjectLook }[]>([])
+  const going = useRef({ what: '', until: 0 })
+  function wear(next: ObjectLook) {
+    latest.current = next
+    setLooks((now) => ({ ...now, [kind]: next }))
+    keepObjectLook(kind, next)
+  }
+  function change(next: Partial<ObjectLook>, what = Object.keys(next).join()) {
+    const was = latest.current
+    const now = performance.now()
+    if (going.current.what !== `${kind} ${what}` || now > going.current.until) setBefore((steps) => [...steps.slice(1 - STEPS), { kind, look: was }])
+    going.current = { what: `${kind} ${what}`, until: now + PAUSE }
+    wear({ ...was, ...next })
+  }
+  /** One press that sets several things: always a step of its own. */
   function jump(next: Partial<ObjectLook>) {
-    setBefore((now) => [...now.slice(-STEPS), { kind, look: latest.current }])
+    going.current.until = 0
     change(next)
+    going.current.until = 0
   }
   const last = before.findLast((step) => step.kind === kind)
   function back() {
     if (!last) return
-    setBefore((now) => now.filter((step) => step !== last))
-    change(last.look)
+    going.current.until = 0
+    setBefore((steps) => steps.filter((step) => step !== last))
+    wear(last.look)
   }
 
   const { seed, dense, weight, long } = look
@@ -226,7 +239,7 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
     <div className="object-view">
       {works ? (
         // eslint-disable-next-line atom63/no-inline-style -- an artwork colour, as a custom property
-        <div className="object-view__frame" style={{ '--ground': GROUNDS[ground] } as CSSProperties} data-dark={ground === 'night' || undefined}>
+        <div className="object-view__frame" style={{ '--ground': GROUNDS[ground] } as CSSProperties} data-failed={failed || undefined}>
           <ObjectStage
             key={made}
             ref={camera}
@@ -296,7 +309,7 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
   const own = thing ? wears(kind) : undefined
   const ownColours = !!own && same(own.five, look.five)
   const seen = thing ? coloursSeen(look, parts.length) : []
-  const colour = (at: number, value: string) => change({ five: look.five.map((one, k) => (k === at ? value : one)) as Five })
+  const colour = (at: number, value: string) => change({ five: look.five.map((one, k) => (k === at ? value : one)) as Five }, `five ${at}`)
   const stuffed = STUFFS.map((value) => ({ value, label: names.option(SOLID_FINISH, value), picture: optionStill(TOOL, SOLID_FINISH, value) }))
 
   const settings = (
@@ -323,7 +336,7 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
             <Section title={names.label(SOLID_FINISH)} action={<Reset label={t('object.own')} shown={finish !== own.finish} onClick={() => jump({ stuffs: start.stuffs })} />}>
               <KindTiles>
                 {(Object.keys(FINISHES) as FinishId[]).map((id) => (
-                  <KindTile key={id} label={names.option(SOLID_FINISH, id)} pressed={finish === id} onPressedChange={() => change({ stuffs: [...FINISHES[id].parts] })} media={<StillPicture className="object-tile" src={optionStill(TOOL, SOLID_FINISH, id)} />} />
+                  <KindTile key={id} label={names.option(SOLID_FINISH, id)} pressed={finish === id} onPressedChange={() => jump({ stuffs: [...FINISHES[id].parts] })} media={<StillPicture className="object-tile" src={optionStill(TOOL, SOLID_FINISH, id)} />} />
                 ))}
               </KindTiles>
             </Section>
@@ -337,7 +350,7 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
                   ...(Object.keys(COLOURS) as ColourId[]).map((value) => ({ value, label: names.option(SOLID_COLOUR, value), swatch: [...COLOURS[value].five] })),
                   ...(ownColours || set ? [] : [{ value: MIXED, label: t('object.mixed'), swatch: [...look.five] }]),
                 ]}
-                onChange={(next) => next !== MIXED && change({ five: next === SOLID_OWN ? start.five : ([...COLOURS[next as ColourId].five] as Five) })}
+                onChange={(next) => next !== MIXED && jump({ five: next === SOLID_OWN ? start.five : ([...COLOURS[next as ColourId].five] as Five) })}
               />
               {parts.map((part, at) => (
                 <SelectField
@@ -347,7 +360,7 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
                   value={look.stuffs[at]}
                   options={stuffed}
                   action={seen.includes(at) ? <ColorWell id={`object-colour-${at}`} label={t('object.colour', { part })} value={look.five[at]} onChange={(value) => colour(at, value)} /> : undefined}
-                  onChange={(next) => change({ stuffs: look.stuffs.map((one, k) => (k === at ? (next as Stuff) : one)) as Stuffs })}
+                  onChange={(next) => jump({ stuffs: look.stuffs.map((one, k) => (k === at ? (next as Stuff) : one)) as Stuffs })}
                 />
               ))}
               {seen.filter((at) => at >= parts.length).map((at) => (
@@ -361,7 +374,7 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
           <Section title={names.label(SOLID_LOOK)}>
             <KindTiles>
               {(Object.keys(LOOKS) as Metal[]).map((id) => (
-                <KindTile key={id} label={names.option(SOLID_LOOK, id)} pressed={look.metal === id} onPressedChange={() => change({ metal: id })} media={<StillPicture className="object-tile" src={optionStill(TOOL, SOLID_LOOK, id)} />} />
+                <KindTile key={id} label={names.option(SOLID_LOOK, id)} pressed={look.metal === id} onPressedChange={() => jump({ metal: id })} media={<StillPicture className="object-tile" src={optionStill(TOOL, SOLID_LOOK, id)} />} />
               ))}
             </KindTiles>
             {look.metal === 'colour' ? (
@@ -372,7 +385,7 @@ export function ObjectPage({ kind, onKind }: { kind: SolidKind; onKind: (kind: S
           </Section>
         )}
         <Section title={names.label(SOLID_LIGHT)}>
-          {thing ? <SelectField id="object-light" label={t('object.lamps')} value={look.light} options={(Object.keys(LIGHTS) as LightId[]).map((value) => ({ value, label: names.option(SOLID_LIGHT, value), picture: optionStill(TOOL, SOLID_LIGHT, value) }))} onChange={(next) => change({ light: next as LightId })} /> : null}
+          {thing ? <SelectField id="object-light" label={t('object.lamps')} value={look.light} options={(Object.keys(LIGHTS) as LightId[]).map((value) => ({ value, label: names.option(SOLID_LIGHT, value), picture: optionStill(TOOL, SOLID_LIGHT, value) }))} onChange={(next) => jump({ light: next as LightId })} /> : null}
           {slider('lamp', t('object.lamp'), t('object.lamp.hint'))}
         </Section>
         <Section title={t('object.angle')}>

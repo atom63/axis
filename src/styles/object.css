@@ -27,6 +27,11 @@
   -webkit-touch-callout: none;
 }
 
+/* The object before is no longer the one that is asked for. */
+.object-view__frame[data-failed] > .object-stage {
+  opacity: 0;
+}
+
 .object-stage:active {
   cursor: grabbing;
 }
@@ -247,7 +252,7 @@
 
 /* One edge with the object over them. */
 .object-page--phone .object-settings > .parameter-panel {
-  padding-inline: var(--a63-spacing-inset);
+  margin-inline: var(--a63-spacing-inset);
 }
 
 /* The two families in the place they are chosen in. */

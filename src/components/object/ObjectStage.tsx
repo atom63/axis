@@ -76,6 +76,11 @@ export function ObjectStage({ ref, volume, shown, label, onTurn, onFail, onLost 
       const current = now()
       const { clientWidth: w, clientHeight: h } = element
       if (!current.volume || !w || !h || exporting.current || document.hidden || renderer.lost) return
+      // Another object keeps the one before in sight until its shape is there: its look is not for that shape.
+      if (current.volume.kind !== current.shown.kind) {
+        element.dataset.samples = '0'
+        return
+      }
       renderer.load(current.volume)
       const busy = performance.now() < moving.current
       const scale = Math.min(window.devicePixelRatio, 2, Math.sqrt((busy ? rough : SHARP) / (w * h)))
