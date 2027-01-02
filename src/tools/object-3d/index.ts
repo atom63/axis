@@ -3,32 +3,20 @@ import { fmt, pictureSvg } from '../pieces/draw'
 import { PLACES } from '../pieces/places'
 import { rgbaHref } from '../photo-print/png'
 import { PALETTE_PARAMETER } from '../request'
-import { toolRng } from '../seed'
 import type { ToolDefinition, ToolLoop, ToolOutput, ToolRunRequest } from '../types'
 import { drawn, LOOKS, type Look } from './draw'
 import { COLOURS, FINISHES, LIGHTS, type ColourId, type FinishId, type LightId } from './finishes'
-import { isThing, SOLID_DENSE, SOLID_KIND, SOLID_LEAN, SOLID_LOOK, SOLID_TILT, SOLID_TURN, solidKind, SOLIDS, wears, type SolidKind, type ThingKind, type ThornKind } from './kinds'
+import { isThing, SOLID_COLOUR as COLOUR, SOLID_DENSE, SOLID_FINISH as FINISH, SOLID_KIND, SOLID_LEAN, SOLID_LIGHT as LIGHT, SOLID_LONG as LONG, SOLID_LOOK, SOLID_OWN as OWN, SOLID_TILT, SOLID_TURN, SOLID_WEIGHT as WEIGHT, solidKind, SOLIDS, wears, type SolidKind, type ThingKind, type ThornKind } from './kinds'
 import { painted } from './paint'
 import { melted, type Solid } from './solid'
-import { thing } from './things'
-import { thorns } from './thorns'
+import { thing, THING_CELLS } from './things'
+import { grown, THORN_CELLS } from './thorns'
 
 /*
  * Things in space, seen from any side. Two families: liquid metal, rings, knots, balls and frames that grow thorns from a
  * seed and a few numbers; and simple things, a padlock or a cherry, of up to four parts in materials of their own.
  */
 
-const WEIGHT = 'solid.weight'
-const LONG = 'solid.long'
-const FINISH = 'solid.finish'
-const COLOUR = 'solid.colour'
-const LIGHT = 'solid.light'
-/** What a thing wears when nobody has picked something else. */
-const OWN = 'own'
-
-/** Points of the grid along the longer side: more for the thin ones, which take little room. */
-const CELLS: Record<ThornKind, number> = { ring: 230, knot: 220, burr: 200, flare: 300, corner: 230, crest: 240, frame: 290, vine: 300 }
-const THING_CELLS = 176
 /** Px of the picture to one of the page, so that it is sharp a little larger than it is set, and the most along its longer side. */
 const FINE = 1.15
 const MOST = 1600
@@ -52,7 +40,7 @@ type Read = (id: string, fallback: number, least: number, most: number) => numbe
 function metal(kind: ThornKind, { seed, seedBlend, draft, palette, parameters }: ToolRunRequest, number: Read, stand: Stand) {
   const numbers = { dense: number(SOLID_DENSE, 0.5, 0, 1), weight: number(WEIGHT, 1, 0.5, 2), long: number(LONG, 1, 0.4, 1.6) }
   const [solid] = built([kind, seed, seedBlend, draft === true, numbers], () => [
-    melted(thorns(kind, { ...numbers, rng: toolRng(seed, seedBlend, (value) => value * 7433 + 29), steps: 36 }), Math.round(CELLS[kind] * (draft ? DRAFT.grid : 1))),
+    melted(grown(kind, { ...numbers, seed, seedBlend }), Math.round(THORN_CELLS[kind] * (draft ? DRAFT.grid : 1))),
   ])
   const look = String(parameters[SOLID_LOOK])
   return drawn(solid, { ...stand, look: Object.hasOwn(LOOKS, look) ? (look as Look) : 'chrome', tint: palette.accent })
